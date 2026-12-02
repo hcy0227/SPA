@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f5f1e9">
+<title>美瑀 SPA｜九型體質風格測評</title>
+<style>
+:root{--ink:#343a32;--muted:#77796f;--olive:#68745d;--olive2:#89947c;--cream:#f5f1e9;--paper:#fffdf8;--line:#e7e1d5;--gold:#b69b6b}
+*{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--ink);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;line-height:1.7}
+button{font:inherit;cursor:pointer}.shell{max-width:820px;margin:auto;padding:26px 18px 56px}.brand{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}.brandmark{font-family:Georgia,serif;letter-spacing:.18em;font-size:19px;color:var(--olive)}.brand small{display:block;font-family:inherit;font-size:9px;letter-spacing:.28em;color:var(--muted);margin-top:-3px}.tag{font-size:11px;letter-spacing:.12em;color:var(--muted);border:1px solid var(--line);padding:5px 10px;border-radius:30px}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:clamp(22px,5vw,48px);box-shadow:0 14px 40px #4b49330b}.eyebrow{font-size:11px;letter-spacing:.2em;color:var(--gold);font-weight:700}.hero h1{font-family:"Noto Serif TC","Songti TC",serif;font-size:clamp(29px,5vw,42px);font-weight:500;line-height:1.35;margin:12px 0}.hero p{color:var(--muted);max-width:590px}.ornament{width:44px;height:1px;background:var(--gold);margin:22px 0}.note{font-size:12px;color:var(--muted);background:#f7f4ed;padding:13px 15px;border-radius:12px;margin:22px 0}.primary,.secondary{border:0;border-radius:999px;padding:13px 25px;transition:.2s}.primary{background:var(--olive);color:white}.primary:hover{background:#53604a}.secondary{background:transparent;border:1px solid var(--line);color:var(--ink)}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}.progressrow{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-bottom:10px}.track{height:5px;background:#eee9df;border-radius:9px;overflow:hidden;margin-bottom:30px}.fill{height:100%;background:var(--olive2);width:0;transition:width .25s}.qnum{font-size:11px;letter-spacing:.16em;color:var(--gold)}.question{font-family:"Noto Serif TC","Songti TC",serif;font-size:23px;font-weight:500;line-height:1.5;margin:8px 0 22px}.options{display:grid;gap:10px}.option{width:100%;text-align:left;border:1px solid var(--line);background:#fffefa;padding:14px 16px;border-radius:13px;color:var(--ink);display:flex;align-items:center;gap:12px}.option:hover{border-color:var(--olive2);background:#faf9f3}.option.selected{border-color:var(--olive);background:#f1f3ed}.dot{width:17px;height:17px;border:1px solid #b9b8aa;border-radius:50%;flex:none;display:grid;place-items:center}.selected .dot{border-color:var(--olive)}.selected .dot:after{content:"";width:8px;height:8px;background:var(--olive);border-radius:50%}.scalehint{font-size:11px;color:var(--muted);margin:0 0 14px}.resulthead{text-align:center}.resulthead h2{font-family:"Noto Serif TC","Songti TC",serif;font-weight:500;font-size:30px;margin:8px 0}.resultlead{color:var(--muted);font-size:14px;max-width:570px;margin:0 auto}.typecard{border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:14px;background:#fffefa}.typehead{display:flex;justify-content:space-between;gap:12px;align-items:center}.typename{font-size:18px;font-weight:600}.percent{font-family:Georgia,serif;color:var(--olive);font-size:20px}.bar{height:6px;background:#eeeae1;border-radius:8px;margin:12px 0;overflow:hidden}.bar span{display:block;height:100%;background:var(--olive2);border-radius:8px}.typecard p{margin:0;color:var(--muted);font-size:13px}.resultsection{margin-top:28px}.resultsection h3{font-family:"Noto Serif TC","Songti TC",serif;font-size:20px;font-weight:500}.tips{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.tip{background:#f7f4ed;border-radius:13px;padding:14px;font-size:13px}.tip b{display:block;color:var(--olive);margin-bottom:4px}.foot{font-size:11px;color:var(--muted);text-align:center;margin:22px auto 0;max-width:650px}.hidden{display:none!important}.stamp{font-family:Georgia,serif;color:var(--gold);font-size:12px;letter-spacing:.22em;margin-top:25px}
+@media(max-width:520px){.brand{margin-bottom:16px}.tag{font-size:10px}.tips{grid-template-columns:1fr}.panel{border-radius:18px}.question{font-size:21px}}
+@media print{body{background:white}.shell{max-width:100%;padding:0}.brand,.actions,.foot.noprint{display:none!important}.panel{box-shadow:none;border:0;padding:0}.typecard{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="brand"><div class="brandmark">美瑀 SPA<small>BEAUTY · WELLNESS · BALANCE</small></div><div class="tag">專屬體質探索</div></header>
+  <main>
+    <section id="intro" class="panel hero">
+      <div class="eyebrow">YOUR BODY, YOUR RHYTHM</div>
+      <h1>讀懂身體的訊號，<br>找到適合自己的養護節奏。</h1>
+      <div class="ornament"></div>
+      <p>每個人的身體感受都不一樣。透過日常狀態的小測驗，初步整理你的體質傾向，讓保養不只是跟風，而是更貼近自己的需要。</p>
+      <div class="note">本測評以中醫九種體質的常見描述作為生活自我觀察參考，並非醫療診斷或療效判定。請依最近三個月的整體狀況作答；若有持續或明顯不適，請諮詢合格醫療專業人員。</div>
+      <div><strong>測驗約 3–5 分鐘</strong><span style="color:var(--muted);font-size:13px"> · 共 27 題 · 不需填寫姓名</span></div>
+      <div class="actions"><button class="primary" id="start">開始探索</button></div>
+      <div class="stamp">BEAUTY IS A FORM OF SELF-CARE</div>
+    </section>
+
+    <section id="quiz" class="panel hidden">
+      <div class="progressrow"><span id="sectionLabel">BODY CHECK-IN</span><span id="count">01 / 27</span></div>
+      <div class="track"><div class="fill" id="progress"></div></div>
+      <div class="qnum" id="qnum">QUESTION 01</div>
+      <div class="question" id="question"></div>
+      <p class="scalehint">請選擇最符合你最近三個月的情況</p>
+      <div class="options" id="options"></div>
+      <div class="actions"><button class="secondary" id="prev">上一題</button><button class="primary" id="next" disabled>下一題</button></div>
+    </section>
+
+    <section id="result" class="panel hidden">
+      <div class="resulthead">
+        <div class="eyebrow">YOUR WELLNESS PROFILE</div>
+        <h2>你的體質觀察報告</h2>
+        <p class="resultlead" id="summary"></p>
+      </div>
+      <div class="ornament" style="margin:24px auto"></div>
+      <div id="scores"></div>
+      <div class="resultsection"><h3>日常養護提案</h3><div class="tips" id="tips"></div></div>
+      <div class="note" id="caution"></div>
+      <div class="actions"><button class="primary" onclick="window.print()">列印／儲存報告</button><button class="secondary" id="again">重新測驗</button></div>
+      <div class="stamp" style="text-align:center">美瑀 SPA · CARE THAT STARTS WITH YOU</div>
+    </section>
+  </main>
+  <p class="foot noprint">美瑀 SPA｜本測驗結果僅供日常健康觀察與美容保養溝通參考，不代表中醫診斷、疾病篩檢或個別療程適應性。</p>
+</div>
+<script>
+const types=[
+ {name:"平和質",desc:"整體狀態相對平衡，日常精神、睡眠與消化大致穩定。",tip:"維持規律作息、均衡飲食與適度活動；保養以穩定維持為主。"},
+ {name:"氣虛質",desc:"可能較常感到疲倦、氣力不足，活動後容易覺得累。",tip:"避免長期過勞，建立固定睡眠與溫和活動習慣；三餐規律、留意蛋白質攝取。"},
+ {name:"陽虛質",desc:"可能較怕冷，手腳容易偏涼，對冷風或低溫較敏感。",tip:"留意保暖與休息，避免長時間受寒；飲食是否適合自己，以身體反應為準。"},
+ {name:"陰虛質",desc:"可能較常有口乾、燥熱感，或在夜間感到不適。",tip:"留意補水、睡眠與環境舒適度；減少熬夜，避免以極端方式進行飲食調整。"},
+ {name:"痰濕質",desc:"可能較常感到身體沉重、昏沉，或有浮腫、困倦感。",tip:"安排規律步行與活動，減少久坐；飲食留意份量與多樣性，不以單一食物判定體質。"},
+ {name:"濕熱質",desc:"可能較常感到悶熱、口中黏膩，或皮膚容易出油。",tip:"維持清爽透氣與規律清潔，飲食避免長期過量重口味；若皮膚發炎應尋求專業評估。"},
+ {name:"血瘀質",desc:"可能較常出現固定部位不適，或經常覺得循環不佳。",tip:"避免久坐不動，安排舒適的伸展與活動；持續疼痛、麻木或不明瘀青需就醫確認。"},
+ {name:"氣鬱質",desc:"壓力或情緒變化可能較容易反映在胸悶、嘆氣或睡眠上。",tip:"安排放鬆與情緒調節時間，維持社交支持；若情緒困擾持續影響生活，可尋求專業協助。"},
+ {name:"特稟質",desc:"可能對環境、季節或某些食物較敏感，容易出現過敏反應。",tip:"留意並記錄可能誘因，避免已知過敏原；嚴重或反覆過敏應由醫療人員評估。"}
+];
+// 每種體質三題；題目避免以單一症狀直接作診斷。
+const qs=[
+ ["我大多時候精神不錯，日常活動後也能恢復。",0],["我的食慾、排便與睡眠通常算規律。",0],["我平常較少有明顯不舒服，身體狀態大致穩定。",0],
+ ["我常覺得疲倦，即使沒有做很多事也容易累。",1],["說話或活動一段時間後，我容易覺得氣力不足。",1],["我比較容易感冒，或恢復精神需要較長時間。",1],
+ ["我比身邊的人更怕冷，尤其在冷氣房或冬天。",2],["我的手腳常常偏冷，需要較久才暖起來。",2],["我喝冷飲或吹冷風後，身體容易感到不舒服。",2],
+ ["我常有口乾、喉嚨乾或想喝水的感覺。",3],["我有時會感到手心、腳心或身體有燥熱感。",3],["我容易因熬夜而覺得乾燥、煩熱或睡不安穩。",3],
+ ["我常覺得身體沉重、懶得動或不夠清爽。",4],["我容易有臉部或四肢浮腫的感覺。",4],["飯後或睡醒時，我常覺得昏沉、精神不俐落。",4],
+ ["我常覺得身體悶熱，尤其在潮濕或炎熱時。",5],["我容易有口中黏膩、口苦或不清爽的感覺。",5],["我的皮膚或頭皮較容易出油、黏膩。",5],
+ ["我常在身體某些固定位置感到不舒服或疼痛。",6],["我的手腳有時容易麻，或覺得循環不順。",6],["我較常注意到唇色、膚色偏暗或不均勻。",6],
+ ["我容易因壓力而覺得悶、嘆氣或心情卡住。",7],["情緒起伏時，我的睡眠或腸胃也容易受影響。",7],["我常覺得緊繃，較難真正放鬆下來。",7],
+ ["我對季節、灰塵、氣味或環境變化較敏感。",8],["我容易有鼻子、皮膚或眼睛搔癢等敏感反應。",8],["我曾發現某些特定食物或環境容易引發不適。",8]
+];
+const choices=[["幾乎沒有",0],["偶爾如此",1],["有時如此",2],["經常如此",3],["幾乎總是／非常符合",4]];
+let idx=0,answers=Array(qs.length).fill(null);
+const $=id=>document.getElementById(id);
+function show(which){["intro","quiz","result"].forEach(x=>$(x).classList.toggle("hidden",x!==which));window.scrollTo({top:0,behavior:"smooth"});}
+$("start").onclick=()=>{idx=0;show("quiz");render()};
+function render(){
+ const [q]=qs[idx];$("question").textContent=q;$("count").textContent=String(idx+1).padStart(2,"0")+" / 27";$("qnum").textContent="QUESTION "+String(idx+1).padStart(2,"0");$("progress").style.width=((idx+1)/27*100)+"%";
+ $("options").innerHTML="";
+ choices.forEach(([label,val])=>{const b=document.createElement("button");b.className="option"+(answers[idx]===val?" selected":"");b.innerHTML='<span class="dot"></span><span>'+label+'</span>';b.onclick=()=>{answers[idx]=val;render()};$("options").appendChild(b)});
+ $("prev").disabled=idx===0;$("prev").style.opacity=idx===0?".35":"1";$("next").disabled=answers[idx]===null;$("next").textContent=idx===26?"查看我的報告":"下一題";
+}
+$("prev").onclick=()=>{if(idx>0){idx--;render()}};
+$("next").onclick=()=>{if(answers[idx]===null)return;if(idx<26){idx++;render()}else results()};
+function results(){
+ const sums=Array(9).fill(0),max=12;
+ qs.forEach((q,i)=>sums[q[1]]+=answers[i]||0);
+ // 轉為可理解的相對傾向分數；非醫療量表常模，不稱為診斷機率。
+ const ranked=sums.map((s,i)=>({i,s,p:Math.round(s/max*100)})).sort((a,b)=>b.s-a.s);
+ const top=ranked[0],second=ranked[1];
+ $("summary").textContent="依照你的自我回報，較突出的觀察傾向為「"+types[top.i].name+"」"+(second.s>=6?"，其次為「"+types[second.i].name+"」。":"。")+"這是生活觀察線索，不是疾病或體質診斷。";
+ $("scores").innerHTML=ranked.map((r,n)=>'<div class="typecard"><div class="typehead"><span class="typename">'+(n===0?"主要觀察傾向｜":"") +types[r.i].name+'</span><span class="percent">'+r.p+'<small style="font:11px sans-serif"> / 100</small></span></div><div class="bar"><span style="width:'+r.p+'%"></span></div><p>'+types[r.i].desc+'</p></div>').join("");
+ const chosen=[top.i,second.i];$("tips").innerHTML=chosen.map(i=>'<div class="tip"><b>'+types[i].name+'｜日常方向</b>'+types[i].tip+'</div>').join("")+'<div class="tip"><b>給自己的小提醒</b>連續觀察 2–4 週，比單日感受更有參考價值；一次只調整一至兩個生活習慣。</div><div class="tip"><b>美瑀 SPA 的建議</b>可將這份結果作為美容保養前的溝通參考，再依當天膚況、身體感受與個人需求討論合適服務。</div>';
+ $("caution").textContent="重要提醒：本結果為自我觀察分數，題目與分數未經臨床驗證，也沒有醫療常模，不能用來診斷九種體質、疾病或判斷療程安全性。若有持續水腫、異常疲倦、疼痛、月經異常、呼吸困難或其他新發／加重症狀，請優先就醫評估。";
+ show("result");
+}
+$("again").onclick=()=>{answers=Array(qs.length).fill(null);idx=0;show("intro")};
+</script>
+</body>
+</html>
