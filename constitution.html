@@ -7,7 +7,7 @@
 <section id="result" class="card" hidden><h1>你的體質探索結果</h1><div id="summary"></div><div id="scores"></div><div class="notice">本結果屬自我填答的體質傾向參考，不能取代中醫師診察。若有持續或明顯不適，請尋求合格醫療專業人員評估。SPA 保養建議不應取代醫療處置。</div><p id="saveStatus" class="muted center"></p><div class="center"><button onclick="location.reload()">完成並返回首頁</button></div></section></main>
 <script>
 const URL='https://vvsiridpvaovcafmfbvd.supabase.co',KEY='sb_publishable_X1grp4ZPnv4YesF9oYv97Q_JBqBDJAM',TABLE='beauty_constitution_assessments';
-const S=[['gentleness','平和質',[1,2,8,21],true],['qi_deficiency','氣虛質',[2,7,26]],['yang_deficiency','陽虛質',[17,18,21]],['yin_deficiency','陰虛質',[16,35,46]],['phlegm_dampness','痰濕質',[13,15,28]],['damp_heat','濕熱質',[39,41,56,60]],['blood_stasis','血瘀質',[27,33,40]],['qi_stagnation','氣鬱質',[9,10,14]],['inherited_special','特稟質',[23,24,25,30]]];
+const S=[['gentleness','平和質',[1,2,8,21],true],['qi_deficiency','氣虛質',[2,7,26]],['yang_deficiency','陽虛質',[17,18,21]],['yin_deficiency','陰虛質',[16,35,46]],['phlegm_dampness','痰濕質',[13,15,28]],['damp_heat','濕熱質',[39,41,56,60]],['blood_stasis','血瘀質',[27,33,40]],['qi_stagnation','氣鬱質',[8,9,10]],['inherited_special','特稟質',[23,24,25,30]]];
 const Q=[
 [1,'你平時是否精力充沛？',['gentleness'],[]],
 [2,'你是否容易疲勞、感到累？',['gentleness','qi_deficiency'],['gentleness']],
@@ -16,7 +16,6 @@ const Q=[
 [9,'你是否容易感到緊張、焦慮或擔心？',['qi_stagnation'],[]],
 [10,'你是否容易敏感、脆弱或情緒起伏？',['qi_stagnation'],[]],
 [13,'你是否常感到胸口或腹部脹悶？',['phlegm_dampness'],[]],
-[14,'你是否會無緣無故嘆氣？',['qi_stagnation'],[]],
 [15,'你是否常覺得身體沉重、懶得動？',['phlegm_dampness'],[]],
 [16,'你的手掌或腳底是否容易有發熱感？',['yin_deficiency'],[]],
 [17,'你的手或腳是否容易冰冷或濕冷？',['yang_deficiency'],[]],
