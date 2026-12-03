@@ -27,3 +27,21 @@ drop policy if exists "Only 美瑀 SPA admin can read constitution assessments" 
 create policy "Only 美瑀 SPA admin can read constitution assessments"
 on public.beauty_constitution_assessments for select to authenticated
 using ((select auth.uid()) = 'b0ceae64-350d-4fcb-baa0-c7cc1a68eaff'::uuid);
+
+
+-- 公司端管理功能：指定顧客資料刪除，以及顧客療程紀錄
+alter table public.beauty_constitution_assessments
+  add column if not exists therapy_records jsonb not null default '[]'::jsonb;
+
+grant select, update, delete on public.beauty_constitution_assessments to authenticated;
+
+drop policy if exists "Only 美瑀 SPA admin can update constitution assessments" on public.beauty_constitution_assessments;
+create policy "Only 美瑀 SPA admin can update constitution assessments"
+on public.beauty_constitution_assessments for update to authenticated
+using ((select auth.uid()) = 'b0ceae64-350d-4fcb-baa0-c7cc1a68eaff'::uuid)
+with check ((select auth.uid()) = 'b0ceae64-350d-4fcb-baa0-c7cc1a68eaff'::uuid);
+
+drop policy if exists "Only 美瑀 SPA admin can delete constitution assessments" on public.beauty_constitution_assessments;
+create policy "Only 美瑀 SPA admin can delete constitution assessments"
+on public.beauty_constitution_assessments for delete to authenticated
+using ((select auth.uid()) = 'b0ceae64-350d-4fcb-baa0-c7cc1a68eaff'::uuid);
