@@ -28,8 +28,20 @@ const names={gentleness:"平和質",qi_deficiency:"氣虛質",yang_deficiency:"�
 const descriptions={"gentleness":"整體狀態較平衡，通常精神、睡眠、活動與環境適應力相對穩定。","qi_deficiency":"常見感受是容易疲倦、氣短、活動後較容易累，日常可留意休息與規律活動。","yang_deficiency":"較容易感到怕冷、手腳冰冷或偏好溫暖環境，日常可留意保暖與作息。","yin_deficiency":"可能較常感到口乾、手足心熱或皮膚乾燥，日常可留意補水、睡眠與避免過度刺激。","phlegm_dampness":"可能較常感到身體沉重、胸腹悶脹或肌膚出油，日常可留意活動量與飲食均衡。","damp_heat":"可能較常出現出油、痘痘、黏膩排便或悶熱感，日常可留意清潔、作息與飲食。","blood_stasis":"可能較常有臉色暗沉、瘀青或局部不適等表現；若不明原因瘀青應先就醫評估。","qi_stagnation":"可能較容易緊繃、悶悶不樂、焦慮或情緒起伏，日常可安排休息、伸展與放鬆。","inherited_special":"可能對季節、氣味、食物或環境刺激較敏感，日常可留意已知過敏原與肌膚反應。"};
 const entries=r.scores&&typeof r.scores==="object"?Object.entries(r.scores).filter(([k])=>k!=="gentleness").sort((a,b)=>Number(b[1])-Number(a[1])):[];
 const profile=entries.length?'<div class="constitution-list">'+entries.map(([k,v],i)=>'<details class="constitution-item"><summary><strong>'+esc(names[k]||k)+'</strong>'+(i===0?'<span class="rank-tag">主要體質</span>':i===1?'<span class="rank-tag secondary-rank">次要體質</span>':'')+'<span class="meta" style="margin-left:auto">'+esc(v)+'%</span></summary><div class="description">'+esc(descriptions[k]||"")+'</div></details>').join('')+'</div>':'<div class="empty">目前沒有可顯示的體質分數</div>';
+const guides={
+qi_deficiency:{body:"以放鬆、舒適為原則，SPA 可先從輕柔肩頸與背部舒緩開始，避免一開始就安排高強度手法。",life:"把活動拆成短時間、規律進行，避免長時間久坐後突然過度運動。",food:"三餐規律，搭配足量蛋白質與多樣蔬菜；避免只靠含糖飲品提神。"},
+yang_deficiency:{body:"先確認當日是否畏寒、疲倦或不適，保養以舒適溫度及輕柔放鬆為主，不做過熱或強刺激處理。",life:"留意保暖、規律睡眠與溫和活動，依當日耐受度調整。",food:"以均衡、溫熱且清淡的餐食為主，不以單一食物或補品取代正常飲食。"},
+yin_deficiency:{body:"保養以溫和補水與放鬆為主，避免過熱環境、長時間熱敷或造成皮膚刺激的手法。",life:"維持規律睡眠與適量飲水，若持續口乾、潮熱或睡眠困擾，建議進一步評估。",food:"分散補充水分，選擇蔬果、全穀與足量蛋白質，減少過量酒精及辛辣刺激。"},
+phlegm_dampness:{body:"可依顧客當日狀況安排舒適的肩背、四肢放鬆與循環感受照護，不以大力刮痧或疼痛作為效果指標。",life:"從飯後散步、每小時起身活動及穩定作息開始，逐步增加活動量。",food:"優先選擇原型食物、蔬菜與蛋白質，留意含糖飲料、油炸及高鹽外食頻率。"},
+damp_heat:{body:"若當日有皮膚紅腫、發炎、破皮或感染疑慮，應避開該區操作並先尋求醫療評估；一般保養以清潔、舒適為主。",life:"保持規律作息與適量活動，注意皮膚清潔及透氣。",food:"減少高糖飲料、油炸與過量酒精，飲食以清淡均衡為原則。"},
+blood_stasis:{body:"若有不明原因瘀青、局部疼痛或正在使用抗凝血藥物，應先告知並暫緩強力按摩、刮痧及深層按壓。",life:"安排溫和活動與休息；若瘀青反覆或無故出現，請先就醫評估。",food:"維持均衡飲食與足量蔬果，不自行使用活血類保健品或藥物。"},
+qi_stagnation:{body:"可先以舒適的肩頸、背部放鬆及安靜環境為主，手法以放鬆感受為準，不強壓疼痛點。",life:"安排短暫休息、伸展、散步與規律呼吸練習；若情緒困擾持續影響生活，尋求專業協助。",food:"規律用餐，避免以咖啡因或酒精作為調節情緒與疲勞的主要方式。"},
+inherited_special:{body:"先確認是否有過敏史、近期皮膚反應及使用產品；新產品先做局部測試，有過敏或急性皮膚反應時暫停操作。",life:"留意個人過敏原與環境變化，記錄誘發不適的情境。",food:"避免已知食物過敏原；不要因測驗結果自行大幅刪減食物種類。"}
+};
+const care=Array.isArray(r.daily_care)?r.daily_care:(r.scores&&typeof r.scores==="object"?Object.entries(r.scores).filter(([k])=>k!=="gentleness"&&guides[k]).sort((a,b)=>Number(b[1])-Number(a[1])).slice(0,2).filter(([k,v])=>Number(v)>=30).map(([k,v])=>({id:k,name:names[k]||k,score:Number(v),...guides[k]})):[]);
+const careHtml='<section class="record"><h3>美瑀日常照護建議</h3><p class="meta">與顧客端測驗結果同步；依分數較高的體質傾向提供一般性參考，實際服務仍需依當日狀態、病史及顧客感受調整。</p>'+(care.length?care.map(g=>'<article class="score"><b>'+esc(g.name||names[g.id]||g.id)+'｜日常照護方向</b><p><b>SPA 保養：</b>'+esc(g.body||"")+'</p><p><b>生活：</b>'+esc(g.life||"")+'</p><p><b>飲食：</b>'+esc(g.food||"")+'</p></article>').join(''):'<p class="muted">目前偏頗體質分數未達傾向門檻，可持續維持規律作息與均衡飲食。</p>')+'</section>';
 const answers=Array.isArray(x.answers)?'<details style="margin-top:10px"><summary>查看 27 題作答明細</summary>'+x.answers.map(a=>'<div class="record"><div class="meta">第 '+esc(a.id)+' 題｜當時選擇：'+esc((["","幾乎沒有","很少","有時","經常","幾乎總是"][Number(a.answer)])||a.answer)+'</div><p>'+esc(a.question||"")+'</p></div>').join('')+'</details>':"";
-return profile+answers
+return profile+careHtml+answers
 }
 function renderDetail(){if(!selected)return;const x=selected;const records=Array.isArray(x.therapy_records)?x.therapy_records:[];$('detail').innerHTML=`
 <h2>${esc(x.customer_name)}｜顧客資料</h2><div class="meta">評估日期：${new Date(x.created_at).toLocaleString('zh-TW')}</div>
