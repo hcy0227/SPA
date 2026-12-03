@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f4f0e8"><title>美瑀 SPA｜重設管理員密碼</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#f4f0e8;color:#59634f;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{width:min(100%,430px);background:#fffdf8;border:1px solid #e5dfd2;border-radius:22px;padding:30px 24px;box-shadow:0 12px 40px #6b70551a}
+.brand{text-align:center;letter-spacing:.12em;font-size:13px;color:#8b927e}.mark{width:48px;height:48px;border:1px solid #aeb69e;border-radius:50%;display:grid;place-items:center;margin:0 auto 14px;font-size:23px}
+h1{text-align:center;font-size:22px;font-weight:500;margin:8px 0 10px}p{font-size:14px;line-height:1.8;color:#777d70}
+label{display:block;font-size:13px;margin:18px 0 7px}input{width:100%;padding:14px;border:1px solid #d9d7cc;border-radius:10px;background:#fff;font-size:16px;color:#333}
+button{width:100%;border:0;border-radius:10px;background:#78836b;color:white;padding:14px;font-size:15px;margin-top:18px;cursor:pointer}
+button:disabled{opacity:.55}#msg{min-height:42px;margin-top:14px;font-size:13px;white-space:pre-wrap}.back{display:block;text-align:center;margin-top:14px;color:#7c866e;font-size:13px;text-decoration:none}
+.hidden{display:none}
+</style></head>
+<body><main>
+<div class="mark">葉</div><div class="brand">美瑀 SPA 美學</div>
+<section id="request">
+<h1>重設管理員密碼</h1>
+<p>輸入公司管理員帳號的 Email，我們會寄送一次性密碼重設連結。若帳號不存在，系統也不會透露帳號是否存在。</p>
+<label for="email">管理員 Email</label><input id="email" type="email" autocomplete="email" placeholder="請輸入管理員 Email">
+<button id="send">寄送重設連結</button>
+</section>
+<section id="change" class="hidden">
+<h1>設定新密碼</h1><p>已驗證重設連結。請設定新的管理員密碼（至少 8 個字元）。</p>
+<label for="pw">新密碼</label><input id="pw" type="password" autocomplete="new-password" minlength="8" placeholder="至少 8 個字元">
+<label for="pw2">再次輸入新密碼</label><input id="pw2" type="password" autocomplete="new-password" minlength="8" placeholder="再次輸入新密碼">
+<button id="save">更新密碼</button>
+</section>
+<div id="msg" role="status" aria-live="polite"></div>
+<a class="back" href="constitution-admin.html">返回管理後台</a>
+</main>
+<script>
+const SUPABASE_URL='https://vvsiridpvaovcafmfbvd.supabase.co';
+const SUPABASE_KEY='sb_publishable_X1grp4ZPnv4YesF9oYv97Q_JBqBDJAM';
+const $=id=>document.getElementById(id), msg=$('msg');
+const headers={'apikey':SUPABASE_KEY,'Content-Type':'application/json'};
+function say(t,ok=false){msg.textContent=t;msg.style.color=ok?'#657c58':'#a04e43'}
+const hash=new URLSearchParams(location.hash.slice(1));
+const accessToken=hash.get('access_token'), type=hash.get('type');
+const urlError=hash.get('error_description')||hash.get('error');
+if(urlError)say('重設連結無效或已過期：'+urlError);
+if(accessToken&&type==='recovery'){$('request').classList.add('hidden');$('change').classList.remove('hidden');history.replaceState(null,'',location.pathname+location.search);}
+$('send').addEventListener('click',async()=>{
+ const email=$('email').value.trim();if(!email||!email.includes('@'))return say('請輸入正確的 Email。');
+ const b=$('send');b.disabled=true;say('正在寄送…');
+ try{const redirectTo=location.origin+location.pathname;const res=await fetch(SUPABASE_URL+'/auth/v1/recover?redirect_to='+encodeURIComponent(redirectTo),{method:'POST',headers,body:JSON.stringify({email})});
+ if(!res.ok){const d=await res.json().catch(()=>({}));throw new Error(d.msg||d.message||d.error_description||'寄送失敗，請稍後再試。');}
+ say('若此 Email 是已註冊的管理員帳號，重設連結將寄至信箱。請查看收件匣及垃圾郵件匣。',true);
+ }catch(e){say(e.message+'\n若提示 redirect URL 不允許，請在 Supabase Auth 的 Redirect URLs 加入：'+location.origin+location.pathname);}
+ finally{b.disabled=false;}
+});
+$('save').addEventListener('click',async()=>{
+ const p=$('pw').value,p2=$('pw2').value;if(p.length<8)return say('新密碼至少需要 8 個字元。');if(p!==p2)return say('兩次輸入的密碼不一致。');
+ const b=$('save');b.disabled=true;say('正在更新密碼…');
+ try{const res=await fetch(SUPABASE_URL+'/auth/v1/user',{method:'PUT',headers:{...headers,'Authorization':'Bearer '+accessToken},body:JSON.stringify({password:p})});
+ if(!res.ok){const d=await res.json().catch(()=>({}));throw new Error(d.msg||d.message||d.error_description||'更新失敗，請重新申請重設連結。');}
+ $('change').classList.add('hidden');say('管理員密碼已更新。請返回管理後台，使用新密碼登入。',true);
+ }catch(e){say(e.message);}finally{b.disabled=false;}
+});
+</script></body></html>
