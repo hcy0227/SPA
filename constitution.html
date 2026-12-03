@@ -1,17 +1,18 @@
 <!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f4f0e8"><title>美瑀SPA美學｜九大體質探索</title><style>
 :root{--bg:#f4f0e8;--paper:#fffdf8;--ink:#343a32;--sage:#68745d;--line:#ded9ce;--muted:#85877e}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC","PingFang TC",sans-serif}button,input,select{font:inherit}button{border:0;border-radius:99px;padding:13px 22px;background:var(--sage);color:white}button.secondary{background:#e9e5dc;color:var(--ink)}.wrap{width:min(100%,780px);margin:auto;padding:12px 14px 30px}.brand{text-align:center;padding:8px 0 14px}.brand img{height:clamp(90px,17vw,138px);max-width:42vw;object-fit:contain}.brand small{display:block;color:var(--muted);letter-spacing:2px}.card{background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:clamp(18px,4vw,30px);box-shadow:0 10px 30px #51472f0c}h1{text-align:center;font-size:25px;font-weight:500;margin:0 0 12px}h2{font-size:19px;font-weight:500}p{line-height:1.65}.muted{font-size:13px;color:var(--muted)}.center{text-align:center}.field{display:grid;gap:7px;margin:13px 0}.field label{font-size:14px}.field input,.field select{width:100%;border:1px solid var(--line);border-radius:11px;padding:12px;background:white;min-height:46px}.notice{background:#f3f0e8;padding:12px;border-radius:12px;font-size:12px;line-height:1.7;color:var(--muted);margin:14px 0}.progressline{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}.progress{height:5px;background:#e9e5dc;border-radius:9px;margin:10px 0 14px;overflow:hidden}.progress i{display:block;height:100%;background:var(--sage)}.question{padding:14px 0;border-bottom:1px solid var(--line)}.qtitle{font-size:16px;line-height:1.55;margin:0 0 12px}.choices{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.choice{position:relative}.choice input{position:absolute;opacity:0}.choice span{display:flex;align-items:center;justify-content:center;text-align:center;min-height:47px;padding:5px 2px;border:1px solid var(--line);border-radius:10px;background:white;font-size:12px;line-height:1.3}.choice input:checked+span{background:#e9eee3;border:1.5px solid var(--sage);color:#43513b;font-weight:600}.actions{display:flex;justify-content:space-between;gap:10px;margin-top:20px}.score{border:1px solid var(--line);border-radius:12px;padding:12px;margin:9px 0}.scoretop{display:flex;justify-content:space-between}.bar{height:7px;background:#eeeae2;border-radius:9px;margin-top:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--sage)}.pill{display:inline-block;background:#edf0e8;border-radius:99px;padding:5px 10px;font-size:12px}@media(max-width:430px){.choices{gap:4px}.choice span{font-size:10px;min-height:46px;padding:4px 1px}}
 </style></head><body><main class="wrap"><header class="brand"><img src="assets/beauty-yu-spa-logo.jpg" alt="美瑀 SPA 美學標誌"><small>BEAUTY · U · SPA</small></header>
-<section id="intro" class="card"><h1>九種體質探索</h1><p class="center">透過 27 題生活狀態自我觀察，了解近期身體傾向，為日常保養找到適合方向。</p><div class="notice">本測驗參考 2023 年研究短版，尚未經台灣族群重新驗證；結果僅供生活觀察與 SPA 保養參考，非醫療診斷。孕期、產後六個月內或急性／嚴重疾病者，請先諮詢專業人員。</div>
+<section id="intro" class="card"><h1>九種體質探索</h1><p class="center">請依過去一年整體狀態作答，透過 27 題自我觀察，了解近期體質傾向，為日常保養找到合適方向。</p><div class="notice">本問卷依 2023 年研究 SF-WQ9CCMQ-A 之題目架構與計分方式整理，文字經繁體中文調整，尚未完成台灣族群信效度驗證；結果僅供生活觀察與 SPA 保養溝通，非醫療診斷。研究適用年齡為 18–64 歲；孕期、產後六個月內、急性或嚴重疾病者，請先諮詢醫療專業人員。</div>
 <div class="field"><label>姓名（必填）</label><input id="name" maxlength="40" autocomplete="name" placeholder="請輸入姓名"></div><div class="field"><label>聯絡電話（選填）</label><input id="phone" maxlength="20" inputmode="tel" placeholder="方便後續服務聯繫"></div><div class="field"><label>年齡區間</label><select id="age"><option value="">請選擇</option><option>18–24 歲</option><option>25–34 歲</option><option>35–44 歲</option><option>45–54 歲</option><option>55–64 歲</option><option>65 歲以上／其他／不願透露</option></select></div><div class="field"><label>性別</label><select id="gender"><option value="">請選擇</option><option>女性</option><option>男性</option><option>其他／不願透露</option></select></div><label style="display:flex;gap:9px;font-size:13px;line-height:1.6;margin:18px 0"><input id="consent" type="checkbox" style="margin-top:4px">我同意美瑀 SPA 為本次體質探索及後續服務，蒐集並保存我填寫的資料與測驗結果。</label><div class="center"><button id="start">開始測驗</button></div></section>
-<section id="quiz" class="card" hidden><div class="progressline"><span>體質探索問卷</span><span id="pageLabel"></span></div><div class="progress"><i id="progressBar"></i></div><div id="questions"></div><div class="actions"><button id="prev" class="secondary">上一頁</button><button id="next">下一頁</button></div></section>
+<section id="quiz" class="card" hidden><div class="progressline"><span>體質探索問卷｜請依過去一年整體狀態作答</span><span id="pageLabel"></span></div><div class="progress"><i id="progressBar"></i></div><div id="questions"></div><div class="actions"><button id="prev" class="secondary">上一頁</button><button id="next">下一頁</button></div></section>
 <section id="result" class="card" hidden><h1>你的體質探索結果</h1><div id="summary"></div><div id="scores"></div><div class="notice">本結果屬自我填答的體質傾向參考，不能取代中醫師診察。若有持續或明顯不適，請尋求合格醫療專業人員評估。SPA 保養建議不應取代醫療處置。</div><p id="saveStatus" class="muted center"></p><div class="center"><button onclick="location.reload()">完成並返回首頁</button></div></section></main>
 <script>
 const URL='https://vvsiridpvaovcafmfbvd.supabase.co',KEY='sb_publishable_X1grp4ZPnv4YesF9oYv97Q_JBqBDJAM',TABLE='beauty_constitution_assessments';
-const S=[['gentleness','平和質',[1,2,8,21],true],['qi_deficiency','氣虛質',[2,7,26]],['yang_deficiency','陽虛質',[17,18,21]],['yin_deficiency','陰虛質',[16,35,46]],['phlegm_dampness','痰濕質',[13,15,28]],['damp_heat','濕熱質',[39,41,56,60]],['blood_stasis','血瘀質',[27,33,40]],['qi_stagnation','氣鬱質',[8,9,10]],['inherited_special','特稟質',[23,24,25,30]]];
+const S=[['gentleness','平和質',[1,2,8,21],true],['qi_deficiency','氣虛質',[2,3,4]],['yang_deficiency','陽虛質',[17,18,21]],['yin_deficiency','陰虛質',[16,35,46]],['phlegm_dampness','痰濕質',[13,15,28]],['damp_heat','濕熱質',[39,41,56,60]],['blood_stasis','血瘀質',[27,33,40]],['qi_stagnation','氣鬱質',[8,9,10]],['inherited_special','特稟質',[23,24,25,30]]];
 const Q=[
 [1,'你平時是否精力充沛？',['gentleness'],[]],
 [2,'你是否容易疲勞、感到累？',['gentleness','qi_deficiency'],['gentleness']],
-[7,'你說話時聲音是否低弱？',['qi_deficiency'],[]],
+[3,'你是否容易氣短，或稍微活動就覺得呼吸不夠？',['qi_deficiency'],[]],
+[4,'你是否容易心悸，或感到心跳明顯？',['qi_deficiency'],[]],
 [8,'你是否容易情緒低落、悶悶不樂？',['gentleness','qi_stagnation'],['gentleness']],
 [9,'你是否容易感到緊張、焦慮或擔心？',['qi_stagnation'],[]],
 [10,'你是否容易敏感、脆弱或情緒起伏？',['qi_stagnation'],[]],
@@ -20,11 +21,10 @@ const Q=[
 [16,'你的手掌或腳底是否容易有發熱感？',['yin_deficiency'],[]],
 [17,'你的手或腳是否容易冰冷或濕冷？',['yang_deficiency'],[]],
 [18,'你的腹部、背部、腰部或膝蓋是否容易覺得冷？',['yang_deficiency'],[]],
-[21,'與別人相比，你是否更怕冷（例如冬天、冷氣或電風扇）？',['gentleness','yang_deficiency'],['gentleness']],
+[21,'與別人相比，你是否更容易怕冷？',['gentleness','yang_deficiency'],['gentleness']],
 [23,'即使沒有感冒，你是否也容易打噴嚏？',['inherited_special'],[]],
 [24,'即使沒有感冒，你是否也容易流鼻水或鼻塞？',['inherited_special'],[]],
 [25,'季節、溫度變化或刺激氣味是否容易讓你咳嗽？',['inherited_special'],[]],
-[26,'稍微活動或運動時，你是否就容易出汗？',['qi_deficiency'],[]],
 [27,'你是否容易忘東忘西？',['blood_stasis'],[]],
 [28,'你的額頭或 T 字部位是否容易出油？',['phlegm_dampness'],[]],
 [30,'你是否容易對藥物、食物、氣味、花粉、寵物毛屑或季節變化過敏？',['inherited_special'],[]],
@@ -45,9 +45,22 @@ $('prev').onclick=()=>{collect();pg--;render()};
 $('next').onclick=()=>{collect();if(pages[pg].some(q=>!A[q[0]]))return alert('請完成本頁兩題後再繼續');if(pg<pages.length-1){pg++;render()}else finish()};
 function score(){let out={};S.forEach(s=>{let vals=s[2].map(id=>{let v=A[id];let q=Q.find(x=>x[0]===id);return q[3].includes(s[0])?6-v:v});out[s[0]]=Math.round(100*(vals.reduce((a,b)=>a+b,0)-vals.length)/(vals.length*4)*10)/10});return out}
 async function finish(){let scores=score(),un=S.slice(1).map(s=>({id:s[0],name:s[1],score:scores[s[0]]})).sort((a,b)=>b.score-a.score),yes=un.filter(x=>x.score>=40),maybe=un.filter(x=>x.score>=30&&x.score<40),state=scores.gentleness>=60&&!yes.length&&!maybe.length?'平和質達參考門檻':yes.length?'有偏頗體質達符合門檻':maybe.length?'有偏頗體質呈現傾向':'偏頗體質分數未達傾向門檻';
-$('quiz').hidden=true;$('result').hidden=false;$('summary').innerHTML='<div class="center"><span class="pill">'+state+'</span><h2>'+(yes.length?'符合門檻：'+yes.map(x=>x.name).join('、'):maybe.length?'傾向觀察：'+maybe.map(x=>x.name).join('、'):'目前未見明顯偏頗傾向')+'</h2><p class="muted">平和質：'+scores.gentleness+' 分（參考門檻 60）</p></div>';
+$('quiz').hidden=true;$('result').hidden=false;$('summary').innerHTML='<div class="center"><span class="pill">'+state+'</span><h2>'+(yes.length?'符合門檻：'+yes.map(x=>x.name).join('、'):maybe.length?'傾向觀察：'+maybe.map(x=>x.name).join('、'):'偏頗體質分數未達傾向參考門檻')+'</h2><p class="muted">平和質：'+scores.gentleness+' 分（參考門檻 60）</p></div>';
 $('scores').innerHTML='<h2>九大體質分數總覽</h2><p class="muted">以下為 0–100 分的量表標準化分數，依分數由高至低排列；不是疾病機率或診斷結果。</p>'+S.slice().sort((a,b)=>scores[b[0]]-scores[a[0]]).map(s=>'<div class="score"><div class="scoretop"><b>'+s[1]+'</b><strong>'+scores[s[0]]+'%</strong></div><div class="bar"><i style="width:'+Math.max(0,Math.min(100,scores[s[0]]))+'%"></i></div><div class="muted">'+(s[3]?(scores[s[0]]>=60?'達平和質參考門檻':'未達平和質參考門檻'):(scores[s[0]]>=40?'符合參考門檻':scores[s[0]]>=30?'呈現傾向，建議觀察':'未達傾向門檻'))+'</div></div>').join('');
-let result={scores,primary:yes.map(x=>x.name),tendency:maybe.map(x=>x.name),gentleness:scores.gentleness,state,method:'SF-WQ9CCMQ-A',version:'2023 short-form; Traditional Chinese translation'};
+const guides={
+qi_deficiency:{body:'以放鬆、舒適為原則，SPA 可先從輕柔肩頸與背部舒緩開始，避免一開始就安排高強度手法。',life:'把活動拆成短時間、規律進行，避免長時間久坐後突然過度運動。',food:'三餐規律，搭配足量蛋白質與多樣蔬菜；避免只靠含糖飲品提神。'},
+yang_deficiency:{body:'先確認當日是否畏寒、疲倦或不適，保養以舒適溫度及輕柔放鬆為主，不做過熱或強刺激處理。',life:'留意保暖、規律睡眠與溫和活動，依當日耐受度調整。',food:'以均衡、溫熱且清淡的餐食為主，不以單一食物或補品取代正常飲食。'},
+yin_deficiency:{body:'保養以溫和補水與放鬆為主，避免過熱環境、長時間熱敷或造成皮膚刺激的手法。',life:'維持規律睡眠與適量飲水，若持續口乾、潮熱或睡眠困擾，建議進一步評估。',food:'分散補充水分，選擇蔬果、全穀與足量蛋白質，減少過量酒精及辛辣刺激。'},
+phlegm_dampness:{body:'可依顧客當日狀況安排舒適的肩背、四肢放鬆與循環感受照護，不以大力刮痧或疼痛作為效果指標。',life:'從飯後散步、每小時起身活動及穩定作息開始，逐步增加活動量。',food:'優先選擇原型食物、蔬菜與蛋白質，留意含糖飲料、油炸及高鹽外食頻率。'},
+damp_heat:{body:'若當日有皮膚紅腫、發炎、破皮或感染疑慮，應避開該區操作並先尋求醫療評估；一般保養以清潔、舒適為主。',life:'保持規律作息與適量活動，注意皮膚清潔及透氣。',food:'減少高糖飲料、油炸與過量酒精，飲食以清淡均衡為原則。'},
+blood_stasis:{body:'若有不明原因瘀青、局部疼痛或正在使用抗凝血藥物，應先告知並暫緩強力按摩、刮痧及深層按壓。',life:'安排溫和活動與休息；若瘀青反覆或無故出現，請先就醫評估。',food:'維持均衡飲食與足量蔬果，不自行使用活血類保健品或藥物。'},
+qi_stagnation:{body:'可先以舒適的肩頸、背部放鬆及安靜環境為主，手法以放鬆感受為準，不強壓疼痛點。',life:'安排短暫休息、伸展、散步與規律呼吸練習；若情緒困擾持續影響生活，尋求專業協助。',food:'規律用餐，避免以咖啡因或酒精作為調節情緒與疲勞的主要方式。'},
+inherited_special:{body:'先確認是否有過敏史、近期皮膚反應及使用產品；新產品先做局部測試，有過敏或急性皮膚反應時暫停操作。',life:'留意個人過敏原與環境變化，記錄誘發不適的情境。',food:'避免已知食物過敏原；不要因測驗結果自行大幅刪減食物種類。'}
+};
+const ranked=un.slice().sort((x,y)=>y.score-x.score);
+const guideHtml=ranked.slice(0,2).filter(x=>x.score>=30).map(x=>{const g=guides[x.id];return '<article class="score"><b>'+x.name+'｜日常照護方向</b><p><b>SPA 保養：</b>'+g.body+'</p><p><b>生活：</b>'+g.life+'</p><p><b>飲食：</b>'+g.food+'</p></article>'}).join('');
+$('scores').insertAdjacentHTML('beforeend','<h2>美瑀日常照護建議</h2><p class="muted">以下依分數較高的體質傾向提供一般性參考，實際服務仍需依當日狀態、病史及顧客感受調整。</p>'+(guideHtml||'<p class="muted">目前各偏頗體質分數均未達傾向門檻，可持續維持規律作息與均衡飲食。</p>'));
+let result={scores,primary:yes.map(x=>x.name),tendency:maybe.map(x=>x.name),gentleness:scores.gentleness,state,method:'SF-WQ9CCMQ-A',version:'2023 research item set; Traditional Chinese wording adapted; Taiwan validation not established'};
 let payload={customer_name:$('name').value.trim(),phone:$('phone').value.trim()||null,age_group:$('age').value||null,gender:$('gender').value||null,consent:true,answers:Q.map(q=>({id:q[0],answer:A[q[0]],question:q[1]})),result:{...result,completed_at:new Date().toISOString()},source:'constitution_web_sf_wq9ccmq_a'};
 try{let r=await fetch(URL+'/rest/v1/'+TABLE,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(payload)});if(!r.ok)throw Error(await r.text());$('saveStatus').textContent='評估紀錄已成功儲存。'}catch(e){$('saveStatus').textContent='結果已顯示，但雲端儲存失敗，請截圖保留並聯絡店家。'}}
 </script></body></html>
