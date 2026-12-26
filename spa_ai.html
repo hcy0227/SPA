@@ -126,6 +126,23 @@
     }
     .floor-walk { animation-name: floorWalk; animation-timing-function: ease-in-out; animation-iteration-count: infinite; }
     .walk-flip { animation-name: walkFlip; animation-timing-function: linear; animation-iteration-count: infinite; }
+    /* Working at the desk: gentle typing sway, no bobbing */
+    @keyframes deskTyping {
+      0%, 100% { transform: rotate(-1.6deg); }
+      50% { transform: rotate(1.6deg); }
+    }
+    .desk-typing { animation: deskTyping 0.55s ease-in-out infinite; transform-origin: 50% 92%; }
+    /* Animated avatar in the right-side employee panel */
+    @keyframes panelAvatarSway {
+      0%, 100% { transform: translateY(0) rotate(-3deg) scale(1); }
+      50% { transform: translateY(-3px) rotate(3deg) scale(1.06); }
+    }
+    .panel-avatar-anim { animation: panelAvatarSway 1.8s ease-in-out infinite; }
+    @keyframes panelRingPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(244,114,182,0.45); }
+      50% { box-shadow: 0 0 0 5px rgba(244,114,182,0); }
+    }
+    .panel-avatar-ring { animation: panelRingPulse 1.8s ease-in-out infinite; }
 
     /* Custom Scrollbars */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -745,7 +762,7 @@
                     ` : ''}
                   </div>
                   <div class="absolute inset-x-8 h-[115px] z-10 pointer-events-none" style="bottom:${agentBottom[floor.level] || '2%'}">
-                    ${floorAgents.map(agent => renderPixelEmployeeSprite(agent)).join('')}
+                    ${floorAgents.map((agent, idx) => renderPixelEmployeeSprite(agent, floor.level, idx)).join('')}
                   </div>
                 </div>`;
               }).join('')}
@@ -860,7 +877,7 @@
 
                 <!-- Animated Pixel Chibi Employees Walking on Floorboards -->
                 <div class="absolute inset-x-8 bottom-[7%] h-[115px] z-10 pointer-events-none">
-                  ${floorAgents.map(agent => renderPixelEmployeeSprite(agent)).join('')}
+                  ${floorAgents.map((agent, idx) => renderPixelEmployeeSprite(agent, floor.level, idx)).join('')}
                 </div>
               </div>
             `;
@@ -924,7 +941,7 @@
 
                 <!-- State-Linked Animated Pixel Chibi Employees -->
                 <div class="absolute inset-x-4 bottom-1 h-[122px] z-10 pointer-events-none">
-                  ${floorAgents.map(agent => renderPixelEmployeeSprite(agent)).join('')}
+                  ${floorAgents.map((agent, idx) => renderPixelEmployeeSprite(agent, floor.level, idx)).join('')}
                 </div>
               </div>
 
@@ -1058,18 +1075,21 @@
       }
 
       // Render Interactive 16-bit Pastel Chibi Pixel Employee Sprite
-      function renderPixelEmployeeSprite(agent) {
+      const DESK_POSITIONS = { 5: 30, 4: 66, 3: 60, 2: 30, 1: 50 };
+      function renderPixelEmployeeSprite(agent, floorLevel, agentIndex) {
         const st = stateLabels[agent.state] || stateLabels.idle;
         const shortName = agent.name.split(' ')[0];
 
+        const isWorking = agent.state === 'working' || agent.state === 'reviewing';
+        const deskLeft = Math.min(86, Math.max(14, (DESK_POSITIONS[floorLevel] || 50) + ((agentIndex || 0) - 1) * 8));
         const walkFrom = Math.max(12, agent.leftPct - 14);
         const walkTo = Math.min(88, agent.leftPct + 14);
         const walkDur = 10 + (agent.leftPct % 5);
         return `
           <div onclick="event.stopPropagation(); app.openAgentDetail('${agent.id}')"
-            style="left: ${agent.leftPct}%; --walk-from: ${walkFrom}%; --walk-to: ${walkTo}%; animation-duration: ${walkDur}s;"
+            style="left: ${isWorking ? deskLeft : agent.leftPct}%; --walk-from: ${walkFrom}%; --walk-to: ${walkTo}%; animation-duration: ${walkDur}s; transition: left 1.2s ease-in-out;"
             title="點擊查看 ${agent.name} 詳情"
-            class="floor-walk absolute bottom-0 -translate-x-1/2 flex flex-col items-center pointer-events-auto cursor-pointer group/agent">
+            class="${isWorking ? '' : 'floor-walk'} absolute bottom-0 -translate-x-1/2 flex flex-col items-center pointer-events-auto cursor-pointer group/agent">
 
             <!-- Floating State Bubble (Directly Linked to Real Task State) -->
             <div class="status-bubble mb-0.5 px-2 py-0.5 rounded-full border text-[10px] font-black shadow-sm whitespace-nowrap ${st.bubbleBg}">
@@ -1077,7 +1097,7 @@
             </div>
 
             <!-- Character artwork if provided, else chibi pixel SVG -->
-            <div class="walk-flip relative" style="animation-duration: ${walkDur}s;">
+            <div class="${isWorking ? 'desk-typing' : 'walk-flip'} relative" style="animation-duration: ${isWorking ? '0.55s' : walkDur + 's'};">
               ${AGENT_ARTWORK[agent.id] ? `<img src="${AGENT_ARTWORK[agent.id]}" alt="${agent.name}" class="h-[82px] w-auto block select-none pointer-events-none drop-shadow" />` : `
               <svg width="42" height="52" viewBox="0 0 42 52" class="drop-shadow">
                 <!-- Ground Shadow -->
@@ -1224,10 +1244,10 @@
           return `
             <div onclick="app.openAgentDetail('${agent.id}')"
               class="p-2.5 rounded-2xl bg-white/95 hover:bg-rose-50 border border-rose-200/80 shadow-sm flex flex-col items-center text-center cursor-pointer active:scale-95 transition">
-              <div class="w-11 h-11 rounded-2xl flex items-center justify-center mb-1.5 border border-stone-200 relative bg-amber-50/60">
-                <div class="w-6 h-6 rounded-full border-2 border-stone-800 flex items-center justify-center text-[11px] font-black text-white shadow-inner" style="background:${agent.outfitColor}">
-                  ${agent.name.charAt(0)}
-                </div>
+              <div class="panel-avatar-ring w-12 h-12 rounded-2xl flex items-center justify-center mb-1.5 border-2 border-rose-200 relative bg-gradient-to-b from-rose-50 to-amber-50 overflow-visible">
+                ${AGENT_ARTWORK[agent.id]
+                  ? `<img src="${AGENT_ARTWORK[agent.id]}" alt="${agent.name}" class="panel-avatar-anim h-11 w-auto block select-none pointer-events-none" />`
+                  : `<div class="panel-avatar-anim w-7 h-7 rounded-full border-2 border-stone-800 flex items-center justify-center text-[12px] font-black text-white shadow-inner" style="background:${agent.outfitColor}">${agent.name.charAt(0)}</div>`}
                 <span class="absolute -bottom-1 -right-1 text-[10px] px-1 rounded bg-stone-800 text-white font-bold">${fl ? fl.level + 'F' : ''}</span>
               </div>
               <div class="text-xs font-black text-stone-800 truncate w-full">${agent.name}</div>
@@ -1255,8 +1275,10 @@
         const html = `
           <div class="p-5 bg-gradient-to-r from-rose-50 to-amber-50 border-b border-rose-200 flex items-center justify-between">
             <div class="flex items-center gap-3">
-              <div class="w-14 h-14 rounded-2xl border-2 border-stone-800 flex items-center justify-center text-2xl font-black text-white shadow" style="background:${agent.outfitColor}">
-                ${agent.name.charAt(0)}
+              <div class="panel-avatar-ring w-16 h-16 rounded-2xl border-2 border-rose-300 flex items-center justify-center shadow bg-gradient-to-b from-rose-50 to-amber-50 overflow-visible">
+                ${AGENT_ARTWORK[agent.id]
+                  ? `<img src="${AGENT_ARTWORK[agent.id]}" alt="${agent.name}" class="panel-avatar-anim h-14 w-auto block select-none pointer-events-none" />`
+                  : `<div class="panel-avatar-anim w-10 h-10 rounded-full border-2 border-stone-800 flex items-center justify-center text-lg font-black text-white shadow-inner" style="background:${agent.outfitColor}">${agent.name.charAt(0)}</div>`}
               </div>
               <div>
                 <div class="flex items-center gap-2">
