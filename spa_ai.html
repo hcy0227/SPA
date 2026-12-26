@@ -128,18 +128,18 @@
     .walk-flip { animation-name: walkFlip; animation-timing-function: linear; animation-iteration-count: infinite; }
     /* Working at the desk: gentle typing sway, no bobbing */
     @keyframes deskTyping {
-      0%, 100% { transform: translateY(7px) scale(0.96) rotate(-1.6deg); }
-      50% { transform: translateY(7px) scale(0.96) rotate(1.6deg); }
+      0%, 100% { transform: translateY(1px) scale(0.98) rotate(-1.6deg); }
+      50% { transform: translateY(1px) scale(0.98) rotate(1.6deg); }
     }
     .desk-front {
-      width: 84px; height: 24px; margin-top: -19px; z-index: 10; position: relative;
+      width: 80px; height: 19px; margin-top: -13px; z-index: 10; position: relative;
       background: linear-gradient(180deg, #b07a45 0%, #8a5a30 55%, #6f4525 100%);
       border: 2px solid #4a2c14; border-radius: 6px 6px 3px 3px;
       box-shadow: 0 3px 6px rgba(0,0,0,0.35), inset 0 2px 0 rgba(255,235,200,0.5);
     }
     .desk-front::before {
-      content: ''; position: absolute; left: 72%; top: -15px; transform: translateX(-50%);
-      width: 30px; height: 19px; border-radius: 3px;
+      content: ''; position: absolute; left: 80%; top: -12px; transform: translateX(-50%);
+      width: 23px; height: 15px; border-radius: 3px;
       background: linear-gradient(180deg, #bae6fd, #38bdf8);
       border: 2.5px solid #1e293b; box-shadow: 0 0 7px rgba(56,189,248,0.8);
     }
