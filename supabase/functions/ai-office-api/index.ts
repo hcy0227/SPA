@@ -1,0 +1,195 @@
+import postgres from "npm:postgres@3.4.7";
+
+const allowedOrigins = new Set([
+  "https://hcy0227.github.io",
+  "http://localhost:8000",
+  "http://127.0.0.1:8000",
+]);
+const corsHeaders = (origin: string | null) => ({
+  "Access-Control-Allow-Origin": origin && allowedOrigins.has(origin) ? origin : "https://hcy0227.github.io",
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Vary": "Origin",
+});
+const json = (body: unknown, status = 200, origin: string | null = null) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders(origin), "Content-Type": "application/json; charset=utf-8" },
+  });
+
+const supabaseUrl = Deno.env.get("SUPABASE_URL");
+const dbUrl = Deno.env.get("SUPABASE_DB_URL");
+if (!supabaseUrl || !dbUrl) throw new Error("Supabase environment is not configured");
+const publishableMap = JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") ?? "{}");
+const publishableKey = publishableMap.default ?? Deno.env.get("SUPABASE_ANON_KEY");
+if (!publishableKey) throw new Error("Supabase publishable key is not available");
+const sql = postgres(dbUrl, { max: 1, prepare: false, idle_timeout: 20 });
+
+async function authenticate(req: Request) {
+  const token = (req.headers.get("authorization") ?? "").match(/^Bearer\\s+(.+)$/i)?.[1];
+  if (!token) return null;
+  const response = await fetch(supabaseUrl + "/auth/v1/user", {
+    headers: { "Authorization": "Bearer " + token, "apikey": publishableKey },
+  });
+  if (!response.ok) return null;
+  return await response.json();
+}
+
+function extractOutputText(data: any): string {
+  const chunks: string[] = [];
+  for (const item of data?.output ?? []) {
+    if (item?.type !== "message") continue;
+    for (const part of item?.content ?? []) {
+      if (part?.type === "output_text" && typeof part.text === "string") chunks.push(part.text);
+    }
+  }
+  return chunks.join("\\n").trim();
+}
+
+Deno.serve(async (req: Request) => {
+  const origin = req.headers.get("origin");
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders(origin) });
+  if (req.method !== "POST") return json({ error: "POST required" }, 405, origin);
+
+  try {
+    const user = await authenticate(req);
+    if (!user?.id) return json({ error: "請先登入美瑀SPA管理帳號。" }, 401, origin);
+    const body = await req.json().catch(() => ({}));
+    const action = String(body.action ?? "");
+
+    if (action === "health") {
+      const rows = await sql.unsafe("select agent, active, last_used_at from ai_ops.agent_tokens order by agent");
+      return json({
+        ok: true,
+        gptConfigured: Boolean(Deno.env.get("OPENAI_API_KEY")),
+        museAgentActive: rows.some((r: any) => r.agent === "muse" && r.active),
+        museLastSeenAt: rows.find((r: any) => r.agent === "muse")?.last_used_at ?? null,
+      }, 200, origin);
+    }
+
+    if (action === "sync_load") {
+      const rows = await sql.unsafe(
+        "select payload, revision, updated_at from ai_ops.office_snapshots where user_id = $1::uuid limit 1",
+        [user.id],
+      );
+      return json({ ok: true, snapshot: rows[0] ?? null }, 200, origin);
+    }
+
+    if (action === "sync_save") {
+      const payload = body.payload;
+      if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+        return json({ error: "同步資料格式不正確。" }, 400, origin);
+      }
+      const bytes = new TextEncoder().encode(JSON.stringify(payload)).length;
+      if (bytes > 1500000) return json({ error: "同步資料超過 1.5 MB，請先精簡聊天紀錄。" }, 413, origin);
+      const baseRevision = Math.max(0, Number(body.base_revision ?? 0));
+      let rows: any[] = [];
+      if (baseRevision === 0) {
+        rows = await sql.unsafe(
+          "insert into ai_ops.office_snapshots (user_id, payload, revision, updated_at) values ($1::uuid, $2::jsonb, 1, now()) on conflict (user_id) do nothing returning payload, revision, updated_at",
+          [user.id, JSON.stringify(payload)],
+        );
+      } else {
+        rows = await sql.unsafe(
+          "update ai_ops.office_snapshots set payload = $2::jsonb, revision = revision + 1, updated_at = now() where user_id = $1::uuid and revision = $3 returning payload, revision, updated_at",
+          [user.id, JSON.stringify(payload), baseRevision],
+        );
+      }
+      if (!rows.length) {
+        const current = await sql.unsafe(
+          "select payload, revision, updated_at from ai_ops.office_snapshots where user_id = $1::uuid limit 1",
+          [user.id],
+        );
+        return json({ ok: true, conflict: true, snapshot: current[0] ?? null }, 200, origin);
+      }
+      return json({ ok: true, snapshot: rows[0] }, 200, origin);
+    }
+
+    if (action === "gpt_chat") {
+      const apiKey = Deno.env.get("OPENAI_API_KEY");
+      if (!apiKey) return json({ error: "尚未設定 OPENAI_API_KEY。請先在 Supabase Edge Function Secrets 設定 OpenAI API Key。" }, 503, origin);
+      const message = String(body.message ?? "").trim();
+      if (!message) return json({ error: "訊息不可空白。" }, 400, origin);
+      if (message.length > 12000) return json({ error: "單則訊息太長，請分段交辦。" }, 413, origin);
+
+      const knowledge = await sql.unsafe(
+        "select category, title, content from ai_ops.knowledge where active = true order by updated_at desc limit 25",
+      );
+      const context = knowledge.map((k: any) => "【" + k.category + "｜" + k.title + "】\\n" + k.content).join("\\n\\n");
+      const instructions =
+        "你是美瑀SPA美學的 GPT 企劃與審核夥伴。使用繁體中文，語氣溫柔、清楚、務實，不要官腔或硬銷售。\\n" +
+        "你服務的是嘉義的美瑀SPA美學。品牌重視親民價格、高回購、專業與質感；社群文案偏高級、奢養、INS感，不要制式促銷口吻。\\n" +
+        "你的工作是理解闆娘指令、提供企劃、拆解工作、分析資料、審核毛毛成果。可以產出完整草稿與工作成果。\\n" +
+        "重要權限：未經闆娘明確核准，不得代表店家發布內容、私訊客人、付款、修改帳號或承諾優惠。需要外部操作時先產出待核准方案。\\n" +
+        "不要聲稱已執行你沒有實際執行的工作。若資料不足，明確指出缺少什麼。\\n" +
+        "美瑀SPA既有知識庫：\\n" + (context || "目前知識庫尚無額外資料；請依闆娘提供的內容作答，不要編造服務價格或預約資料。");
+
+      const history = Array.isArray(body.history) ? body.history.slice(-12) : [];
+      const input = history
+        .filter((m: any) => ["user", "assistant"].includes(m?.role) && typeof m?.content === "string")
+        .map((m: any) => ({ role: m.role, content: m.content.slice(0, 4000) }));
+      input.push({ role: "user", content: message });
+
+      const openaiResponse = await fetch("https://api.openai.com/v1/responses", {
+        method: "POST",
+        headers: { "Authorization": "Bearer " + apiKey, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: Deno.env.get("OPENAI_MODEL") ?? "gpt-6.3-astra",
+          instructions,
+          input,
+          max_output_tokens: 1400,
+          store: false,
+        }),
+      });
+      const result = await openaiResponse.json().catch(() => ({}));
+      if (!openaiResponse.ok) {
+        console.error("OpenAI Responses API error", openaiResponse.status, result?.error?.code ?? "unknown");
+        return json({ error: result?.error?.message ?? ("OpenAI API 回應失敗（" + openaiResponse.status + "）。") }, 502, origin);
+      }
+      const reply = extractOutputText(result);
+      if (!reply) return json({ error: "GPT 沒有產生文字回覆，請再試一次。" }, 502, origin);
+      return json({ ok: true, reply, model: result.model ?? null }, 200, origin);
+    }
+
+    if (action === "muse_task") {
+      const message = String(body.message ?? "").trim();
+      if (!message) return json({ error: "訊息不可空白。" }, 400, origin);
+      if (message.length > 12000) return json({ error: "單則訊息太長，請分段交辦。" }, 413, origin);
+      const activeMuse = await sql.unsafe(
+        "select id from ai_ops.agent_tokens where agent = 'muse' and active = true limit 1",
+      );
+      if (!activeMuse.length) return json({ error: "Muse 尚未啟用工作中樞 Token。" }, 503, origin);
+      const history = Array.isArray(body.history) ? body.history.slice(-8) : [];
+      const inputPayload = JSON.stringify({ message, history, source: "ai_office_web" });
+      const rows = await sql.unsafe(
+        "insert into ai_ops.tasks (title, description, task_type, assigned_agent, status, priority, input_payload, created_by, idempotency_key) values ($1, $2, 'office_chat', 'muse', 'queued', 3, $3::jsonb, $4, $5) returning *",
+        ["闆娘交辦：" + message.slice(0, 110), message, inputPayload, String(user.id), crypto.randomUUID()],
+      );
+      const task = rows[0];
+      await sql.unsafe(
+        "insert into ai_ops.task_logs (task_id, actor, event_type, message, details) values ($1::uuid, 'human', 'task_created', '闆娘從 AI 辦公室交辦給 Muse', '{}'::jsonb)",
+        [task.id],
+      );
+      return json({ ok: true, task }, 201, origin);
+    }
+
+    if (action === "muse_task_status") {
+      const taskId = String(body.task_id ?? "");
+      const rows = await sql.unsafe(
+        "select * from ai_ops.tasks where id = $1::uuid and created_by = $2 limit 1",
+        [taskId, String(user.id)],
+      );
+      if (!rows.length) return json({ error: "找不到這筆任務或沒有權限。" }, 404, origin);
+      const [results, logs] = await Promise.all([
+        sql.unsafe("select * from ai_ops.results where task_id = $1::uuid order by created_at desc limit 5", [taskId]),
+        sql.unsafe("select * from ai_ops.task_logs where task_id = $1::uuid order by created_at desc limit 10", [taskId]),
+      ]);
+      return json({ ok: true, task: rows[0], results, logs }, 200, origin);
+    }
+
+    return json({ error: "不支援的操作。" }, 400, origin);
+  } catch (error) {
+    console.error("ai-office-api error", error);
+    return json({ error: error instanceof Error ? error.message : "伺服器暫時無法處理。" }, 500, origin);
+  }
+});
