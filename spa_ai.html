@@ -526,6 +526,38 @@ body.kb-open #centerChat #chatThread{padding-top:96px}
 @media (min-width:601px) and (max-width:820px){body.kb-open #profileBar{transform:scale(.78);transform-origin:0 0}}
 #gestureHint{display:none;text-align:center;font-size:11px;font-weight:700;color:#8a8a8a;margin-top:5px;letter-spacing:.2px}
 @media (max-width:900px) and (pointer:coarse){#gestureHint{display:block}}
+
+/* === 虛擬替身生活化（2026-12-27）：日常微動作/生活泡泡/互動小劇場，純 transform+opacity，iOS 安全 === */
+#profileBar{padding-top:38px!important;top:calc(28px + env(safe-area-inset-top))!important}
+@media(max-width:600px){#profileBar{top:calc(26px + env(safe-area-inset-top))!important;padding-top:36px!important}}
+.profile{position:relative;overflow:visible!important}
+.profile .avaFrame{will-change:transform;transform-origin:50% 88%}
+@keyframes lifeBoss{0%,100%{transform:translateY(0) rotate(0)}18%{transform:translateY(-2px) rotate(.7deg)}36%{transform:translateY(0) scaleY(1.012)}52%{transform:translateY(-1px) rotate(-.6deg)}68%{transform:translateY(0)}82%{transform:translateY(-4px) scale(1.02)}88%{transform:translateY(0)}}
+@keyframes lifeMao{0%,100%{transform:translateY(0) rotate(0)}14%{transform:translateY(-3px) rotate(-1.4deg)}28%{transform:translateY(0) scale(1.015,.985)}44%{transform:translateY(-2px) rotate(1.2deg)}60%{transform:translateY(0)}74%{transform:translateY(-6px) rotate(-2deg) scale(1.03)}80%{transform:translateY(1px) scale(1.02,.96)}88%{transform:translateY(0)}}
+@keyframes lifeGpt{0%,100%{transform:translateY(0) rotate(0)}22%{transform:translateY(-1px) rotate(-.5deg)}40%{transform:translateY(1px)}55%{transform:translateY(-2px) rotate(.5deg)}70%{transform:translateY(0) scaleY(1.01)}85%{transform:translateY(-3px)}92%{transform:translateY(0)}}
+@keyframes lifeIdle{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px) rotate(.8deg)}}
+.profile[data-id="boss"] .avaFrame{animation:lifeBoss 11s ease-in-out infinite}
+.profile[data-id="maomao"] .avaFrame{animation:lifeMao 9.4s ease-in-out infinite}
+.profile[data-id="gpt"] .avaFrame{animation:lifeGpt 12.6s ease-in-out infinite}
+.profile:not([data-id="boss"]):not([data-id="maomao"]):not([data-id="gpt"]) .avaFrame{animation:lifeIdle 8s ease-in-out infinite}
+.profile.sleeping .avaFrame{animation-duration:16s!important}
+@keyframes lifeHop{0%{transform:translateY(0) scale(1)}35%{transform:translateY(-13px) scale(1.05) rotate(-2deg)}65%{transform:translateY(2px) scale(1.03,.94)}100%{transform:translateY(0) scale(1)}}
+@keyframes lifeWave{0%,100%{transform:rotate(0)}20%{transform:translateY(-5px) rotate(-4deg)}45%{transform:translateY(-5px) rotate(4deg)}70%{transform:translateY(-5px) rotate(-3deg)}}
+@keyframes lifeLeanR{0%,100%{transform:translateX(0) rotate(0)}30%,70%{transform:translateX(13px) rotate(3.5deg)}}
+@keyframes lifeLeanL{0%,100%{transform:translateX(0) rotate(0)}30%,70%{transform:translateX(-13px) rotate(-3.5deg)}}
+@keyframes lifeNod{0%,100%{transform:translateY(0)}30%{transform:translateY(4px) scaleY(.97)}55%{transform:translateY(-2px)}75%{transform:translateY(3px)}}
+.profile.life-hop .avaFrame{animation:lifeHop .62s cubic-bezier(.32,.72,.24,1)!important}
+.profile.life-wave .avaFrame{animation:lifeWave 1.15s ease-in-out!important}
+.profile.life-lean-r .avaFrame{animation:lifeLeanR 2.8s ease-in-out!important}
+.profile.life-lean-l .avaFrame{animation:lifeLeanL 2.8s ease-in-out!important}
+.profile.life-nod .avaFrame{animation:lifeNod 1.5s ease-in-out!important}
+.lifeBubble{position:absolute;left:50%;top:0;transform:translate(-50%,-6px) scale(.92);z-index:30;max-width:150px;width:max-content;padding:6px 11px;border-radius:16px;background:rgba(255,255,255,.94);color:#262626;font-size:12px;font-weight:800;line-height:1.35;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.10);opacity:0;pointer-events:none;transition:opacity .45s ease,transform .45s cubic-bezier(.32,.72,.24,1)}
+.lifeBubble::after{content:"";position:absolute;left:50%;bottom:-5px;width:10px;height:10px;background:inherit;transform:translateX(-50%) rotate(45deg);border-radius:2px}
+.lifeBubble.show{opacity:1;transform:translate(-50%,-12px) scale(1)}
+.lifeFx{position:absolute;left:50%;top:22px;z-index:31;pointer-events:none;font-size:17px;font-weight:900;color:#e11d48;opacity:0;animation:lifeFxRise 1.25s ease-out forwards;text-shadow:0 1px 6px rgba(255,255,255,.9)}
+@keyframes lifeFxRise{0%{opacity:0;transform:translate(-50%,6px) scale(.7)}25%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--fx-x,0px)),-44px) scale(1.25) rotate(var(--fx-r,8deg))}}
+@media(max-width:600px){.lifeBubble{font-size:11px;max-width:118px;padding:5px 9px}}
+@media (prefers-reduced-motion:reduce){.profile .avaFrame,.lifeFx{animation:none!important}.lifeBubble{transition:opacity .2s}}
 </style></head><body>
 
 <aside id="sidebar">
@@ -994,4 +1026,103 @@ document.getElementById('collapseBtn').addEventListener('click',()=>document.bod
  if(isIOS)document.body.classList.add('no-anim-webp');
 })();
 renderActivityRow();renderStage();renderSide();renderChat();saveNow(true);
+/* === 虛擬替身生活化 === */
+(function(){
+ var reduced=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+ var bar=document.getElementById('profileBar');if(!bar)return;
+ var LINES={
+  boss:['今天也一起把店顧好 🤍','預約表我再確認一次','精油排整齊，心情也整齊','喝口茶，慢慢來','客人來之前先深呼吸','窗邊的花今天很精神'],
+  maomao:['澆花時間到，我來！','精油我排好囉','預約表檢查完畢 🤍','伸個懶腰，繼續加油','今天也要溫馨活潑','我把草稿整理好了'],
+  gpt:['數據看完了，重點在這','企劃我審核中，稍等','喝茶思考一下','這週節奏抓得不錯','我把任務排順了','先收藏，晚點一起看']};
+ var TEA=['喝口茶休息一下 ☕','茶香剛剛好','休息五分鐘再繼續'];
+ var MUSIC=['這首很療癒 🎵','跟著節奏晃一下','音樂小小聲就好'];
+ var REST=['瞇一下下 💭','充電中…','安安靜靜也很好'];
+ var WORK=['專注工作中 ✨','這件我來處理','快完成了，再一下'];
+ var TAP={boss:['在這裡陪你 🤍','今天辛苦了','我們一起加油'],maomao:['嘿嘿，被你點到了 🤍','毛毛在！','愛你喔，今天也加油'],gpt:['收到，我在審核','需要我看哪一份？','企劃交給我']};
+ var LONG={boss:'抱一下，辛苦了 🤍',maomao:'毛毛全力支援中！🤍',gpt:'長按收到，深度思考中…'};
+ function prof(id){return bar.querySelector('.profile[data-id="'+id+'"]');}
+ function bubble(id,text,ms){
+  var el=prof(id);if(!el)return;
+  var b=el.querySelector('.lifeBubble');
+  if(!b){b=document.createElement('div');b.className='lifeBubble';el.appendChild(b);}
+  b.textContent=text;
+  requestAnimationFrame(function(){b.classList.add('show');});
+  clearTimeout(b._t);b._t=setTimeout(function(){b.classList.remove('show');},ms||3400);
+ }
+ function act(id,cls,ms){var el=prof(id);if(!el||reduced)return;el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls);setTimeout(function(){el.classList.remove(cls);},ms||1200);}
+ function fx(id,big){
+  var el=prof(id);if(!el||reduced)return;
+  var glyphs=big?['♥','✦','♥','✦','♥']:['♥','✦','♥'];
+  glyphs.forEach(function(g,i){
+   var s=document.createElement('span');s.className='lifeFx';s.textContent=g;
+   s.style.setProperty('--fx-x',((i-(glyphs.length-1)/2)*22)+'px');
+   s.style.setProperty('--fx-r',((i%2?1:-1)*14)+'deg');
+   s.style.animationDelay=(i*0.09)+'s';if(g==='✦')s.style.color='#d97706';
+   el.appendChild(s);setTimeout(function(){s.remove();},1800);
+  });
+ }
+ function stateText(id){var st=document.getElementById('st-'+id);return st?st.textContent:'';}
+ function lifeLine(id){
+  var t=stateText(id);
+  if(/喝茶|休息|茶/.test(t))return TEA[Math.floor(Math.random()*TEA.length)];
+  if(/音樂/.test(t))return MUSIC[Math.floor(Math.random()*MUSIC.length)];
+  if(/睡|待命|閒置/.test(t))return REST[Math.floor(Math.random()*REST.length)];
+  if(/工作|審核|聽你說話/.test(t)&&Math.random()<0.45)return WORK[Math.floor(Math.random()*WORK.length)];
+  var pool=LINES[id]||['今天也一起加油 🤍','我在這裡'];
+  return pool[Math.floor(Math.random()*pool.length)];
+ }
+ /* 開場依時間打招呼（錯開，不同步） */
+ var h=new Date().getHours();
+ var greet=h<11?'早安，今天也一起加油 🤍':h<14?'午安，吃飽再忙喔':h<18?'下午好，喝口茶吧 ☕':h<22?'晚上好，今天辛苦了 🤍':'夜深了，早點休息喔';
+ setTimeout(function(){bubble('boss',greet,4200);act('boss','life-wave',1200);},900);
+ setTimeout(function(){bubble('maomao','毛毛報到！🤍',3200);act('maomao','life-hop',700);},2100);
+ setTimeout(function(){bubble('gpt','企劃與審核就緒',3200);act('gpt','life-nod',1500);},3300);
+ /* 隨機生活台詞：一次一位，間隔隨機 */
+ function scheduleLife(){
+  setTimeout(function(){
+   if(!document.hidden&&!document.body.classList.contains('kb-open')){
+    var ids=['boss','maomao','gpt'].filter(function(id){return prof(id);});
+    if(ids.length){var id=ids[Math.floor(Math.random()*ids.length)];bubble(id,lifeLine(id));if(Math.random()<0.5)act(id,Math.random()<0.5?'life-nod':'life-wave',1300);}
+   }
+   scheduleLife();
+  },9000+Math.random()*9000);
+ }
+ scheduleLife();
+ /* 三位互動小劇場 */
+ var scenes=[
+  function(){bubble('maomao','GPT，這份給你看 🤍');act('maomao','life-lean-r',2900);setTimeout(function(){bubble('gpt','收到，我來審核');act('gpt','life-nod',1500);},1300);},
+  function(){bubble('boss','一起喝杯茶吧 ☕');act('boss','life-lean-r',2900);setTimeout(function(){bubble('maomao','好耶，茶香香的');act('maomao','life-hop',700);},1200);setTimeout(function(){bubble('gpt','休息一下再繼續');},2400);},
+  function(){bubble('gpt','毛毛，這週數據不錯');act('gpt','life-lean-l',2900);setTimeout(function(){bubble('maomao','太好了，我整理給闆娘 🤍');act('maomao','life-wave',1200);},1300);},
+  function(){bubble('maomao','闆娘，預約表整理好了');act('maomao','life-lean-l',2900);setTimeout(function(){bubble('boss','謝謝你，辛苦了 🤍');act('boss','life-nod',1500);fx('boss',false);},1300);}
+ ];
+ function scheduleScene(){
+  setTimeout(function(){
+   if(!document.hidden&&!document.body.classList.contains('kb-open')&&!reduced)scenes[Math.floor(Math.random()*scenes.length)]();
+   scheduleScene();
+  },30000+Math.random()*22000);
+ }
+ scheduleScene();
+ /* 點替身反應；連點開詳情；長按大反應；點名字區仍開詳情（原行為） */
+ var lastTap={id:null,t:0},pressTimer=null,longFired=false;
+ bar.addEventListener('pointerdown',function(e){
+  var frame=e.target.closest&&e.target.closest('.avaFrame');if(!frame)return;
+  var el=frame.closest('.profile');if(!el)return;longFired=false;
+  pressTimer=setTimeout(function(){longFired=true;var id=el.dataset.id;act(id,'life-wave',1200);fx(id,true);bubble(id,LONG[id]||'我在這裡 🤍',3600);},560);
+ },{passive:true});
+ ['pointerup','pointercancel','pointerleave'].forEach(function(ev){bar.addEventListener(ev,function(){if(pressTimer)clearTimeout(pressTimer);},{passive:true});});
+ bar.addEventListener('click',function(e){
+  var frame=e.target.closest&&e.target.closest('.avaFrame');if(!frame)return;
+  var el=frame.closest('.profile');if(!el)return;
+  e.preventDefault();e.stopPropagation();
+  if(longFired){longFired=false;return;}
+  var id=el.dataset.id,now=Date.now();
+  if(lastTap.id===id&&now-lastTap.t<380){lastTap={id:null,t:0};if(typeof openDetail==='function')openDetail(id);return;}
+  lastTap={id:id,t:now};
+  act(id,'life-hop',700);fx(id,false);
+  var pool=TAP[id]||['我在這裡 🤍'];bubble(id,pool[Math.floor(Math.random()*pool.length)],3000);
+ },true);
+ var note=document.getElementById('chatNote');
+ if(note)note.textContent='頁面內示範回覆，未連接真 AI 後端 · 點替身互動、連點替身或點名字看詳情';
+})();
+
 </script></body></html>
