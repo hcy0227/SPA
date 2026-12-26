@@ -651,6 +651,30 @@ body.kb-open #centerChat::before{height:150px}
 .smartProp.steam::before{content:"♨";position:absolute;left:3px;top:-15px;font-size:13px;color:#a3a3a3;animation:steamUp 1.6s ease-in-out infinite}
 @keyframes steamUp{0%{opacity:0;transform:translateY(4px)}45%{opacity:.85}100%{opacity:0;transform:translateY(-7px)}}
 @media (prefers-reduced-motion:reduce){.profile .avaFrame img{animation:none!important;transition:none}.smartProp.steam::before{animation:none}}
+
+/* 右滑回覆引用＋打字泡泡 */
+.msg{position:relative;touch-action:pan-y;will-change:transform}
+.msg.swiping{transition:none!important}
+.msg.snapback{transition:transform .28s cubic-bezier(.32,.72,.24,1)}
+.replyBtn{align-self:center;flex:0 0 auto;width:30px;height:30px;border-radius:999px;border:1px solid rgba(0,0,0,.08);background:rgba(255,255,255,.9);color:#525252;font-size:15px;cursor:pointer;opacity:0;transition:opacity .2s}
+.msg:hover .replyBtn,.replyBtn:focus-visible{opacity:1}
+@media(pointer:coarse){.replyBtn{opacity:.45}}
+.quoteBox{max-width:100%;margin:2px 0 5px;padding:7px 11px;border-left:3px solid #171717;border-radius:10px;background:rgba(0,0,0,.055);font-size:12.5px;line-height:1.45;color:#525252}
+.quoteBox b{display:block;color:#262626;font-size:12px}
+.quoteBox span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
+.msg.me .quoteBox{background:rgba(0,0,0,.07)}
+#quoteBar{display:none;align-items:center;gap:9px;margin:0 2px 8px;padding:9px 12px;border-radius:16px;background:rgba(255,255,255,.92);border:1px solid rgba(0,0,0,.08);box-shadow:0 6px 20px rgba(0,0,0,.08);font-size:13px}
+#quoteBar.show{display:flex}
+#quoteBar .qText{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#525252}
+#quoteBar .qText b{color:#171717}
+#quoteCancel{flex:0 0 auto;width:28px;height:28px;border:none;border-radius:999px;background:rgba(0,0,0,.07);color:#262626;font-weight:900;cursor:pointer}
+.typingBubble{position:absolute;left:50%;top:30px;transform:translateX(-50%);z-index:34;display:none;align-items:center;gap:4px;padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.96);box-shadow:0 8px 24px rgba(0,0,0,.14)}
+.typingBubble.show{display:flex}
+.typingBubble i{width:7px;height:7px;border-radius:999px;background:#737373;animation:typeDot 1.05s ease-in-out infinite}
+.typingBubble i:nth-child(2){animation-delay:.16s}.typingBubble i:nth-child(3){animation-delay:.32s}
+@keyframes typeDot{0%,100%{transform:translateY(0);opacity:.45}40%{transform:translateY(-5px);opacity:1}}
+.profile.typingNow .pState{background:#171717!important;color:#fff!important}
+@media (prefers-reduced-motion:reduce){.typingBubble i{animation:none}}
 </style></head><body>
 
 <aside id="sidebar">
@@ -983,10 +1007,10 @@ function voiceBars(seed){let h=0;for(const c of String(seed))h=(h*31+c.charCodeA
 function renderChat(){
  const box=document.getElementById('chatThread');state.chat=dedupeChat(state.chat);
  box.innerHTML=state.chat.map(m=>{
-  if(m.from==='me'&&m.type==='voice')return `<div class="msg me"><div><div class="who">闆娘</div><button type="button" class="voiceBubble" data-mid="${esc(m.id||'')}" aria-label="播放語音訊息"><span class="vPlay">▶</span><span class="vWave">${voiceBars(m.id||'v')}</span><span class="vDur">${Math.max(1,Math.round(m.dur||1))}″</span><span class="vProg"></span></button></div><div class="ava">${avatarHTML('boss','')}</div></div>`;
-  if(m.from==='me')return `<div class="msg me"><div><div class="who">闆娘</div><div class="txt">${esc(m.text)}</div></div><div class="ava">${avatarHTML('boss','')}</div></div>`;
+  if(m.from==='me'&&m.type==='voice')return `<div class="msg me" data-mid="${esc(m.id||'')}"><div><div class="who">闆娘</div><button type="button" class="voiceBubble" data-mid="${esc(m.id||'')}" aria-label="播放語音訊息"><span class="vPlay">▶</span><span class="vWave">${voiceBars(m.id||'v')}</span><span class="vDur">${Math.max(1,Math.round(m.dur||1))}″</span><span class="vProg"></span></button></div><div class="ava">${avatarHTML('boss','')}</div></div>`;
+  if(m.from==='me')return `<div class="msg me" data-mid="${esc(m.id||'')}"><div><div class="who">闆娘</div>${m.quote?`<div class="quoteBox"><b>${esc(m.quote.fromName)}</b><span>${esc(m.quote.text)}</span></div>`:''}<div class="txt">${esc(m.text)}</div></div><div class="ava">${avatarHTML('boss','')}</div></div>`;
   const a=agent(m.from);if(!a)return'';
-  return `<div class="msg"><div class="ava">${avatarHTML(a.id,'')}</div><div><div class="who">${esc(a.name)}</div><div class="txt">${esc(m.text)}</div></div></div>`;
+  return `<div class="msg" data-mid="${esc(m.id||'')}"><div class="ava">${avatarHTML(a.id,'')}</div><div><div class="who">${esc(a.name)}</div>${m.quote?`<div class="quoteBox"><b>${esc(m.quote.fromName)}</b><span>${esc(m.quote.text)}</span></div>`:''}<div class="txt">${esc(m.text)}</div></div><button type="button" class="replyBtn" aria-label="回覆這則">↩</button></div>`;
  }).join('');
  box.scrollTop=box.scrollHeight;
 }
@@ -1016,16 +1040,17 @@ function replyFor(id,text){
 function sendChat(){
  const inp=document.getElementById('chatInput'),text=inp.value.trim();
  if(!text)return;inp.value='';
- state.chat.push({id:chatId(),from:'me',text});renderChat();
+ state.chat.push({id:chatId(),from:'me',text,quote:window.__takeQuote?window.__takeQuote():undefined});renderChat();
  const targets=[agent('maomao')?'maomao':(state.agents.find(a=>a.id!=='boss')||state.agents[0]||{}).id].filter(id=>id&&agent(id));
  if(!targets.length){state.chat.push({from:'me',text:'（對象已被刪除）'});renderChat();return;}
- targets.forEach((id,i)=>setTimeout(()=>{
+ targets.forEach((id,i)=>{try{window.__showTyping&&window.__showTyping(id,650+i*1100);}catch(e){} setTimeout(()=>{
+   try{window.__hideTyping&&window.__hideTyping(id);}catch(e){}
    const r=replyFor(id,text);
    state.chat.push({id:chatId(),from:id,text:r});state.chat=state.chat.slice(-60);
    renderChat();try{speak(id,r);}catch(e){}try{if(window.__ttsSpeak)window.__ttsSpeak(r);}catch(e){}
    try{addLog(agent(id).name,'回覆闆娘：「'+text.slice(0,24)+'」');}catch(e){}
    saveNow(true);
- },650+i*1100));
+ },650+i*1100);});
  saveNow(true);
 }
 document.getElementById('chatSend').addEventListener('click',sendChat);
@@ -1201,7 +1226,7 @@ renderActivityRow();renderStage();renderSide();renderChat();saveNow(true);
     var blob=new Blob(chunks,{type:type});
     var reader=new FileReader();
     reader.onload=function(){
-     var msg={id:chatId(),from:'me',type:'voice',text:'語音訊息 '+dur+'秒',dur:dur,audio:String(reader.result)};
+     var msg={id:chatId(),from:'me',type:'voice',text:'語音訊息 '+dur+'秒',dur:dur,audio:String(reader.result),quote:window.__takeQuote?window.__takeQuote():undefined};
      state.chat.push(msg);
      /* 只保留最近 10 則語音的音檔，避免自動儲存爆掉 */
      var voices=state.chat.filter(function(m){return m.type==='voice'&&m.audio;});
@@ -1210,11 +1235,12 @@ renderActivityRow();renderStage();renderSide();renderChat();saveNow(true);
      renderChat();saveNow(true);
      /* AI 回覆 */
      var target=agent('maomao')?'maomao':null;
-     if(target)setTimeout(function(){
+     if(target){try{window.__showTyping&&window.__showTyping(target,800);}catch(e){} setTimeout(function(){
+      try{window.__hideTyping&&window.__hideTyping(target);}catch(e){}
       var r=replyFor(target,'語音訊息');
       state.chat.push({id:chatId(),from:target,text:r});state.chat=state.chat.slice(-60);
       renderChat();try{speak(target,r);}catch(e){}try{window.__ttsSpeak(r);}catch(e){}saveNow(true);
-     },800);
+     },800);}
     };
     reader.readAsDataURL(blob);
    };
@@ -1288,13 +1314,15 @@ renderActivityRow();renderStage();renderSide();renderChat();saveNow(true);
   if(!scene.every(function(l){return agent(l[0]);}))return;
   running=true;
   scene.forEach(function(line,i){
+   setTimeout(function(){try{window.__showTyping&&window.__showTyping(line[0],950);}catch(e){}},i*1900);
    setTimeout(function(){
+    try{window.__hideTyping&&window.__hideTyping(line[0]);}catch(e){}
     if(!on){running=false;return;}
     state.chat.push({id:chatId(),from:line[0],text:line[1]});
     state.chat=state.chat.slice(-60);
     renderChat();lean(line[0]);saveNow(true);
     if(i===scene.length-1)running=false;
-   },i*1900);
+   },i*1900+950);
   });
  }
  setTimeout(runScene,20000);
@@ -1379,6 +1407,97 @@ renderActivityRow();renderStage();renderSide();renderChat();saveNow(true);
   var id=p.dataset.id;act(id,'wave',1700);prop(id,'🤍',false,2600);
   bubble(id,{boss:'在呢，今天一起加油 🤍',maomao:'我在喔，交給我 🤍',gpt:'收到，我來審核'}[id]||'我在喔 🤍');
  },true);
+})();
+
+
+/* === 右滑回覆引用＋替身打字泡泡 === */
+(function(){
+ var pending=null;
+ var wrap=document.getElementById('chatBarWrap'),bar=document.getElementById('chatBar'),inp=document.getElementById('chatInput');
+ var qbar=document.createElement('div');qbar.id='quoteBar';
+ qbar.innerHTML='<span aria-hidden="true">↩</span><span class="qText"></span><button type="button" id="quoteCancel" aria-label="取消引用">✕</button>';
+ if(wrap&&bar)wrap.insertBefore(qbar,bar);
+ function paintQuote(){
+  if(!pending){qbar.classList.remove('show');return;}
+  qbar.querySelector('.qText').innerHTML='<b></b> ';
+  qbar.querySelector('b').textContent=pending.fromName;
+  qbar.querySelector('.qText').appendChild(document.createTextNode(pending.text));
+  qbar.classList.add('show');
+ }
+ qbar.querySelector('#quoteCancel').addEventListener('click',function(){pending=null;paintQuote();if(inp)inp.focus();});
+ window.__takeQuote=function(){var q=pending;pending=null;paintQuote();return q||undefined;};
+ function setQuote(msg){
+  if(!msg)return;
+  var name=msg.from==='me'?'闆娘':((agent(msg.from)||{}).name||'AI');
+  pending={fromName:name,text:msg.type==='voice'?('🎤 語音訊息 '+(msg.dur||1)+'秒'):String(msg.text||'').slice(0,90)};
+  paintQuote();if(inp)inp.focus();
+ }
+ var thread=document.getElementById('chatThread');
+ /* 右滑跟手（觸控＋滑鼠拖曳）、長按、回覆鈕 */
+ var drag=null,longT=null;
+ thread.addEventListener('pointerdown',function(e){
+  var m=e.target.closest&&e.target.closest('.msg[data-mid]');if(!m||!m.dataset.mid)return;
+  if(e.target.closest('.replyBtn'))return;
+  drag={el:m,sx:e.clientX,sy:e.clientY,dx:0,active:false};
+  longT=setTimeout(function(){if(drag&&!drag.active){var msg=state.chat.find(function(x){return x.id===m.dataset.mid;});setQuote(msg);drag=null;}},560);
+ });
+ thread.addEventListener('pointermove',function(e){
+  if(!drag)return;
+  var dx=e.clientX-drag.sx,dy=e.clientY-drag.sy;
+  if(!drag.active){
+   if(Math.abs(dy)>14&&Math.abs(dy)>Math.abs(dx)){clearTimeout(longT);drag=null;return;}
+   if(dx>10){drag.active=true;clearTimeout(longT);drag.el.classList.add('swiping');}
+   else return;
+  }
+  drag.dx=Math.max(0,Math.min(dx,78));
+  drag.el.style.transform='translateX('+drag.dx+'px)';
+  if(drag.dx>8)e.preventDefault();
+ },{passive:false});
+ function endDrag(){
+  clearTimeout(longT);if(!drag)return;
+  var m=drag.el,dx=drag.dx;m.classList.remove('swiping');m.classList.add('snapback');m.style.transform='';
+  setTimeout(function(){m.classList.remove('snapback');},300);
+  if(dx>=46){var msg=state.chat.find(function(x){return x.id===m.dataset.mid;});setQuote(msg);}
+  drag=null;
+ }
+ thread.addEventListener('pointerup',endDrag);
+ thread.addEventListener('pointercancel',endDrag);
+ thread.addEventListener('click',function(e){
+  var b=e.target.closest&&e.target.closest('.replyBtn');if(!b)return;
+  var m=b.closest('.msg[data-mid]');var msg=state.chat.find(function(x){return x.id===m.dataset.mid;});setQuote(msg);
+ });
+ /* 打字泡泡 */
+ var timers={},prevState={};
+ window.__showTyping=function(id,ms){
+  var e=document.querySelector('.profile[data-id="'+id+'"]');if(!e)return;
+  var tb=e.querySelector('.typingBubble');
+  if(!tb){tb=document.createElement('span');tb.className='typingBubble';tb.innerHTML='<i></i><i></i><i></i>';e.appendChild(tb);}
+  tb.classList.add('show');e.classList.add('typingNow');
+  var st=document.getElementById('st-'+id);
+  if(st&&prevState[id]===undefined)prevState[id]=st.textContent;
+  if(st)st.textContent='打字中…';
+  clearTimeout(timers[id]);
+  if(ms)timers[id]=setTimeout(function(){window.__hideTyping(id);},ms+400);
+ };
+ window.__hideTyping=function(id){
+  var e=document.querySelector('.profile[data-id="'+id+'"]');if(!e)return;
+  var tb=e.querySelector('.typingBubble');if(tb)tb.classList.remove('show');
+  e.classList.remove('typingNow');
+  var st=document.getElementById('st-'+id),a=agent(id);
+  if(st)st.textContent=(a&&STATE_LABEL[a.state])||prevState[id]||'待命中';
+  delete prevState[id];clearTimeout(timers[id]);
+ };
+ /* 使用者打字：闆娘替身打字中 */
+ var userT=null;
+ if(inp){
+  inp.addEventListener('input',function(){
+   if(inp.value.trim()){window.__showTyping('boss',0);clearTimeout(userT);userT=setTimeout(function(){window.__hideTyping('boss');},2200);}
+   else window.__hideTyping('boss');
+  });
+  inp.addEventListener('blur',function(){setTimeout(function(){if(!inp.value.trim())window.__hideTyping('boss');},300);});
+ }
+ var send=document.getElementById('chatSend');
+ if(send)send.addEventListener('click',function(){window.__hideTyping('boss');},true);
 })();
 
 /* 闆娘2B/機器人GPT 四姿勢依生活情境自動切換（閒置時輪替，工作狀態優先） */
