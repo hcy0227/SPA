@@ -1243,7 +1243,9 @@
           const st = stateLabels[agent.state] || stateLabels.idle;
           return `
             <div onclick="app.openAgentDetail('${agent.id}')"
-              class="p-2.5 rounded-2xl bg-white/95 hover:bg-rose-50 border border-rose-200/80 shadow-sm flex flex-col items-center text-center cursor-pointer active:scale-95 transition">
+              class="relative p-2.5 rounded-2xl bg-white/95 hover:bg-rose-50 border border-rose-200/80 shadow-sm flex flex-col items-center text-center cursor-pointer active:scale-95 transition">
+              <button onclick="event.stopPropagation(); app.removeAgent('${agent.id}')" title="刪除員工 ${agent.name}"
+                class="absolute top-1 right-1 w-5 h-5 rounded-full bg-rose-100 hover:bg-rose-500 hover:text-white text-rose-500 text-[11px] font-black leading-none cursor-pointer z-10">✕</button>
               <div class="panel-avatar-ring w-12 h-12 rounded-2xl flex items-center justify-center mb-1.5 border-2 border-rose-200 relative bg-gradient-to-b from-rose-50 to-amber-50 overflow-visible">
                 ${AGENT_ARTWORK[agent.id]
                   ? `<img src="${AGENT_ARTWORK[agent.id]}" alt="${agent.name}" class="panel-avatar-anim h-11 w-auto block select-none pointer-events-none" />`
@@ -1338,12 +1340,10 @@
               </ul>
             </div>
 
-            ${state.managementMode ? `
-              <div class="pt-2 border-t border-rose-200 flex flex-wrap gap-2 justify-end">
-                <button onclick="app.openMoveAgentModal('${agent.id}')" class="px-4 py-2 rounded-xl bg-amber-500 text-white text-xs font-bold cursor-pointer">🚚 搬移樓層</button>
-                <button onclick="app.removeAgent('${agent.id}')" class="px-4 py-2 rounded-xl bg-rose-500 text-white text-xs font-bold cursor-pointer">移除員工</button>
-              </div>
-            ` : ''}
+            <div class="pt-2 border-t border-rose-200 flex flex-wrap gap-2 justify-end">
+              <button onclick="app.openMoveAgentModal('${agent.id}')" class="px-4 py-2 rounded-xl bg-amber-500 text-white text-xs font-bold cursor-pointer">🚚 搬移樓層</button>
+              <button onclick="app.removeAgent('${agent.id}')" class="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold cursor-pointer">🗑️ 刪除員工</button>
+            </div>
           </div>
         `;
         openModal('mainModal', html);
@@ -1708,14 +1708,16 @@
 
       function removeAgent(agentId) {
         const idx = state.agents.findIndex(a => a.id === agentId);
-        if (idx > -1) {
-          const removed = state.agents.splice(idx, 1)[0];
-          addAuditLog('員工紀錄', '美瑀店長（管理模式）', '組織管理', '已移除', `移除 AI 員工「${removed.name}」`);
-          closeModal('mainModal');
-          renderBuilding();
-          renderAgentPanel();
-          showToast(`已移除員工 ${removed.name}`);
-        }
+        if (idx < 0) return;
+        const agent = state.agents[idx];
+        if (!confirm(`確定要刪除員工「${agent.name}」嗎？\n\n1 個員工代表 1 個 AI，刪除後這位 AI 會從辦公室移除，他手上的任務會變成未指派。`)) return;
+        const removed = state.agents.splice(idx, 1)[0];
+        state.tasks.forEach(t => { if (t.agentId === agentId) t.agentId = null; });
+        addAuditLog('員工紀錄', '美瑀店長', '組織管理', '已刪除', `刪除 AI 員工「${removed.name}」`);
+        closeModal('mainModal');
+        renderBuilding();
+        renderAgentPanel();
+        showToast(`已刪除員工 ${removed.name}`);
       }
 
       function openFloorSettingsModal(highlightFloorId = null) {
