@@ -458,6 +458,14 @@ body.no-anim-webp .profile[data-id="maomao"] .maoPoster{opacity:1!important}
  #chatNote{display:none}
  .modalCard{max-height:calc(var(--appH,100dvh) - 16px)}
 }
+
+/* === iOS 黑塊修正（2026-12-27）：移除 mask/filter，靠透明圖本身融合 === */
+.avaFrame{background:transparent!important;box-shadow:none!important;border:none!important}
+.avaFrame::before{display:none!important}
+.avaFrame::after{content:"";position:absolute;left:18%;right:18%;bottom:2%;height:12%;background:radial-gradient(50% 50% at 50% 50%,rgba(0,0,0,.14),rgba(0,0,0,0) 70%);z-index:0;pointer-events:none}
+.avaFrame img,.avaFrame svg.customAva,.avaFrame .maoAnim,.avaFrame .maoPoster{-webkit-mask-image:none!important;mask-image:none!important;-webkit-mask-composite:source-over!important;mask-composite:add!important;filter:none!important;background:transparent!important;border-radius:0!important}
+body.no-anim-webp .maoAnim{display:none!important}
+body.no-anim-webp .profile[data-id="maomao"] .maoPoster{opacity:1!important}
 </style></head><body>
 
 <aside id="sidebar">
@@ -608,7 +616,7 @@ function updateGptPose(){const g=agent('gpt'),im=document.getElementById('gptImg
  const b=agent('boss'),bi=document.getElementById('bossImg');if(b&&bi&&bi.getAttribute('src')!==BOSS_IMG[gptPoseFor(b.state)])bi.src=BOSS_IMG[gptPoseFor(b.state)];}
 let maoVidState='idle',maoVidTimer=null,maoActiveVid=0,transientUntil=0,maoSwitchToken=0;
 const maoPreload={};
-Object.keys(MAO_VID).forEach(k=>{const v=new Image();v.src=MAO_VID[k];maoPreload[k]=v;});
+if(!/iP(hone|ad|od)/.test(navigator.userAgent||''))Object.keys(MAO_VID).forEach(k=>{const v=new Image();v.src=MAO_VID[k];maoPreload[k]=v;});
 function maoStateFor(){return {work:'working',review:'working',tea:'making',music:'making',water:'making',rest:'idle'}[activity]||'idle';}
 function setMaoVideo(st){
  const vids=[document.getElementById('maoVideoA'),document.getElementById('maoVideoB')];
@@ -862,7 +870,7 @@ document.getElementById('collapseBtn').addEventListener('click',()=>document.bod
  var ua=navigator.userAgent||'';
  var isIOS=/iP(hone|ad|od)/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
  var m=ua.match(/OS (\d+)[_.]/);
- if(isIOS&&m&&parseInt(m[1],10)<16)document.body.classList.add('no-anim-webp');
+ if(isIOS)document.body.classList.add('no-anim-webp');
 })();
 renderActivityRow();renderStage();renderSide();renderChat();saveNow(true);
 </script></body></html>
