@@ -128,8 +128,24 @@
     .walk-flip { animation-name: walkFlip; animation-timing-function: linear; animation-iteration-count: infinite; }
     /* Working at the desk: gentle typing sway, no bobbing */
     @keyframes deskTyping {
-      0%, 100% { transform: rotate(-1.6deg); }
-      50% { transform: rotate(1.6deg); }
+      0%, 100% { transform: translateY(17px) scale(0.94) rotate(-1.6deg); }
+      50% { transform: translateY(17px) scale(0.94) rotate(1.6deg); }
+    }
+    .desk-front {
+      width: 84px; height: 24px; margin-top: -26px; z-index: 10; position: relative;
+      background: linear-gradient(180deg, #b07a45 0%, #8a5a30 55%, #6f4525 100%);
+      border: 2px solid #4a2c14; border-radius: 6px 6px 3px 3px;
+      box-shadow: 0 3px 6px rgba(0,0,0,0.35), inset 0 2px 0 rgba(255,235,200,0.5);
+    }
+    .desk-front::before {
+      content: ''; position: absolute; left: 50%; top: -17px; transform: translateX(-50%);
+      width: 30px; height: 19px; border-radius: 3px;
+      background: linear-gradient(180deg, #bae6fd, #38bdf8);
+      border: 2.5px solid #1e293b; box-shadow: 0 0 7px rgba(56,189,248,0.8);
+    }
+    .desk-front::after {
+      content: '⌨️'; position: absolute; left: 50%; top: 3px; transform: translateX(-50%);
+      font-size: 11px; line-height: 1;
     }
     .desk-typing { animation: deskTyping 0.55s ease-in-out infinite; transform-origin: 50% 92%; }
     /* Animated avatar in the right-side employee panel */
@@ -1126,6 +1142,8 @@
                 ${agent.hatType === 'flower' ? `<circle cx="31" cy="9" r="4" fill="#F472B6"/><circle cx="31" cy="9" r="1.8" fill="#FDE047"/>` : ''}
               </svg>`}
             </div>
+
+            ${isWorking ? '<div class="desk-front" title="坐在電腦桌前工作"></div>' : ''}
 
             <!-- Name Tag -->
             <span class="px-2 py-0.2 rounded-md bg-stone-800/85 group-hover/agent:bg-rose-600 text-white text-[10px] font-bold shadow whitespace-nowrap transition">
