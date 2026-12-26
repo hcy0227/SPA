@@ -134,10 +134,11 @@ Deno.serve(async (req: Request) => {
         method: "POST",
         headers: { "Authorization": "Bearer " + apiKey, "Content-Type": "application/json" },
         body: JSON.stringify({
-          model: Deno.env.get("OPENAI_MODEL") ?? "gpt-6.3-astra",
+          model: Deno.env.get("OPENAI_MODEL") ?? "gpt-6-luna",
           instructions,
           input,
-          max_output_tokens: 1400,
+          max_output_tokens: 900,
+          reasoning: { effort: "low" },
           store: false,
         }),
       });
