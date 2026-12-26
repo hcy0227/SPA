@@ -290,13 +290,27 @@ body.collapsed #addEmpBtn .addLabel{display:none}
 #addEmpBtn:hover{transform:none;box-shadow:none;background:#171717;color:#fff}
 body.collapsed #addEmpBtn{margin:0;padding:9px 4px}
 body.collapsed #addEmpBtn .tabLabel{display:none}
+
+/* ===== 替身真正滿版貼邊＋收合只留美標誌 ===== */
+#collapsedBrand{display:none!important}
+body.collapsed #sideHead{padding:14px 0 10px}
+#profileBar{gap:clamp(8px,2vw,20px);padding:2px 6px}
+.profile{width:106px;padding:0;gap:0;overflow:hidden;background:rgba(255,255,255,.94)}
+.profile>div:last-child{padding:5px 6px 7px;width:100%}
+.avaFrame{width:106px;height:98px;min-width:106px;min-height:98px;border:none;border-radius:0;padding:0;margin:0;background:#e7e5e4}
+.avaFrame video,.avaFrame .maoPoster{inset:0;width:100%;height:100%;padding:0;object-fit:cover;object-position:50% 8%;transform:scale(1.08);transform-origin:50% 8%}
+.avaFrame img.poseImg{inset:0;width:100%;height:100%;padding:0;object-fit:cover;object-position:50% 8%;transform:scale(1.12);transform-origin:50% 16%}
+.avaFrame img#gptImg{object-position:50% 4%;transform:scale(2.35);transform-origin:50% 13%}
+.avaFrame img#bossImg{transform:scale(1.10);transform-origin:50% 10%}
+.avaFrame svg.customAva{inset:0;width:100%;height:100%;padding:0;transform:scale(1.16);transform-origin:50% 18%}
+#centerChat #chatThread{padding-top:154px}
+@media(max-width:820px){.profile{width:80px}.avaFrame{width:80px;height:74px;min-width:80px;min-height:74px}#centerChat #chatThread{padding-top:132px}.profile>div:last-child{padding:4px 4px 6px}}
 </style></head><body>
 
 <aside id="sidebar">
   <div id="sideHead"><div id="logoDot">美</div><div class="hideC"><b>美瑀 spa 美學</b><small>AI 虛擬辦公室</small></div></div>
   <div id="sideClock" class="hideC"><div id="clockBox"><div id="clockDate">—</div><div id="clockTime">--:--</div></div>
     <div id="statusLine">AI 員工正在辦公室裡工作</div></div>
-  <div id="collapsedBrand">美瑀 spa 美學</div>
   <nav id="navTabs">
     <button class="navTab active" data-tab="org" title="組織"><span class="tabIcon">🗂️</span><span class="tabLabel">組織</span></button>
     <button class="navTab" data-tab="log" title="紀錄"><span class="tabIcon">📜</span><span class="tabLabel">紀錄</span></button>
@@ -378,7 +392,7 @@ function defaultState(){return{
  logs:[{time:minsAgo(12),actor:'毛毛',detail:'整理今日社群草稿與預約提醒，發布前先給闆娘確認'},{time:minsAgo(32),actor:'GPT',detail:'審核毛毛提交的社群分析，派發今日任務'}],
  chat:[],deletedIds:[]};}
 let state=defaultState();
-function dedupeChat(list){const out=[];for(const m of list){const prev=out[out.length-1];if(prev&&prev.from===m.from&&prev.text===m.text)continue;out.push(m);}return out;}
+function dedupeChat(list){const out=[],seen=new Set();for(const m of list||[]){if(!m||typeof m.text!=='string')continue;const key=String(m.from||'')+'\u0000'+m.text.trim();if(seen.has(key))continue;seen.add(key);out.push(m);}return out;}
 function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 const AUTOSAVE_KEY='beauty-u-spa-ai-office-autosave-v1',AUTOSAVE_VERSION=6;
 try{const raw=localStorage.getItem(AUTOSAVE_KEY);
