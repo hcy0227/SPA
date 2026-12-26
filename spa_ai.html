@@ -1,0 +1,2127 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
+  <title>美瑀SPA美學｜AI 虛擬辦公室</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Noto Sans TC', sans-serif;
+      background: linear-gradient(180deg, #6EB6F5 0%, #B8E1FC 52%, #DCF5C8 82%, #8BD17C 100%);
+    }
+
+    /* Main Scrollable Game World Viewport */
+    #worldViewport {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow-y: auto;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 76px 12px 110px 12px;
+    }
+
+    /* Scenic Sky, Drifting Clouds & Rolling Hills Backdrop */
+    .scenic-sky {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+    @keyframes floatCloud {
+      0% { transform: translateX(-12vw); }
+      100% { transform: translateX(112vw); }
+    }
+    .cloud-drift-1 { animation: floatCloud 68s linear infinite; }
+    .cloud-drift-2 { animation: floatCloud 92s linear infinite -25s; }
+    .cloud-drift-3 { animation: floatCloud 80s linear infinite -50s; }
+
+    /* Building Stage Container (Responsive for iPad Portrait/Landscape, iPhone, Desktop) */
+    #buildingStageWrapper {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 760px;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-origin: center center;
+    }
+
+    .glass-panel {
+      background: rgba(255, 252, 250, 0.93);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 2px solid rgba(232, 200, 188, 0.95);
+      box-shadow: 0 12px 32px rgba(84, 56, 44, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    }
+
+    /* Blend white background of modular floor artwork seamlessly into sky */
+    .modular-art-blend {
+      mix-blend-mode: multiply;
+    }
+
+    /* Pixel Chibi Character Animations (Strictly State-Linked) */
+    @keyframes chibiWork {
+      0%, 100% { transform: translateY(0px) scaleY(1); }
+      50% { transform: translateY(-3px) scaleY(0.95); }
+    }
+    @keyframes chibiThink {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      35% { transform: translateY(-2px) rotate(-3deg); }
+      70% { transform: translateY(-2px) rotate(3deg); }
+    }
+    @keyframes chibiIdlePatrol {
+      0%, 100% { transform: translateX(-8px) translateY(0px); }
+      25% { transform: translateX(0px) translateY(-2.5px); }
+      50% { transform: translateX(8px) translateY(0px); }
+      75% { transform: translateX(0px) translateY(-2.5px); }
+    }
+    @keyframes chibiBlocked {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-6px) scale(1.06); }
+    }
+    @keyframes chibiComplete {
+      0%, 100% { transform: translateY(0px); }
+      40% { transform: translateY(-9px); }
+    }
+    @keyframes bubbleFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-3px); }
+    }
+
+    .anim-working { animation: chibiWork 0.42s infinite ease-in-out; }
+    .anim-thinking { animation: chibiThink 2.2s infinite ease-in-out; }
+    .anim-idle { animation: chibiIdlePatrol 4.6s infinite ease-in-out; }
+    .anim-reviewing { animation: chibiThink 1.6s infinite ease-in-out; }
+    .anim-blocked { animation: chibiBlocked 0.9s infinite ease-in-out; }
+    .anim-completed { animation: chibiComplete 1.1s infinite ease-in-out; }
+    .status-bubble { animation: bubbleFloat 1.5s infinite ease-in-out; }
+
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(255, 245, 247, 0.4); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb { background: rgba(214, 142, 165, 0.6); border-radius: 999px; }
+  </style>
+</head>
+<body>
+
+  <!-- Scenic Sky, Clouds & Meadow Hills Layer -->
+  <div class="scenic-sky" aria-hidden="true">
+    <!-- Pixel-style Clouds -->
+    <svg class="cloud-drift-1 absolute top-10 left-0 w-36 h-16 opacity-90" viewBox="0 0 140 60">
+      <path d="M25 45 H115 A15 15 0 0 0 115 18 A22 22 0 0 0 78 10 A26 26 0 0 0 34 18 A15 15 0 0 0 25 45 Z" fill="#FFFFFF"/>
+      <rect x="24" y="42" width="92" height="5" rx="2" fill="#DBEAFE"/>
+    </svg>
+    <svg class="cloud-drift-2 absolute top-28 left-0 w-44 h-20 opacity-85" viewBox="0 0 140 60">
+      <path d="M25 45 H115 A15 15 0 0 0 115 18 A22 22 0 0 0 78 10 A26 26 0 0 0 34 18 A15 15 0 0 0 25 45 Z" fill="#FFFFFF"/>
+      <rect x="24" y="42" width="92" height="5" rx="2" fill="#DBEAFE"/>
+    </svg>
+    <svg class="cloud-drift-3 absolute top-48 left-0 w-28 h-14 opacity-80" viewBox="0 0 140 60">
+      <path d="M25 45 H115 A15 15 0 0 0 115 18 A22 22 0 0 0 78 10 A26 26 0 0 0 34 18 A15 15 0 0 0 25 45 Z" fill="#FFFFFF"/>
+    </svg>
+
+    <!-- Distant Green Hills & Meadow -->
+    <svg class="absolute bottom-0 left-0 w-full h-[36vh]" preserveAspectRatio="none" viewBox="0 0 1440 320">
+      <path fill="#9AE6B4" d="M0,160 C320,60 540,220 860,120 C1120,40 1300,140 1440,110 L1440,320 L0,320 Z"/>
+      <path fill="#68D391" d="M0,210 C280,140 620,260 980,175 C1200,125 1340,195 1440,180 L1440,320 L0,320 Z"/>
+      <rect x="0" y="255" width="1440" height="65" fill="#48BB78"/>
+    </svg>
+  </div>
+
+  <!-- Toast Message Container -->
+  <div id="toastContainer" class="fixed top-16 left-1/2 -translate-x-1/2 z-[100] flex flex-col gap-2 pointer-events-none w-[90vw] max-w-md items-center"></div>
+
+  <!-- 1. Top-Left ChatGPT-style Hamburger Menu Button -->
+  <div class="fixed top-4 left-4 z-40 flex items-center gap-2">
+    <button id="menuToggleBtn" aria-label="開啟主選單"
+      class="glass-panel w-12 h-12 rounded-2xl flex items-center justify-center text-stone-700 hover:bg-rose-50 active:scale-95 transition cursor-pointer relative">
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h16M4 17h11"/>
+      </svg>
+      <span id="menuBadge" class="hidden absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-rose-500 text-white text-[11px] font-bold flex items-center justify-center shadow">0</span>
+    </button>
+
+    <div id="zoomBackPill" class="hidden">
+      <button onclick="app.zoomOutOverview()"
+        class="glass-panel px-4 h-11 rounded-2xl flex items-center gap-1.5 text-sm font-bold text-emerald-900 bg-emerald-50/95 border-emerald-400 hover:bg-emerald-100 active:scale-95 transition cursor-pointer">
+        <span>← 返回全棟總覽</span>
+      </button>
+    </div>
+
+    <div id="mgmtModeBadge" class="hidden">
+      <span class="px-3.5 py-2 rounded-2xl text-xs font-extrabold bg-amber-400 text-amber-950 border-2 border-amber-600 shadow-md flex items-center gap-1.5">
+        <span>🛠️ 管理模式</span>
+      </span>
+    </div>
+  </div>
+
+  <!-- Top-Left Slide-Over Drawer -->
+  <div id="sideDrawerBackdrop" class="fixed inset-0 bg-stone-900/30 backdrop-blur-[2px] z-50 hidden" onclick="app.closeDrawer()"></div>
+  <aside id="sideDrawer" class="fixed top-0 left-0 h-full w-80 max-w-[85vw] glass-panel rounded-r-3xl z-50 -translate-x-full transition-transform duration-300 flex flex-col">
+    <div class="p-5 border-b border-rose-200/70 flex items-center justify-between bg-gradient-to-r from-rose-50/90 to-amber-50/80 rounded-tr-3xl">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-rose-400 to-pink-500 text-white flex items-center justify-center text-lg font-black shadow">美</div>
+        <div>
+          <h1 class="text-base font-black text-stone-800 leading-tight">美瑀SPA美學</h1>
+          <p class="text-[11px] font-medium text-rose-600">AI 虛擬營運基地</p>
+        </div>
+      </div>
+      <button onclick="app.closeDrawer()" class="w-9 h-9 rounded-xl bg-white/80 hover:bg-rose-100 text-stone-600 flex items-center justify-center cursor-pointer">✕</button>
+    </div>
+
+    <nav class="flex-1 overflow-y-auto p-3 space-y-1.5">
+      <button onclick="app.navigate('overview')" class="w-full flex items-center gap-3 px-3.5 py-3 rounded-2xl text-left text-sm font-bold text-stone-700 hover:bg-rose-100/70 transition cursor-pointer">
+        <span class="text-lg">🏰</span><span>首頁／辦公室總覽</span>
+      </button>
+
+      <div class="px-3.5 py-2.5 rounded-2xl bg-amber-50/90 border border-amber-200/90 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="text-lg">🛠️</span>
+          <div>
+            <div class="text-sm font-bold text-stone-800">管理模式</div>
+            <div class="text-[10px] text-stone-500">顯示屋頂＋與樓層/員工管理</div>
+          </div>
+        </div>
+        <label class="relative inline-flex items-center cursor-pointer">
+          <input type="checkbox" id="mgmtSwitch" class="sr-only peer" onchange="app.toggleManagementMode(this.checked)">
+          <div class="w-11 h-6 bg-stone-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
+        </label>
+      </div>
+
+      <button onclick="app.navigate('tasks')" class="w-full flex items-center justify-between px-3.5 py-3 rounded-2xl text-left text-sm font-bold text-stone-700 hover:bg-rose-100/70 transition cursor-pointer">
+        <span class="flex items-center gap-3"><span class="text-lg">📋</span><span>任務中心</span></span>
+        <span id="navTaskBadge" class="px-2 py-0.5 text-xs rounded-full bg-amber-100 text-amber-800 font-extrabold">0</span>
+      </button>
+
+      <button onclick="app.navigate('logs')" class="w-full flex items-center gap-3 px-3.5 py-3 rounded-2xl text-left text-sm font-bold text-stone-700 hover:bg-rose-100/70 transition cursor-pointer">
+        <span class="text-lg">📜</span><span>工作紀錄</span>
+      </button>
+
+      <button onclick="app.navigate('reports')" class="w-full flex items-center gap-3 px-3.5 py-3 rounded-2xl text-left text-sm font-bold text-stone-700 hover:bg-rose-100/70 transition cursor-pointer">
+        <span class="text-lg">📊</span><span>營運報表</span>
+      </button>
+
+      <button onclick="app.navigate('schedules')" class="w-full flex items-center gap-3 px-3.5 py-3 rounded-2xl text-left text-sm font-bold text-stone-700 hover:bg-rose-100/70 transition cursor-pointer">
+        <span class="text-lg">⏰</span><span>排程管理</span>
+      </button>
+
+      <button onclick="app.navigate('notifications')" class="w-full flex items-center justify-between px-3.5 py-3 rounded-2xl text-left text-sm font-bold text-stone-700 hover:bg-rose-100/70 transition cursor-pointer">
+        <span class="flex items-center gap-3"><span class="text-lg">🔔</span><span>通知中心</span></span>
+        <span id="navNotifBadge" class="px-2 py-0.5 text-xs rounded-full bg-rose-500 text-white font-extrabold">0</span>
+      </button>
+
+      <button onclick="app.navigate('settings')" class="w-full flex items-center gap-3 px-3.5 py-3 rounded-2xl text-left text-sm font-bold text-stone-700 hover:bg-rose-100/70 transition cursor-pointer">
+        <span class="text-lg">⚙️</span><span>系統設定</span>
+      </button>
+
+      <button onclick="app.navigate('security')" class="w-full flex items-center gap-3 px-3.5 py-3 rounded-2xl text-left text-sm font-bold text-stone-700 hover:bg-rose-100/70 transition cursor-pointer">
+        <span class="text-lg">🛡️</span><span>權限與安全管理</span>
+      </button>
+    </nav>
+
+    <div class="p-4 border-t border-rose-200/70 text-[11px] text-stone-500 flex items-center justify-between bg-white/50 rounded-br-3xl">
+      <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>Supabase Bridge 就緒</span>
+      <span>混合自動模式</span>
+    </div>
+  </aside>
+
+  <!-- 2. Center Interactive Pixel Office World (Always Rendered, Zero Blank Screen!) -->
+  <main id="worldViewport">
+    <div id="buildingStageWrapper">
+      <!-- Dynamic Multi-Story Cutaway Building Rendered Here -->
+      <div id="buildingContainer" class="relative w-full mx-auto select-none"></div>
+
+      <!-- Outdoor Stone Courtyard, Flanking Pixel Trees & Flower Garden -->
+      <div class="relative w-[108%] -left-[4%] -mt-1 pointer-events-none">
+        <div class="h-6 bg-stone-200 border-y-2 border-stone-500 rounded-md shadow-md flex items-center justify-around px-4">
+          <div class="w-16 h-1 bg-stone-400 rounded"></div>
+          <div class="w-24 h-1 bg-stone-400 rounded"></div>
+          <div class="w-16 h-1 bg-stone-400 rounded"></div>
+        </div>
+        <div class="flex items-center justify-between px-3 -mt-3">
+          <span class="text-2xl sm:text-3xl drop-shadow">🌳🌷🌼🌸</span>
+          <span class="px-3 py-0.5 rounded-full bg-amber-100/95 border border-amber-400 text-[11px] font-black text-amber-900 shadow">
+            點擊樓層可放大檢視 · 點擊員工可查看任務與模型
+          </span>
+          <span class="text-2xl sm:text-3xl drop-shadow">🌺🌻🌹🌳</span>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- 3. Top-Right Floating & Draggable "AI 員工" Panel -->
+  <button id="agentPanelPill" onclick="app.toggleAgentPanel(true)"
+    class="fixed top-4 right-4 z-40 glass-panel px-4 h-12 rounded-2xl flex items-center gap-2 text-sm font-extrabold text-stone-800 hover:bg-rose-50 active:scale-95 transition cursor-pointer">
+    <span class="text-lg">👩‍💼</span>
+    <span>AI 員工</span>
+    <span id="agentCountPill" class="px-2 py-0.5 rounded-full bg-rose-500 text-white text-xs">11</span>
+  </button>
+
+  <div id="agentFloatingPanel"
+    class="hidden fixed top-4 right-4 z-40 w-[330px] sm:w-[360px] max-w-[92vw] max-h-[74vh] glass-panel rounded-3xl flex flex-col overflow-hidden">
+    <div id="agentPanelDragHandle"
+      class="px-4 py-3 bg-gradient-to-r from-rose-100/95 via-pink-50/95 to-amber-50/95 border-b border-rose-200/80 flex items-center justify-between cursor-grab active:cursor-grabbing touch-none">
+      <div class="flex items-center gap-2 pointer-events-none">
+        <span class="text-base">⠿</span>
+        <span class="font-black text-sm text-stone-800">AI 員工名冊</span>
+        <span id="agentPanelTotal" class="text-xs font-bold px-2 py-0.5 rounded-full bg-white text-rose-600 border border-rose-200">11 人</span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button id="quickAddAgentBtn" onclick="app.openAddAgentModal()" class="hidden px-2.5 py-1 rounded-xl bg-emerald-500 text-white text-xs font-bold hover:bg-emerald-600 cursor-pointer">＋員工</button>
+        <button onclick="app.toggleAgentPanel(false)" aria-label="收合面板"
+          class="w-8 h-8 rounded-xl bg-white/80 hover:bg-rose-200/70 text-stone-600 flex items-center justify-center text-sm font-bold cursor-pointer">－</button>
+      </div>
+    </div>
+
+    <div class="px-3 py-2 bg-white/60 border-b border-rose-100 flex items-center gap-1.5 overflow-x-auto text-xs">
+      <button onclick="app.setAgentFilter('ALL')" data-filter="ALL" class="agent-filter-btn px-2.5 py-1 rounded-xl font-bold bg-rose-500 text-white shrink-0 cursor-pointer">全部</button>
+      <div id="agentFloorFilterList" class="flex items-center gap-1.5"></div>
+    </div>
+
+    <div id="agentGridContainer" class="p-3 overflow-y-auto grid grid-cols-2 gap-2.5 flex-1"></div>
+  </div>
+
+  <!-- 4. Bottom-Center AI Supervisor Chat Input Bar -->
+  <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[92vw] max-w-2xl flex flex-col items-center gap-2">
+    <div id="chatStreamBox" class="hidden w-full glass-panel rounded-3xl p-3.5 max-h-[38vh] overflow-y-auto flex flex-col gap-2.5 text-sm">
+      <div class="flex items-center justify-between border-b border-rose-100 pb-1.5">
+        <span class="text-xs font-bold text-stone-500">5F 經營管理中心 · 即時指令回報</span>
+        <button onclick="document.getElementById('chatStreamBox').classList.add('hidden')" class="text-xs text-stone-400 hover:text-stone-700 px-2 py-0.5 rounded-lg bg-stone-100 cursor-pointer">隱藏紀錄</button>
+      </div>
+      <div id="chatMessagesList" class="flex flex-col gap-2"></div>
+    </div>
+
+    <form id="bossChatForm" onsubmit="app.handleChatSubmit(event)"
+      class="w-full glass-panel rounded-full p-1.5 pl-4 flex items-center gap-2 shadow-xl border-2 border-rose-200/90 focus-within:border-rose-400 transition">
+      <button type="button" onclick="app.toggleChatStream()" title="展開對話紀錄"
+        class="w-9 h-9 rounded-full bg-rose-100/80 hover:bg-rose-200 text-rose-700 flex items-center justify-center shrink-0 text-base cursor-pointer">💬</button>
+      <input id="bossChatInput" type="text" autocomplete="off"
+        placeholder="輸入任務、營運問題或管理指令（例：企劃春季九大體質SPA活動並寫IG貼文）..."
+        class="flex-1 bg-transparent border-none outline-none text-sm sm:text-base text-stone-800 placeholder-stone-400 min-w-0" />
+      <button type="submit"
+        class="h-10 px-5 rounded-full bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-600 hover:to-pink-600 text-white font-bold text-sm shadow active:scale-95 transition shrink-0 cursor-pointer">
+        發送
+      </button>
+    </form>
+  </div>
+
+  <!-- Roof Management Floating Menu -->
+  <div id="roofMenuModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-900/35 backdrop-blur-[2px] p-4" onclick="if(event.target===this) app.closeModal('roofMenuModal')">
+    <div class="glass-panel rounded-3xl w-full max-w-sm p-5 space-y-3">
+      <div class="flex items-center justify-between border-b border-rose-200 pb-2.5">
+        <h3 class="text-base font-black text-stone-800 flex items-center gap-2"><span>🏗️</span>建築與組織擴建選單</h3>
+        <button onclick="app.closeModal('roofMenuModal')" class="w-8 h-8 rounded-xl bg-stone-100 text-stone-600 cursor-pointer">✕</button>
+      </div>
+      <div class="grid grid-cols-1 gap-2">
+        <button onclick="app.closeModal('roofMenuModal'); app.openAddFloorModal()" class="w-full p-3.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-left flex items-center gap-3 cursor-pointer">
+          <span class="text-2xl">🏢</span>
+          <div><div class="font-bold text-sm text-emerald-950">新增樓層</div><div class="text-xs text-emerald-700">建築向上延伸並建立新空間</div></div>
+        </button>
+        <button onclick="app.closeModal('roofMenuModal'); app.openAddDeptModal()" class="w-full p-3.5 rounded-2xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-left flex items-center gap-3 cursor-pointer">
+          <span class="text-2xl">🗂️</span>
+          <div><div class="font-bold text-sm text-sky-950">建立部門</div><div class="text-xs text-sky-700">為指定樓層擴充新業務部門</div></div>
+        </button>
+        <button onclick="app.closeModal('roofMenuModal'); app.openAddAgentModal()" class="w-full p-3.5 rounded-2xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-left flex items-center gap-3 cursor-pointer">
+          <span class="text-2xl">🤖</span>
+          <div><div class="font-bold text-sm text-rose-950">新增 AI 員工</div><div class="text-xs text-rose-700">直接部署新像素員工至指定樓層</div></div>
+        </button>
+        <button onclick="app.closeModal('roofMenuModal'); app.openMoveAgentModal()" class="w-full p-3.5 rounded-2xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-left flex items-center gap-3 cursor-pointer">
+          <span class="text-2xl">🚚</span>
+          <div><div class="font-bold text-sm text-amber-950">搬移員工</div><div class="text-xs text-amber-700">跨樓層調動員工座位與歸屬</div></div>
+        </button>
+        <button onclick="app.closeModal('roofMenuModal'); app.openFloorSettingsModal()" class="w-full p-3.5 rounded-2xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-left flex items-center gap-3 cursor-pointer">
+          <span class="text-2xl">📐</span>
+          <div><div class="font-bold text-sm text-purple-950">樓層設定</div><div class="text-xs text-purple-700">重新命名、調整樓層順序、安全刪除</div></div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Generic Modal Container -->
+  <div id="mainModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-900/40 backdrop-blur-[3px] p-3 sm:p-5" onclick="if(event.target===this) app.closeModal('mainModal')">
+    <div id="mainModalContent" class="glass-panel rounded-3xl w-full max-w-4xl max-h-[88vh] flex flex-col overflow-hidden shadow-2xl"></div>
+  </div>
+
+  <script>
+    const app = (() => {
+      // ==========================================
+      // 1. STATE & DATA MODEL
+      // ==========================================
+      let state = {
+        managementMode: false,
+        zoomedFloorId: null,
+        agentFilterFloor: 'ALL',
+        customArtworks: {
+          roof: null,
+          f5: null,
+          f4: null,
+          f3: null,
+          f2: null,
+          f1: null
+        },
+
+        floors: [
+          {
+            id: 'f5', level: 5, name: '經營管理中心', dept: '決策與多AI總控部',
+            theme: 'executive', bgGradient: 'from-[#F9EFE3] to-[#EFE0CE]',
+            accentColor: '#B45309',
+            functions: ['GPT AI 主管', '營運決策', '任務規劃', '任務審核', '跨部門協調', '會議室', '營運總覽']
+          },
+          {
+            id: 'f4', level: 4, name: '品牌行銷部', dept: '全媒體社群成長部',
+            theme: 'marketing', bgGradient: 'from-[#FCE7F3] to-[#FBCFE8]',
+            accentColor: '#BE185D',
+            functions: ['Instagram 經營', 'Threads 經營', 'Facebook 經營', 'Google 商家經營', '社群數據分析', '貼文及限動企劃', '社群成效追蹤']
+          },
+          {
+            id: 'f3', level: 3, name: '企劃研究部', dept: '體質研發與市場策略部',
+            theme: 'research', bgGradient: 'from-[#F5EBDD] to-[#EAD7BE]',
+            accentColor: '#6D28D9',
+            functions: ['市場分析', '競爭對手研究', '活動企劃', '資料整理', '知識庫管理', '企劃內容研究']
+          },
+          {
+            id: 'f2', level: 2, name: '營運管理部', dept: '門市營運與供應鏈部',
+            theme: 'operations', bgGradient: 'from-[#F3E9DC] to-[#E6D5C1]',
+            accentColor: '#1D4ED8',
+            functions: ['預約管理', '顧客管理', '商品管理', '配貨管理', '營運紀錄', '業務數據整理']
+          },
+          {
+            id: 'f1', level: 1, name: '接待服務中心', dept: 'VIP顧客體驗與諮詢部',
+            theme: 'reception', bgGradient: 'from-[#FAF3E8] to-[#EFE2D0]',
+            accentColor: '#047857',
+            functions: ['顧客客服', '預約諮詢', '顧客接待', '訊息管理', '常見問題回覆']
+          }
+        ],
+
+        agents: [
+          // 5F
+          {
+            id: 'a1', floorId: 'f5', name: '沐白 · 總監', role: 'GPT AI 營運主管',
+            model: 'OpenAI GPT-4o', skills: ['任務自動拆解', '跨部門派工', '成果品質審核', '營運決策分析'],
+            permissions: '高階指揮權（高風險操作仍須店長放行）',
+            state: 'working', currentTaskId: 't1', leftPct: 18,
+            hairColor: '#3E2723', outfitColor: '#F59E0B', hatType: 'crown',
+            stats: { completed: 148, accuracy: '99.2%', avgTime: '1.4m' },
+            recentOutput: '已將「春季九大體質調理企劃」拆解為 3 項子任務並分派至 3F 與 4F。',
+            logs: ['[10:15] 接收店長指令並建立任務樹 #T-104', '[10:16] 派工給 3F 語茉與 4F 璃光']
+          },
+          {
+            id: 'a2', floorId: 'f5', name: '星衡 · 稽核官', role: '跨部門協調與風控專員',
+            model: 'Claude 3.7 Sonnet', skills: ['合規審核', '進度追蹤', '風險攔截', '會議紀要'],
+            permissions: '審核讀取／攔截高風險寫入',
+            state: 'reviewing', currentTaskId: 't3', leftPct: 74,
+            hairColor: '#1E293B', outfitColor: '#6366F1', hatType: 'glasses',
+            stats: { completed: 112, accuracy: '99.8%', avgTime: '0.9m' },
+            recentOutput: '標記「週末精油組合調價申請」需經店長人工核准。',
+            logs: ['[10:12] 審核 4F IG 貼文草稿通過', '[10:18] 觸發混合模式人工放行警報']
+          },
+          // 4F
+          {
+            id: 'a3', floorId: 'f4', name: '璃光 · 社群長', role: 'IG / Threads 視覺企劃',
+            model: 'Meta Muse + GPT-4o', skills: ['IG 輪播圖腳本', 'Threads 爆款話題', '美學視覺提案', '限動互動設計'],
+            permissions: '草稿建立（正式發布需人工確認）',
+            state: 'working', currentTaskId: 't2', leftPct: 20,
+            hairColor: '#F472B6', outfitColor: '#EC4899', hatType: 'ribbon',
+            stats: { completed: 94, accuracy: '96.5%', avgTime: '2.1m' },
+            recentOutput: '完成《濕熱體質春季淋巴排導》IG 5張圖文腳本與 Hashtag 組合。',
+            logs: ['[10:05] 生成 IG 春季護膚系列文案', '[10:17] 正在微調 Threads 互動問答']
+          },
+          {
+            id: 'a4', floorId: 'f4', name: '采霓 · 數據師', role: 'FB / Google 商家成長分析',
+            model: 'GPT-4o-mini', skills: ['Google 商家評論回覆', 'FB 廣告受眾分析', '社群轉換追蹤'],
+            permissions: '內部報表寫入／評論草稿',
+            state: 'blocked', currentTaskId: 't4', leftPct: 50,
+            hairColor: '#7C2D12', outfitColor: '#FB7185', hatType: 'beret',
+            stats: { completed: 81, accuracy: '97.1%', avgTime: '1.2m' },
+            recentOutput: '等待店長放行：是否正式發布本週 Google 商家優惠公告？',
+            logs: ['[09:50] 彙整近7日 Google 商家 4.9 星評論', '[10:19] 任務受阻：等待正式發布確認']
+          },
+          {
+            id: 'a5', floorId: 'f4', name: '映雪 · 攝影編導', role: '短影音與限動分鏡師',
+            model: 'Meta Muse', skills: ['Reels 分鏡腳本', 'SPA 空間氛圍文案', '色調規範'],
+            permissions: '素材庫讀取／腳本產出',
+            state: 'idle', currentTaskId: null, leftPct: 76,
+            hairColor: '#94A3B8', outfitColor: '#F43F5E', hatType: 'flower',
+            stats: { completed: 67, accuracy: '95.8%', avgTime: '2.5m' },
+            recentOutput: '已完成今日限時動態拍攝清單，目前待命中。',
+            logs: ['[09:40] 提交芳療室光影 Reels 分鏡表']
+          },
+          // 3F
+          {
+            id: 'a6', floorId: 'f3', name: '語茉 · 首席研究員', role: '九大體質與市場趨勢分析',
+            model: 'Perplexity Sonar Pro', skills: ['美業競品監測', '九大體質知識庫檢索', '療程配方研究'],
+            permissions: '知識庫唯讀與研究報告產出',
+            state: 'thinking', currentTaskId: 't1', leftPct: 34,
+            hairColor: '#581C87', outfitColor: '#8B5CF6', hatType: 'glasses',
+            stats: { completed: 105, accuracy: '98.9%', avgTime: '1.8m' },
+            recentOutput: '正在比對「氣虛質」與「陽虛質」在換季時的經絡精油搭配數據...',
+            logs: ['[10:16] 檢索 Supabase 九大體質知識庫', '[10:18] 深度交叉分析中']
+          },
+          {
+            id: 'a7', floorId: 'f3', name: '書禾 · 企劃師', role: '檔期活動與知識庫整理',
+            model: 'GPT-4o', skills: ['母親節/季末活動企劃', 'SOP 結構化整理', '療程組合設計'],
+            permissions: '草稿建立（價格異動須審核）',
+            state: 'working', currentTaskId: 't5', leftPct: 68,
+            hairColor: '#92400E', outfitColor: '#A78BFA', hatType: 'none',
+            stats: { completed: 89, accuracy: '97.6%', avgTime: '2.0m' },
+            recentOutput: '正在撰寫《春日喚醒 · 九大體質專屬暖宮舒壓節》活動企劃書。',
+            logs: ['[10:10] 建立活動架構大綱', '[10:17] 計算療程體驗時間與耗材']
+          },
+          // 2F
+          {
+            id: 'a8', floorId: 'f2', name: '青禾 · 營運管家', role: '預約排程與顧客數據整理',
+            model: 'GPT-4o-mini', skills: ['芳療師班表優化', '回訪週期提醒', '營運日報彙整'],
+            permissions: '內部排程整理（敏感個資遮罩）',
+            state: 'working', currentTaskId: 't6', leftPct: 46,
+            hairColor: '#1E3A8A', outfitColor: '#3B82F6', hatType: 'visor',
+            stats: { completed: 164, accuracy: '99.4%', avgTime: '0.7m' },
+            recentOutput: '已整理本週六 14:00-17:00 熱門時段房間分配建議。',
+            logs: ['[10:00] 掃描未來 7 日預約滿房率', '[10:15] 產出芳療師休息間隔優化表']
+          },
+          {
+            id: 'a9', floorId: 'f2', name: '倉凛 · 物流專員', role: '精油商品與耗材配貨管理',
+            model: 'GPT-4o-mini', skills: ['安全庫存預警', '門市補貨清單', '供應商採購單草擬'],
+            permissions: '庫存盤點讀取（採購付款須人工核准）',
+            state: 'completed', currentTaskId: null, leftPct: 74,
+            hairColor: '#334155', outfitColor: '#0EA5E9', hatType: 'cap',
+            stats: { completed: 120, accuracy: '99.1%', avgTime: '0.8m' },
+            recentOutput: '已完成本週「玫瑰天竺葵複方精油」與「一次性床單」安全庫存盤點！',
+            logs: ['[09:55] 盤點 2F 倉儲貨架完成', '[10:14] 回報庫存充足無缺貨']
+          },
+          // 1F
+          {
+            id: 'a10', floorId: 'f1', name: '暖心 · 接待大使', role: 'VIP 顧客諮詢與體質初篩',
+            model: 'GPT-4o', skills: ['九大體質引導問答', '首次到店迎賓指引', '溫柔同理心應對'],
+            permissions: '客服對話回覆（高客訴自動升級）',
+            state: 'working', currentTaskId: 't7', leftPct: 45,
+            hairColor: '#B45309', outfitColor: '#10B981', hatType: 'ribbon',
+            stats: { completed: 230, accuracy: '98.7%', avgTime: '0.5m' },
+            recentOutput: '正在為新客林小姐提供「血瘀體質」肩頸疏通療程前注意事項說明。',
+            logs: ['[10:11] 接待線上 LINE 預約諮詢 3 則', '[10:18] 推薦適合體質的迎賓花草茶']
+          },
+          {
+            id: 'a11', floorId: 'f1', name: '柔羽 · 客服專員', role: 'LINE / 官網訊息與 FAQ 管理',
+            model: 'Meta Muse', skills: ['常見問題秒回', '改期與取消協助', '術後關懷訊息'],
+            permissions: '訊息草擬與標準 FAQ 回覆',
+            state: 'idle', currentTaskId: null, leftPct: 72,
+            hairColor: '#065F46', outfitColor: '#34D399', hatType: 'flower',
+            stats: { completed: 198, accuracy: '98.2%', avgTime: '0.4m' },
+            recentOutput: '今日上午 12 則常見問題已全數回覆完畢，目前於大廳巡視待命。',
+            logs: ['[10:08] 發送昨日體驗顧客術後飲水提醒']
+          }
+        ],
+
+        tasks: [
+          {
+            id: 't1', title: '春季九大體質調理企劃與知識庫比對', dept: '企劃研究部', floorId: 'f3',
+            agentId: 'a6', status: 'in_progress', progress: 68, createdAt: '10:15',
+            desc: '檢索美瑀九大體質資料，整理換季最常見的 3 種體質調理方案。'
+          },
+          {
+            id: 't2', title: 'IG 週末養生貼文與限動腳本產出', dept: '品牌行銷部', floorId: 'f4',
+            agentId: 'a3', status: 'in_progress', progress: 82, createdAt: '10:16',
+            desc: '結合語茉的研究草稿，產出 5 張粉彩風格 IG 圖文腳本。'
+          },
+          {
+            id: 't3', title: '【高風險】調整春季VIP精油套組定價', dept: '經營管理中心', floorId: 'f5',
+            agentId: 'a2', status: 'awaiting_human_approval', progress: 90, createdAt: '10:18',
+            desc: '涉及正式療程價格更動（NT$ 3,600 → NT$ 3,280），依混合模式規則需店長確認。'
+          },
+          {
+            id: 't4', title: '【需確認】正式發布 Google 商家春季優惠公告', dept: '品牌行銷部', floorId: 'f4',
+            agentId: 'a4', status: 'awaiting_human_approval', progress: 95, createdAt: '10:19',
+            desc: '對外公開發布商業貼文前，請確認文案與優惠日期無誤。'
+          },
+          {
+            id: 't5', title: '母親節早鳥活動企劃書初稿', dept: '企劃研究部', floorId: 'f3',
+            agentId: 'a7', status: 'in_progress', progress: 45, createdAt: '10:10',
+            desc: '規劃雙人同行芳療體驗流程與贈品成本試算。'
+          },
+          {
+            id: 't6', title: '本週六預約高峰期芳療師排班優化表', dept: '營運管理部', floorId: 'f2',
+            agentId: 'a8', status: 'completed', progress: 100, createdAt: '10:00',
+            desc: '自動平衡 4 間芳療室清潔緩衝時間，減少顧客等待。'
+          }
+        ],
+
+        notifications: [
+          {
+            id: 'n1', taskId: 't3', read: false, time: '10:18',
+            title: '需要人工批准：更改春季VIP精油套組價格',
+            summary: '5F 星衡 · 稽核官攔截了價格修改操作，請確認是否核准調整為 NT$ 3,280。'
+          },
+          {
+            id: 'n2', taskId: 't4', read: false, time: '10:19',
+            title: '需要人工批准：正式發布 Google 商家公告',
+            summary: '4F 采霓 · 數據師已完成公告草稿，等待您確認後對外發布。'
+          },
+          {
+            id: 'n3', taskId: 't6', read: true, time: '10:15',
+            title: '任務完成：本週六芳療師排班優化表',
+            summary: '2F 青禾 · 營運管家已產出內部營運報表並同步至工作紀錄。'
+          }
+        ],
+
+        schedules: [
+          { id: 's1', name: '每日 09:00 門市預約與營收晨報', cron: '0 9 * * *', agentName: '青禾 · 營運管家', dept: '營運管理部', active: true },
+          { id: 's2', name: '每週一 10:30 九大體質社群貼文靈感包', cron: '30 10 * * 1', agentName: '璃光 · 社群長', dept: '品牌行銷部', active: true },
+          { id: 's3', name: '每週三 14:00 美業競品動態掃描', cron: '0 14 * * 3', agentName: '語茉 · 首席研究員', dept: '企劃研究部', active: true },
+          { id: 's4', name: '每日 21:30 精油與耗材安全庫存盤點', cron: '30 21 * * *', agentName: '倉凛 · 物流專員', dept: '營運管理部', active: false }
+        ],
+
+        logs: [
+          { id: 'L-0901', category: '任務紀錄', time: '2026-12-27 10:19', actor: '采霓 · 數據師', dept: '品牌行銷部', status: '等待批准', detail: '完成 Google 商家春季優惠公告草稿，進入人工放行佇列。' },
+          { id: 'L-0902', category: '審核紀錄', time: '2026-12-27 10:18', actor: '星衡 · 稽核官', dept: '經營管理中心', status: '已攔截', detail: '偵測到高風險操作「更改價格」，依混合模式規則鎖定並發送通知。' },
+          { id: 'L-0903', category: '對話紀錄', time: '2026-12-27 10:15', actor: '沐白 · 總監', dept: '經營管理中心', status: '已執行', detail: '自動拆解指令為 2 項子任務，分別指派給 3F 語茉與 4F 璃光。' },
+          { id: 'L-0904', category: '員工紀錄', time: '2026-12-27 10:14', actor: '倉凛 · 物流專員', dept: '營運管理部', status: '已完成', detail: '完成 2F 精油倉庫盤點，狀態由 working 切換為 completed。' },
+          { id: 'L-0905', category: '執行操作紀錄', time: '2026-12-27 10:05', actor: 'Supabase Bridge', dept: '系統核心', status: '唯讀同步', detail: '成功讀取美瑀SPA九大體質知識庫（共 9 筆體質辯證模板），未修改原表。' },
+          { id: 'L-0906', category: '每日工作報告', time: '2026-12-27 09:30', actor: '沐白 · 總監', dept: '經營管理中心', status: '已歸檔', detail: '昨日總服務 18 位貴賓，滿意度 4.95 星；今日預約率 88%，運作正常。' }
+        ],
+
+        chatHistory: [
+          { sender: 'boss', name: '沐白 · GPT AI 主管', text: '早安！美瑀SPA美學五層樓虛擬辦公室已全面啟動。目前 1F～5F 共 11 位 AI 夥伴正在各自樓層工作，有 2 項高風險操作等待您的核准，或直接在此下達新任務指令！' }
+        ]
+      };
+
+      const stateLabels = {
+        working: { text: '作業中', anim: 'anim-working', bubbleBg: 'bg-blue-100 text-blue-800 border-blue-400', badge: 'bg-blue-100 text-blue-700 border-blue-200', icon: '⚡' },
+        thinking: { text: '思考中', anim: 'anim-thinking', bubbleBg: 'bg-purple-100 text-purple-800 border-purple-400', badge: 'bg-purple-100 text-purple-700 border-purple-200', icon: '💭' },
+        idle: { text: '待命中', anim: 'anim-idle', bubbleBg: 'bg-white/95 text-stone-700 border-stone-300', badge: 'bg-stone-100 text-stone-600 border-stone-200', icon: '☕' },
+        reviewing: { text: '審核中', anim: 'anim-reviewing', bubbleBg: 'bg-amber-100 text-amber-900 border-amber-400', badge: 'bg-amber-100 text-amber-800 border-amber-200', icon: '🔍' },
+        blocked: { text: '需批准', anim: 'anim-blocked', bubbleBg: 'bg-rose-500 text-white border-rose-700', badge: 'bg-rose-100 text-rose-700 border-rose-300', icon: '❗' },
+        completed: { text: '已完成', anim: 'anim-completed', bubbleBg: 'bg-emerald-100 text-emerald-900 border-emerald-400', badge: 'bg-emerald-100 text-emerald-700 border-emerald-200', icon: '✨' }
+      };
+
+      // ==========================================
+      // 2. RENDER MODULAR BUILDING (SUPPORTS UPLOADED ARTWORKS + DETAILED VECTOR FALLBACK)
+      // ==========================================
+      function renderBuilding() {
+        const container = document.getElementById('buildingContainer');
+        const sortedFloors = [...state.floors].sort((a, b) => b.level - a.level);
+
+        // Botanical Green Glass Dome Roof (Uses custom uploaded roof.jpg if loaded, else high-detail SVG dome)
+        const roofArtUrl = state.customArtworks.roof;
+        const roofHtml = `
+          <div class="relative w-full flex flex-col items-center">
+            ${state.managementMode ? `
+              <button onclick="app.openRoofMenu()"
+                class="mb-2 px-4 py-2 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white font-black text-xs sm:text-sm border-2 border-white shadow-lg flex items-center gap-1.5 animate-bounce cursor-pointer z-20">
+                <span class="text-base leading-none">＋</span><span>屋頂擴建選單（新增樓層／部門／員工）</span>
+              </button>
+            ` : ''}
+
+            <div class="relative w-[98%] max-w-[750px]">
+              ${roofArtUrl ? `
+                <img src="${roofArtUrl}" alt="綠藤玻璃圓頂屋頂" class="w-full h-auto block modular-art-blend select-none pointer-events-none" />
+              ` : `
+                <!-- Detailed Botanical Green Glass Dome SVG -->
+                <svg viewBox="0 0 760 185" class="w-full h-auto block drop-shadow-md">
+                  <rect x="376" y="4" width="8" height="22" rx="3" fill="#D97706" stroke="#451A03" stroke-width="2"/>
+                  <circle cx="380" cy="6" r="7" fill="#FBBF24" stroke="#451A03" stroke-width="2"/>
+                  <path d="M 30 160 C 52 55, 210 22, 380 22 C 550 22, 708 55, 730 160 Z" fill="url(#domeGrad)" stroke="#3E2723" stroke-width="4"/>
+                  <defs>
+                    <linearGradient id="domeGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#74C69D"/>
+                      <stop offset="60%" stop-color="#40916C"/>
+                      <stop offset="100%" stop-color="#2D6A4F"/>
+                    </linearGradient>
+                  </defs>
+                  <path d="M 380 22 C 290 50, 220 95, 195 160" fill="none" stroke="#B7E4C7" stroke-width="2.5" opacity="0.6"/>
+                  <path d="M 380 22 C 470 50, 540 95, 565 160" fill="none" stroke="#B7E4C7" stroke-width="2.5" opacity="0.6"/>
+                  <path d="M 380 22 L 380 160" fill="none" stroke="#B7E4C7" stroke-width="2.5" opacity="0.6"/>
+                  <polygon points="215,74 255,68 242,104 200,110" fill="#BAE6FD" stroke="#FEF3C7" stroke-width="3"/>
+                  <polygon points="545,74 505,68 518,104 560,110" fill="#BAE6FD" stroke="#FEF3C7" stroke-width="3"/>
+                  <path d="M 350 142 L 350 96 A 30 30 0 0 1 410 96 L 410 142 Z" fill="#E0F2FE" stroke="#FDE68A" stroke-width="4"/>
+                  <line x1="380" y1="68" x2="380" y2="142" stroke="#92400E" stroke-width="2.5"/>
+                  <line x1="350" y1="106" x2="410" y2="106" stroke="#92400E" stroke-width="2.5"/>
+                  <g fill="#4ADE80" stroke="#166534" stroke-width="1.5">
+                    <circle cx="72" cy="152" r="15"/><circle cx="96" cy="155" r="12"/><circle cx="148" cy="153" r="14"/>
+                    <circle cx="290" cy="150" r="12"/><circle cx="470" cy="150" r="12"/><circle cx="612" cy="153" r="14"/>
+                    <circle cx="664" cy="155" r="12"/><circle cx="688" cy="152" r="15"/>
+                    <circle cx="268" cy="48" r="13"/><circle cx="492" cy="48" r="13"/>
+                  </g>
+                  <g fill="#F472B6">
+                    <circle cx="76" cy="148" r="4.5"/><circle cx="150" cy="149" r="4.5"/><circle cx="614" cy="149" r="4.5"/><circle cx="684" cy="148" r="4.5"/>
+                  </g>
+                  <g fill="#FDE047">
+                    <circle cx="96" cy="152" r="4"/><circle cx="290" cy="148" r="3.5"/><circle cx="470" cy="148" r="3.5"/><circle cx="664" cy="152" r="4"/>
+                  </g>
+                  <rect x="14" y="154" width="732" height="24" rx="6" fill="#F3E5D8" stroke="#5C4033" stroke-width="3.5"/>
+                </svg>
+              `}
+              <!-- Center Brand Plaque -->
+              <div class="absolute bottom-1.5 left-1/2 -translate-x-1/2 px-5 py-1 rounded-full bg-rose-50/95 border-2 border-rose-500 shadow text-xs sm:text-sm font-black text-rose-900 whitespace-nowrap">
+                ✿ 美瑀SPA美學 · AI 虛擬辦公室 ✿
+              </div>
+            </div>
+          </div>
+        `;
+
+        // Render Each Cutaway Floor
+        const floorsHtml = sortedFloors.map(floor => {
+          const floorAgents = state.agents.filter(a => a.floorId === floor.id);
+          const isZoomed = state.zoomedFloorId === floor.id;
+          const customFloorImg = state.customArtworks[floor.id] || state.customArtworks[`f${floor.level}`];
+
+          if (customFloorImg) {
+            return `
+              <div id="floor-card-${floor.id}"
+                onclick="app.handleFloorClick(event, '${floor.id}')"
+                class="relative w-full transition-all duration-300 cursor-pointer group -mt-1 ${isZoomed ? 'ring-4 ring-emerald-400 rounded-2xl z-20' : ''}">
+
+                <!-- Modular Pixel Floor Artwork -->
+                <img src="${customFloorImg}" alt="${floor.level}F ${floor.name}" class="w-full h-auto block select-none pointer-events-none rounded-lg" />
+
+                <!-- Floor Plaque & Management Controls Overlay -->
+                <div class="absolute top-3 inset-x-4 z-20 flex items-center justify-between">
+                  <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-white/95 border-2 shadow-md" style="border-color:${floor.accentColor}">
+                    <span class="text-xs sm:text-sm font-black text-stone-800">${floor.level}F｜${floor.name}</span>
+                    <span class="hidden sm:inline text-[11px] font-bold text-stone-500">· ${floor.dept}</span>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    ${state.managementMode ? `
+                      <button onclick="event.stopPropagation(); app.openAddAgentModal('${floor.id}')"
+                        class="px-2.5 py-1 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-[11px] font-bold shadow cursor-pointer">
+                        ＋新增員工
+                      </button>
+                      <button onclick="event.stopPropagation(); app.openFloorSettingsModal('${floor.id}')"
+                        class="px-2.5 py-1 rounded-xl bg-amber-400 hover:bg-amber-500 text-amber-950 text-[11px] font-bold shadow cursor-pointer">
+                        ✎ 樓層設定
+                      </button>
+                    ` : `
+                      <span class="opacity-0 group-hover:opacity-100 transition px-2.5 py-0.5 rounded-lg bg-white/90 text-[11px] font-bold text-stone-700 border border-stone-200 shadow">
+                        點擊放大樓層 🔍
+                      </span>
+                    `}
+                  </div>
+                </div>
+
+                <!-- Animated Pixel Chibi Employees Walking on Floorboards -->
+                <div class="absolute inset-x-8 bottom-[11%] h-[115px] z-10 pointer-events-none">
+                  ${floorAgents.map(agent => renderPixelEmployeeSprite(agent)).join('')}
+                </div>
+              </div>
+            `;
+          }
+
+          return `
+            <div id="floor-card-${floor.id}"
+              onclick="app.handleFloorClick(event, '${floor.id}')"
+              class="relative w-full border-x-[12px] sm:border-x-[16px] border-[#E5D3C0] bg-gradient-to-b ${floor.bgGradient} shadow-inner transition-all duration-300 cursor-pointer group ${isZoomed ? 'ring-4 ring-emerald-400 z-20' : 'hover:brightness-[1.02]'}"
+              style="box-shadow: inset 0 0 0 2px #6D4C41;">
+
+              <!-- Brick Pillar Pattern -->
+              <div class="absolute inset-y-0 -left-[12px] sm:-left-[16px] w-[12px] sm:w-[16px] opacity-35 pointer-events-none" style="background-image: repeating-linear-gradient(0deg, transparent, transparent 14px, #6D4C41 14px, #6D4C41 16px);"></div>
+              <div class="absolute inset-y-0 -right-[12px] sm:-right-[16px] w-[12px] sm:w-[16px] opacity-35 pointer-events-none" style="background-image: repeating-linear-gradient(0deg, transparent, transparent 14px, #6D4C41 14px, #6D4C41 16px);"></div>
+
+              <!-- Floor Top Header Bar -->
+              <div class="relative z-20 flex items-center justify-between px-3 pt-2.5">
+                <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-white/95 border-2 shadow-sm" style="border-color:${floor.accentColor}">
+                  <span class="text-xs sm:text-sm font-black text-stone-800">${floor.level}F｜${floor.name}</span>
+                  <span class="hidden sm:inline text-[11px] font-bold text-stone-500">· ${floor.dept}</span>
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                  ${state.managementMode ? `
+                    <button onclick="event.stopPropagation(); app.openAddAgentModal('${floor.id}')"
+                      class="px-2.5 py-1 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-[11px] font-bold shadow cursor-pointer">
+                      ＋新增員工
+                    </button>
+                    <button onclick="event.stopPropagation(); app.openFloorSettingsModal('${floor.id}')"
+                      class="px-2.5 py-1 rounded-xl bg-amber-400 hover:bg-amber-500 text-amber-950 text-[11px] font-bold shadow cursor-pointer">
+                      ✎ 樓層設定
+                    </button>
+                  ` : `
+                    <span class="opacity-0 group-hover:opacity-100 transition px-2.5 py-0.5 rounded-lg bg-white/85 text-[11px] font-bold text-stone-600 border border-stone-200">
+                      點擊放大樓層 🔍
+                    </span>
+                  `}
+                </div>
+              </div>
+
+              <!-- Detailed Cutaway Interior Scene -->
+              <div class="relative w-full h-[154px] sm:h-[180px] px-3 sm:px-6 pt-2 pb-3 flex items-end justify-between overflow-hidden">
+                <!-- Background Architectural Windows -->
+                <div class="absolute inset-x-6 top-2 flex justify-around pointer-events-none opacity-85">
+                  <div class="w-12 sm:w-16 h-14 sm:h-16 rounded-t-xl bg-sky-100 border-2 border-amber-800/60 grid grid-cols-2 grid-rows-2 overflow-hidden shadow-inner">
+                    <div class="border-r border-b border-white"></div><div class="border-b border-white"></div>
+                    <div class="border-r border-white"></div><div></div>
+                  </div>
+                  <div class="w-12 sm:w-16 h-14 sm:h-16 rounded-t-xl bg-sky-100 border-2 border-amber-800/60 grid grid-cols-2 grid-rows-2 overflow-hidden shadow-inner">
+                    <div class="border-r border-b border-white"></div><div class="border-b border-white"></div>
+                    <div class="border-r border-white"></div><div></div>
+                  </div>
+                  <div class="hidden sm:grid w-16 h-16 rounded-t-xl bg-sky-100 border-2 border-amber-800/60 grid-cols-2 grid-rows-2 overflow-hidden shadow-inner">
+                    <div class="border-r border-b border-white"></div><div class="border-b border-white"></div>
+                    <div class="border-r border-white"></div><div></div>
+                  </div>
+                </div>
+
+                <!-- Theme-Specific Interior Furniture Illustration -->
+                ${renderFloorFurniture(floor.theme)}
+
+                <!-- State-Linked Animated Pixel Chibi Employees -->
+                <div class="absolute inset-x-4 bottom-1 h-[122px] z-10 pointer-events-none">
+                  ${floorAgents.map(agent => renderPixelEmployeeSprite(agent)).join('')}
+                </div>
+              </div>
+
+              <!-- Wooden Cutaway Floor Plank -->
+              <div class="h-4 w-full bg-gradient-to-b from-[#B07B56] to-[#7C4D30] border-t-2 border-[#5C3A21]"></div>
+            </div>
+          `;
+        }).join('');
+
+        container.innerHTML = roofHtml + floorsHtml;
+      }
+
+      // Rich Cutaway Furniture Props per Floor Theme
+      function renderFloorFurniture(theme) {
+        if (theme === 'executive') {
+          return `
+            <div class="w-full flex items-end justify-between px-2 pointer-events-none">
+              <div class="flex items-end gap-1">
+                <span class="text-2xl">🪴</span>
+                <div class="w-20 sm:w-28 h-9 bg-amber-800 rounded-t-md border-2 border-amber-950 relative flex items-center justify-center">
+                  <span class="text-xs text-amber-200 font-bold">總監席</span>
+                  <div class="absolute -top-5 left-3 w-7 h-5 bg-slate-700 rounded border border-slate-400"></div>
+                </div>
+              </div>
+              <div class="w-28 sm:w-40 h-8 bg-amber-700 rounded-full border-2 border-amber-950 flex items-center justify-center shadow">
+                <span class="text-[10px] text-amber-100 font-bold">圓桌會議室</span>
+              </div>
+              <div class="flex items-end gap-2">
+                <div class="w-14 sm:w-20 h-14 bg-white border-2 border-stone-500 rounded p-1 shadow">
+                  <div class="w-full h-1.5 bg-rose-400 rounded mb-1"></div>
+                  <div class="w-3/4 h-1.5 bg-emerald-400 rounded mb-1"></div>
+                  <div class="w-1/2 h-1.5 bg-amber-400 rounded"></div>
+                </div>
+                <span class="text-2xl">🪴</span>
+              </div>
+            </div>
+          `;
+        }
+        if (theme === 'marketing') {
+          return `
+            <div class="w-full flex items-end justify-between px-2 pointer-events-none">
+              <div class="flex items-end gap-2">
+                <span class="text-2xl">🪴</span>
+                <div class="w-20 sm:w-28 h-8 bg-pink-200 border-2 border-pink-700 rounded-t-md relative">
+                  <div class="absolute -top-5 left-3 w-8 h-5 bg-slate-800 rounded border border-pink-400"></div>
+                </div>
+              </div>
+              <div class="flex items-end gap-3">
+                <span class="text-2xl" title="攝影補光燈">📸</span>
+                <div class="w-20 sm:w-28 h-8 bg-pink-200 border-2 border-pink-700 rounded-t-md relative">
+                  <div class="absolute -top-5 left-3 w-7 h-5 bg-slate-800 rounded border border-pink-400"></div>
+                  <div class="absolute -top-5 right-3 w-7 h-5 bg-slate-800 rounded border border-pink-400"></div>
+                </div>
+              </div>
+              <div class="flex items-end gap-1">
+                <div class="w-12 h-12 bg-white border-2 border-pink-400 rounded p-1 hidden sm:block">
+                  <div class="text-[8px] font-bold text-pink-600 text-center">IG / Threads</div>
+                  <div class="mt-1 h-5 bg-pink-100 rounded"></div>
+                </div>
+                <span class="text-2xl">🪜</span>
+              </div>
+            </div>
+          `;
+        }
+        if (theme === 'research') {
+          return `
+            <div class="w-full flex items-end justify-between px-2 pointer-events-none">
+              <div class="flex items-end gap-1.5">
+                <span class="text-2xl">🪜</span>
+                <div class="w-16 sm:w-24 h-16 bg-amber-900 border-2 border-amber-950 rounded-t p-1 flex flex-col justify-between">
+                  <div class="flex gap-0.5 h-3"><span class="flex-1 bg-rose-400"></span><span class="flex-1 bg-sky-400"></span><span class="flex-1 bg-amber-300"></span><span class="flex-1 bg-emerald-400"></span></div>
+                  <div class="flex gap-0.5 h-3"><span class="flex-1 bg-purple-400"></span><span class="flex-1 bg-pink-400"></span><span class="flex-1 bg-teal-300"></span></div>
+                  <div class="flex gap-0.5 h-3"><span class="flex-1 bg-amber-400"></span><span class="flex-1 bg-indigo-400"></span><span class="flex-1 bg-rose-300"></span></div>
+                </div>
+              </div>
+              <div class="w-24 sm:w-32 h-8 bg-amber-700 border-2 border-amber-950 rounded-t-md relative">
+                <div class="absolute -top-5 left-1/2 -translate-x-1/2 w-8 h-5 bg-slate-800 rounded border border-purple-300"></div>
+              </div>
+              <div class="flex items-end gap-1.5">
+                <div class="px-2 py-1 bg-purple-100 border border-purple-400 rounded text-[9px] font-bold text-purple-900 hidden sm:block">九大體質資料庫</div>
+                <span class="text-2xl">🛋️</span>
+              </div>
+            </div>
+          `;
+        }
+        if (theme === 'operations') {
+          return `
+            <div class="w-full flex items-end justify-between px-2 pointer-events-none">
+              <div class="flex items-end gap-2">
+                <span class="text-2xl">📦</span>
+                <div class="w-20 sm:w-28 h-8 bg-amber-200 border-2 border-amber-800 rounded-t-md flex items-center justify-center text-[10px] font-bold text-amber-900">預約排程台</div>
+              </div>
+              <div class="flex items-end gap-2">
+                <div class="w-20 sm:w-28 h-16 bg-slate-300 border-2 border-slate-600 rounded-t p-1 grid grid-cols-3 gap-1">
+                  <div class="bg-amber-200 border border-amber-700 rounded-xs"></div>
+                  <div class="bg-rose-200 border border-rose-700 rounded-xs"></div>
+                  <div class="bg-amber-200 border border-amber-700 rounded-xs"></div>
+                  <div class="bg-emerald-200 border border-emerald-700 rounded-xs"></div>
+                  <div class="bg-amber-200 border border-amber-700 rounded-xs"></div>
+                  <div class="bg-sky-200 border border-sky-700 rounded-xs"></div>
+                </div>
+              </div>
+              <div class="flex items-end gap-1">
+                <span class="text-2xl">🪴</span>
+                <span class="text-2xl">📦</span>
+              </div>
+            </div>
+          `;
+        }
+        // 1F Reception (Default)
+        return `
+          <div class="w-full flex items-end justify-between px-2 pointer-events-none">
+            <div class="flex items-end gap-1.5">
+              <span class="text-2xl">🪴</span>
+              <span class="text-2xl">🛋️</span>
+            </div>
+            <div class="w-32 sm:w-44 h-10 bg-gradient-to-r from-rose-100 via-amber-50 to-rose-100 border-2 border-rose-700 rounded-t-xl relative flex items-center justify-center shadow">
+              <div class="absolute -top-2 inset-x-2 h-2.5 bg-emerald-400 rounded-full border border-emerald-700 flex justify-around items-center">
+                <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-300"></span>
+                <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+              </div>
+              <span class="text-[10px] sm:text-xs font-black text-rose-900">美瑀 VIP 接待櫃台</span>
+            </div>
+            <div class="flex items-end gap-1.5">
+              <span class="text-2xl">🪴</span>
+              <span class="text-2xl">🪜</span>
+            </div>
+          </div>
+        `;
+      }
+
+      // Render Interactive 16-bit Pastel Chibi Pixel Employee Sprite
+      function renderPixelEmployeeSprite(agent) {
+        const st = stateLabels[agent.state] || stateLabels.idle;
+        const shortName = agent.name.split(' ')[0];
+
+        return `
+          <div onclick="event.stopPropagation(); app.openAgentDetail('${agent.id}')"
+            style="left: ${agent.leftPct}%;"
+            title="點擊查看 ${agent.name} 詳情"
+            class="absolute bottom-0 -translate-x-1/2 flex flex-col items-center pointer-events-auto cursor-pointer group/agent">
+
+            <!-- Floating State Bubble (Directly Linked to Real Task State) -->
+            <div class="status-bubble mb-0.5 px-2 py-0.5 rounded-full border text-[10px] font-black shadow-sm whitespace-nowrap ${st.bubbleBg}">
+              ${st.icon} ${st.text}
+            </div>
+
+            <!-- Chibi Pixel Character SVG -->
+            <div class="${st.anim} relative">
+              <svg width="42" height="52" viewBox="0 0 42 52" class="drop-shadow">
+                <!-- Ground Shadow -->
+                <ellipse cx="21" cy="49" rx="12" ry="3.5" fill="rgba(0,0,0,0.18)"/>
+                <!-- Feet -->
+                <rect x="13" y="42" width="6" height="6" rx="2" fill="#3E2723"/>
+                <rect x="23" y="42" width="6" height="6" rx="2" fill="#3E2723"/>
+                <!-- Outfit / Dress -->
+                <rect x="11" y="27" width="20" height="16" rx="6" fill="${agent.outfitColor}" stroke="#3E2723" stroke-width="2"/>
+                <rect x="17" y="28" width="8" height="4" rx="1" fill="#FFFFFF"/>
+                <!-- Big Cute Chibi Head -->
+                <rect x="7" y="6" width="28" height="23" rx="11" fill="#FFE5D4" stroke="#3E2723" stroke-width="2"/>
+                <!-- Hair -->
+                <path d="M 6 16 C 6 5, 36 5, 36 16 L 36 24 L 31 24 L 31 15 L 11 15 L 11 24 L 6 24 Z" fill="${agent.hairColor}" stroke="#3E2723" stroke-width="1.8"/>
+                <!-- Sparkly Pixel Eyes -->
+                <rect x="13" y="17" width="4" height="5" rx="1.5" fill="#1C1917"/>
+                <rect x="25" y="17" width="4" height="5" rx="1.5" fill="#1C1917"/>
+                <rect x="13.5" y="17.5" width="1.8" height="1.8" fill="#FFFFFF"/>
+                <rect x="25.5" y="17.5" width="1.8" height="1.8" fill="#FFFFFF"/>
+                <!-- Rosy Cheeks -->
+                <ellipse cx="11.5" cy="23" rx="2.5" ry="1.5" fill="#F472B6" opacity="0.65"/>
+                <ellipse cx="30.5" cy="23" rx="2.5" ry="1.5" fill="#F472B6" opacity="0.65"/>
+                <!-- Cute Head Accessory -->
+                ${agent.hatType === 'crown' ? `<polygon points="14,6 16,1 21,5 26,1 28,6" fill="#FBBF24" stroke="#78350F" stroke-width="1.2"/>` : ''}
+                ${agent.hatType === 'ribbon' ? `<circle cx="15" cy="7" r="3.5" fill="#F43F5E"/><circle cx="27" cy="7" r="3.5" fill="#F43F5E"/>` : ''}
+                ${agent.hatType === 'flower' ? `<circle cx="31" cy="9" r="4" fill="#F472B6"/><circle cx="31" cy="9" r="1.8" fill="#FDE047"/>` : ''}
+              </svg>
+            </div>
+
+            <!-- Name Tag -->
+            <span class="px-2 py-0.2 rounded-md bg-stone-800/85 group-hover/agent:bg-rose-600 text-white text-[10px] font-bold shadow whitespace-nowrap transition">
+              ${shortName}
+            </span>
+          </div>
+        `;
+      }
+
+      // ==========================================
+      // 3. FLOOR ZOOM & INTERACTION
+      // ==========================================
+      function handleFloorClick(e, floorId) {
+        if (state.managementMode) {
+          openFloorSettingsModal(floorId);
+          return;
+        }
+        zoomIntoFloor(floorId);
+      }
+
+      function zoomIntoFloor(floorId) {
+        state.zoomedFloorId = floorId;
+        const wrapper = document.getElementById('buildingStageWrapper');
+        const floorEl = document.getElementById(`floor-card-${floorId}`);
+        wrapper.style.transform = window.innerWidth < 640 ? 'scale(1.16)' : 'scale(1.22)';
+        document.getElementById('zoomBackPill').classList.remove('hidden');
+        renderBuilding();
+        if (floorEl) {
+          setTimeout(() => {
+            document.getElementById(`floor-card-${floorId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }, 50);
+        }
+        const fl = state.floors.find(f => f.id === floorId);
+        if (fl) showToast(`已放大進入 ${fl.level}F｜${fl.name}`);
+      }
+
+      function zoomOutOverview() {
+        state.zoomedFloorId = null;
+        const wrapper = document.getElementById('buildingStageWrapper');
+        wrapper.style.transform = 'scale(1)';
+        document.getElementById('zoomBackPill').classList.add('hidden');
+        renderBuilding();
+      }
+
+      // ==========================================
+      // 4. TOP-RIGHT DRAGGABLE FLOATING AGENT PANEL
+      // ==========================================
+      const agentPanel = document.getElementById('agentFloatingPanel');
+      const dragHandle = document.getElementById('agentPanelDragHandle');
+      let panelDrag = { active: false, startX: 0, startY: 0, origLeft: 0, origTop: 0 };
+
+      dragHandle.addEventListener('pointerdown', e => {
+        if (e.target.closest('button')) return;
+        panelDrag.active = true;
+        const rect = agentPanel.getBoundingClientRect();
+        agentPanel.style.right = 'auto';
+        agentPanel.style.left = rect.left + 'px';
+        agentPanel.style.top = rect.top + 'px';
+        panelDrag.startX = e.clientX;
+        panelDrag.startY = e.clientY;
+        panelDrag.origLeft = rect.left;
+        panelDrag.origTop = rect.top;
+        dragHandle.setPointerCapture(e.pointerId);
+      });
+
+      dragHandle.addEventListener('pointermove', e => {
+        if (!panelDrag.active) return;
+        const nx = Math.max(8, Math.min(window.innerWidth - agentPanel.offsetWidth - 8, panelDrag.origLeft + (e.clientX - panelDrag.startX)));
+        const ny = Math.max(8, Math.min(window.innerHeight - 120, panelDrag.origTop + (e.clientY - panelDrag.startY)));
+        agentPanel.style.left = nx + 'px';
+        agentPanel.style.top = ny + 'px';
+      });
+
+      dragHandle.addEventListener('pointerup', () => {
+        panelDrag.active = false;
+      });
+
+      function toggleAgentPanel(open) {
+        const pill = document.getElementById('agentPanelPill');
+        if (open) {
+          pill.classList.add('hidden');
+          agentPanel.classList.remove('hidden');
+          renderAgentPanel();
+        } else {
+          agentPanel.classList.add('hidden');
+          pill.classList.remove('hidden');
+        }
+      }
+
+      function renderAgentPanel() {
+        document.getElementById('agentCountPill').textContent = state.agents.length;
+        document.getElementById('agentPanelTotal').textContent = `${state.agents.length} 人`;
+
+        const filterList = document.getElementById('agentFloorFilterList');
+        const sortedFloors = [...state.floors].sort((a, b) => b.level - a.level);
+        filterList.innerHTML = sortedFloors.map(f => `
+          <button onclick="app.setAgentFilter('${f.id}')"
+            class="px-2.5 py-1 rounded-xl font-bold shrink-0 cursor-pointer transition ${state.agentFilterFloor === f.id ? 'bg-rose-500 text-white' : 'bg-white text-stone-600 hover:bg-rose-50'}">
+            ${f.level}F
+          </button>
+        `).join('');
+
+        const allBtn = document.querySelector('[data-filter="ALL"]');
+        if (allBtn) {
+          allBtn.className = `agent-filter-btn px-2.5 py-1 rounded-xl font-bold shrink-0 cursor-pointer ${state.agentFilterFloor === 'ALL' ? 'bg-rose-500 text-white' : 'bg-white text-stone-600 hover:bg-rose-50'}`;
+        }
+
+        const filtered = state.agentFilterFloor === 'ALL'
+          ? state.agents
+          : state.agents.filter(a => a.floorId === state.agentFilterFloor);
+
+        const grid = document.getElementById('agentGridContainer');
+        grid.innerHTML = filtered.map(agent => {
+          const fl = state.floors.find(f => f.id === agent.floorId);
+          const st = stateLabels[agent.state] || stateLabels.idle;
+          return `
+            <div onclick="app.openAgentDetail('${agent.id}')"
+              class="p-2.5 rounded-2xl bg-white/95 hover:bg-rose-50 border border-rose-200/80 shadow-sm flex flex-col items-center text-center cursor-pointer active:scale-95 transition">
+              <div class="w-11 h-11 rounded-2xl flex items-center justify-center mb-1.5 border border-stone-200 relative bg-amber-50/60">
+                <div class="w-6 h-6 rounded-full border-2 border-stone-800 flex items-center justify-center text-[11px] font-black text-white shadow-inner" style="background:${agent.outfitColor}">
+                  ${agent.name.charAt(0)}
+                </div>
+                <span class="absolute -bottom-1 -right-1 text-[10px] px-1 rounded bg-stone-800 text-white font-bold">${fl ? fl.level + 'F' : ''}</span>
+              </div>
+              <div class="text-xs font-black text-stone-800 truncate w-full">${agent.name}</div>
+              <div class="text-[10px] text-stone-500 truncate w-full mb-1.5">${agent.role}</div>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${st.badge}">
+                ${st.icon} ${st.text}
+              </span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function setAgentFilter(floorId) {
+        state.agentFilterFloor = floorId;
+        renderAgentPanel();
+      }
+
+      function openAgentDetail(agentId) {
+        const agent = state.agents.find(a => a.id === agentId);
+        if (!agent) return;
+        const fl = state.floors.find(f => f.id === agent.floorId);
+        const st = stateLabels[agent.state] || stateLabels.idle;
+        const currentTask = state.tasks.find(t => t.id === agent.currentTaskId);
+
+        const html = `
+          <div class="p-5 bg-gradient-to-r from-rose-50 to-amber-50 border-b border-rose-200 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-14 h-14 rounded-2xl border-2 border-stone-800 flex items-center justify-center text-2xl font-black text-white shadow" style="background:${agent.outfitColor}">
+                ${agent.name.charAt(0)}
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <h2 class="text-lg font-black text-stone-800">${agent.name}</h2>
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold border ${st.badge}">${st.icon} ${st.text}</span>
+                </div>
+                <p class="text-xs font-bold text-stone-600">${fl ? `${fl.level}F｜${fl.name}` : '未分配樓層'} · ${agent.role}</p>
+              </div>
+            </div>
+            <button onclick="app.closeModal('mainModal')" class="w-9 h-9 rounded-xl bg-white hover:bg-rose-100 text-stone-600 font-bold cursor-pointer">✕</button>
+          </div>
+
+          <div class="p-5 overflow-y-auto space-y-4 text-sm">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="p-3.5 rounded-2xl bg-white/80 border border-rose-100">
+                <div class="text-xs font-bold text-stone-400 mb-1">使用的 AI 模型引擎</div>
+                <div class="font-extrabold text-indigo-700">${agent.model}</div>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-white/80 border border-rose-100">
+                <div class="text-xs font-bold text-stone-400 mb-1">權限邊界設定</div>
+                <div class="font-bold text-stone-700 text-xs">${agent.permissions}</div>
+              </div>
+            </div>
+
+            <div class="p-3.5 rounded-2xl bg-white/80 border border-rose-100">
+              <div class="text-xs font-bold text-stone-400 mb-2">專業技能標籤</div>
+              <div class="flex flex-wrap gap-1.5">
+                ${agent.skills.map(s => `<span class="px-2.5 py-1 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold">${s}</span>`).join('')}
+              </div>
+            </div>
+
+            <div class="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200">
+              <div class="text-xs font-bold text-amber-800 mb-1">正在處理的任務 & 最新執行成果</div>
+              <div class="font-bold text-stone-800 mb-1">${currentTask ? `📌 ${currentTask.title}` : '目前無進行中任務（待命中）'}</div>
+              <p class="text-xs text-stone-600 leading-relaxed">${agent.recentOutput}</p>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2.5 text-center">
+              <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200">
+                <div class="text-lg font-black text-emerald-700">${agent.stats.completed}</div>
+                <div class="text-[11px] font-bold text-emerald-900">累計完成任務</div>
+              </div>
+              <div class="p-3 rounded-2xl bg-sky-50 border border-sky-200">
+                <div class="text-lg font-black text-sky-700">${agent.stats.accuracy}</div>
+                <div class="text-[11px] font-bold text-sky-900">主管審核通過率</div>
+              </div>
+              <div class="p-3 rounded-2xl bg-purple-50 border border-purple-200">
+                <div class="text-lg font-black text-purple-700">${agent.stats.avgTime}</div>
+                <div class="text-[11px] font-bold text-purple-900">平均執行耗時</div>
+              </div>
+            </div>
+
+            <div class="p-3.5 rounded-2xl bg-stone-50 border border-stone-200">
+              <div class="text-xs font-bold text-stone-500 mb-1.5">近期工作紀錄</div>
+              <ul class="space-y-1 text-xs text-stone-600 font-mono">
+                ${agent.logs.map(l => `<li>• ${l}</li>`).join('')}
+              </ul>
+            </div>
+
+            ${state.managementMode ? `
+              <div class="pt-2 border-t border-rose-200 flex flex-wrap gap-2 justify-end">
+                <button onclick="app.openMoveAgentModal('${agent.id}')" class="px-4 py-2 rounded-xl bg-amber-500 text-white text-xs font-bold cursor-pointer">🚚 搬移樓層</button>
+                <button onclick="app.removeAgent('${agent.id}')" class="px-4 py-2 rounded-xl bg-rose-500 text-white text-xs font-bold cursor-pointer">移除員工</button>
+              </div>
+            ` : ''}
+          </div>
+        `;
+        openModal('mainModal', html);
+      }
+
+      // ==========================================
+      // 5. BOTTOM AI SUPERVISOR CHAT & AUTO-DELEGATION
+      // ==========================================
+      function toggleChatStream() {
+        const box = document.getElementById('chatStreamBox');
+        box.classList.toggle('hidden');
+        renderChatStream();
+      }
+
+      function renderChatStream() {
+        const list = document.getElementById('chatMessagesList');
+        list.innerHTML = state.chatHistory.map(msg => `
+          <div class="flex flex-col ${msg.sender === 'user' ? 'items-end' : 'items-start'}">
+            <span class="text-[10px] text-stone-400 mb-0.5 px-1">${msg.name}</span>
+            <div class="px-3.5 py-2.5 rounded-2xl max-w-[88%] text-xs sm:text-sm leading-relaxed ${
+              msg.sender === 'user'
+                ? 'bg-rose-500 text-white rounded-br-sm font-medium'
+                : 'bg-white border border-rose-200 text-stone-800 rounded-bl-sm shadow-sm'
+            }">${msg.text}</div>
+          </div>
+        `).join('');
+        const box = document.getElementById('chatStreamBox');
+        box.scrollTop = box.scrollHeight;
+      }
+
+      function handleChatSubmit(e) {
+        e.preventDefault();
+        const input = document.getElementById('bossChatInput');
+        const text = input.value.trim();
+        if (!text) return;
+        input.value = '';
+
+        state.chatHistory.push({ sender: 'user', name: '美瑀店長（您）', text });
+        document.getElementById('chatStreamBox').classList.remove('hidden');
+        renderChatStream();
+
+        const boss = state.agents.find(a => a.id === 'a1');
+        if (boss) boss.state = 'thinking';
+        renderBuilding();
+        addAuditLog('對話紀錄', '沐白 · 總監', '經營管理中心', '拆解中', `收到店長指令：「${text}」`);
+
+        setTimeout(() => {
+          const isHighRisk = /價格|調價|發布|刪除|改價|折扣|扣款/.test(text);
+          const taskId = 't-' + Date.now();
+          const newTask = {
+            id: taskId,
+            title: isHighRisk ? `【需人工批准】${text}` : text,
+            dept: isHighRisk ? '品牌行銷部 / 經營管理' : '企劃研究部 & 品牌行銷部',
+            floorId: 'f4',
+            agentId: 'a3',
+            status: isHighRisk ? 'awaiting_human_approval' : 'in_progress',
+            progress: isHighRisk ? 90 : 35,
+            createdAt: '剛剛',
+            desc: `由 5F GPT AI 主管自動拆解並分派執行：${text}`
+          };
+          state.tasks.unshift(newTask);
+
+          if (boss) boss.state = 'working';
+          const researcher = state.agents.find(a => a.id === 'a6');
+          const marketer = state.agents.find(a => a.id === 'a3');
+          if (researcher) { researcher.state = 'thinking'; researcher.currentTaskId = taskId; }
+          if (marketer) {
+            marketer.state = isHighRisk ? 'blocked' : 'working';
+            marketer.currentTaskId = taskId;
+          }
+
+          if (isHighRisk) {
+            state.notifications.unshift({
+              id: 'n-' + Date.now(),
+              taskId,
+              read: false,
+              time: '剛剛',
+              title: `混合模式風控攔截：${text}`,
+              summary: '此指令涉及對外發布或價格/敏感異動，AI 已完成前置準備並等待您確認放行。'
+            });
+            state.chatHistory.push({
+              sender: 'boss',
+              name: '沐白 · GPT AI 主管',
+              text: `收到！我已將「${text}」拆解並交由 3F 語茉與 4F 璃光處理。偵測到此操作涉及【正式對外發布或價格異動】，依據混合模式規範，4F 璃光已切換為「❗需批准」狀態，請至通知中心核准。`
+            });
+          } else {
+            state.chatHistory.push({
+              sender: 'boss',
+              name: '沐白 · GPT AI 主管',
+              text: `明白！已自動拆解任務並分派給 3F 語茉（體質與市場分析）及 4F 璃光（社群文案企劃）同步執行中，您可以看到她們頭頂已切換為「💭思考中」與「⚡作業中」！`
+            });
+            setTimeout(() => {
+              newTask.status = 'completed';
+              newTask.progress = 100;
+              if (researcher) researcher.state = 'completed';
+              if (marketer) marketer.state = 'completed';
+              addAuditLog('任務紀錄', '璃光 · 社群長', '品牌行銷部', '已完成', `自動完成任務「${text}」並提交主管審核通過。`);
+              updateBadges();
+              renderAgentPanel();
+              renderBuilding();
+            }, 6000);
+          }
+
+          addAuditLog('任務紀錄', '沐白 · 總監', '經營管理中心', '已派工', `建立任務「${text}」並分派至相關樓層員工。`);
+          renderChatStream();
+          renderAgentPanel();
+          renderBuilding();
+          updateBadges();
+        }, 700);
+      }
+
+      // ==========================================
+      // 6. MANAGEMENT MODE (Add/Delete/Reorder Floors, Add/Move Agents)
+      // ==========================================
+      function toggleManagementMode(enabled) {
+        state.managementMode = enabled;
+        document.getElementById('mgmtSwitch').checked = enabled;
+        document.getElementById('mgmtModeBadge').classList.toggle('hidden', !enabled);
+        document.getElementById('quickAddAgentBtn').classList.toggle('hidden', !enabled);
+        renderBuilding();
+        showToast(enabled ? '🛠️ 已進入管理模式：屋頂已顯示「＋」擴建選單' : '已返回日常營運模式');
+      }
+
+      function openRoofMenu() {
+        const el = document.getElementById('roofMenuModal');
+        el.classList.remove('hidden');
+        el.classList.add('flex');
+      }
+
+      function openAddFloorModal() {
+        const nextLevel = state.floors.length + 1;
+        const html = `
+          <div class="p-5 border-b border-rose-200 flex items-center justify-between bg-emerald-50">
+            <h3 class="text-base font-black text-emerald-950">🏢 新增樓層（向上擴建建築）</h3>
+            <button onclick="app.closeModal('mainModal')" class="w-8 h-8 rounded-xl bg-white text-stone-600 cursor-pointer">✕</button>
+          </div>
+          <form onsubmit="app.submitAddFloor(event)" class="p-5 space-y-4 text-sm">
+            <div>
+              <label class="block text-xs font-bold text-stone-600 mb-1">樓層名稱（將自動建立為 ${nextLevel}F）</label>
+              <input id="newFloorName" required placeholder="例如：教育訓練與芳療學院" class="w-full p-3 rounded-2xl border border-stone-300 bg-white outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-stone-600 mb-1">主責部門名稱</label>
+              <input id="newFloorDept" required placeholder="例如：美學師資培訓部" class="w-full p-3 rounded-2xl border border-stone-300 bg-white outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-stone-600 mb-1">室內色系風格</label>
+              <select id="newFloorTheme" class="w-full p-3 rounded-2xl border border-stone-300 bg-white">
+                <option value="research">暖木書香風（企劃／學院）</option>
+                <option value="marketing">櫻花粉彩風（美學／行銷）</option>
+                <option value="reception">自然花草風（療癒／接待）</option>
+                <option value="operations">清新營運風（數據／倉儲）</option>
+              </select>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="button" onclick="app.closeModal('mainModal')" class="px-4 py-2.5 rounded-xl bg-stone-100 font-bold text-stone-600 cursor-pointer">取消</button>
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 text-white font-bold shadow cursor-pointer">確認擴建樓層</button>
+            </div>
+          </form>
+        `;
+        openModal('mainModal', html);
+      }
+
+      function submitAddFloor(e) {
+        e.preventDefault();
+        const name = document.getElementById('newFloorName').value.trim();
+        const dept = document.getElementById('newFloorDept').value.trim();
+        const theme = document.getElementById('newFloorTheme').value;
+        const themeMap = {
+          research: { bg: 'from-[#F5EBDD] to-[#EAD7BE]', accent: '#6D28D9' },
+          marketing: { bg: 'from-[#FCE7F3] to-[#FBCFE8]', accent: '#BE185D' },
+          reception: { bg: 'from-[#FAF3E8] to-[#EFE2D0]', accent: '#047857' },
+          operations: { bg: 'from-[#F3E9DC] to-[#E6D5C1]', accent: '#1D4ED8' }
+        };
+        const nextLevel = Math.max(0, ...state.floors.map(f => f.level)) + 1;
+        state.floors.push({
+          id: 'f-' + Date.now(),
+          level: nextLevel,
+          name,
+          dept,
+          theme,
+          bgGradient: themeMap[theme].bg,
+          accentColor: themeMap[theme].accent,
+          functions: [dept, '專屬 AI 工作區']
+        });
+        addAuditLog('執行操作紀錄', '美瑀店長（管理模式）', name, '已新增', `向上擴建新樓層 ${nextLevel}F｜${name}`);
+        closeModal('mainModal');
+        renderBuilding();
+        renderAgentPanel();
+        showToast(`🎉 已成功向上擴建 ${nextLevel}F｜${name}！`);
+      }
+
+      function openAddDeptModal() {
+        const html = `
+          <div class="p-5 border-b border-rose-200 flex items-center justify-between bg-sky-50">
+            <h3 class="text-base font-black text-sky-950">🗂️ 擴充新部門至現有樓層</h3>
+            <button onclick="app.closeModal('mainModal')" class="w-8 h-8 rounded-xl bg-white text-stone-600 cursor-pointer">✕</button>
+          </div>
+          <form onsubmit="app.submitAddDept(event)" class="p-5 space-y-4 text-sm">
+            <div>
+              <label class="block text-xs font-bold text-stone-600 mb-1">選擇目標樓層</label>
+              <select id="deptTargetFloor" class="w-full p-3 rounded-2xl border border-stone-300 bg-white">
+                ${[...state.floors].sort((a,b)=>b.level-a.level).map(f => `<option value="${f.id}">${f.level}F｜${f.name}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-stone-600 mb-1">新增部門／業務模組名稱</label>
+              <input id="newDeptTitle" required placeholder="例如：跨境電商與居家芳療組" class="w-full p-3 rounded-2xl border border-stone-300 bg-white" />
+            </div>
+            <div class="flex justify-end gap-2">
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-sky-600 text-white font-bold cursor-pointer">建立部門</button>
+            </div>
+          </form>
+        `;
+        openModal('mainModal', html);
+      }
+
+      function submitAddDept(e) {
+        e.preventDefault();
+        const fid = document.getElementById('deptTargetFloor').value;
+        const title = document.getElementById('newDeptTitle').value.trim();
+        const fl = state.floors.find(f => f.id === fid);
+        if (fl) {
+          fl.functions.push(title);
+          fl.dept = `${fl.dept} · ${title}`;
+          addAuditLog('執行操作紀錄', '美瑀店長（管理模式）', fl.name, '已擴充', `於 ${fl.level}F 建立新部門「${title}」`);
+          renderBuilding();
+          showToast(`已於 ${fl.level}F 建立「${title}」`);
+        }
+        closeModal('mainModal');
+      }
+
+      function openAddAgentModal(preselectFloorId = null) {
+        const html = `
+          <div class="p-5 border-b border-rose-200 flex items-center justify-between bg-rose-50">
+            <h3 class="text-base font-black text-rose-950">🤖 新增 AI 員工至指定樓層</h3>
+            <button onclick="app.closeModal('mainModal')" class="w-8 h-8 rounded-xl bg-white text-stone-600 cursor-pointer">✕</button>
+          </div>
+          <form onsubmit="app.submitAddAgent(event)" class="p-5 space-y-3.5 text-sm">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-stone-600 mb-1">員工名稱</label>
+                <input id="newAgentName" required placeholder="例如：知夏 · 顧問" class="w-full p-2.5 rounded-xl border border-stone-300 bg-white" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-stone-600 mb-1">職位定位</label>
+                <input id="newAgentRole" required placeholder="例如：九大體質芳療配方師" class="w-full p-2.5 rounded-xl border border-stone-300 bg-white" />
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-stone-600 mb-1">部署樓層</label>
+                <select id="newAgentFloor" class="w-full p-2.5 rounded-xl border border-stone-300 bg-white">
+                  ${[...state.floors].sort((a,b)=>b.level-a.level).map(f => `<option value="${f.id}" ${preselectFloorId===f.id?'selected':''}>${f.level}F｜${f.name}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-stone-600 mb-1">指定 AI 模型</label>
+                <select id="newAgentModel" class="w-full p-2.5 rounded-xl border border-stone-300 bg-white">
+                  <option value="OpenAI GPT-4o">OpenAI GPT-4o（全能決策/文案）</option>
+                  <option value="Meta Muse">Meta Muse（社群/創意互動）</option>
+                  <option value="Perplexity Sonar Pro">Perplexity Sonar Pro（即時市場研究）</option>
+                  <option value="Claude 3.7 Sonnet">Claude 3.7 Sonnet（長文企劃/審核）</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-stone-600 mb-1">專業技能（以逗號分隔）</label>
+              <input id="newAgentSkills" value="體質辨證諮詢, 精油配方建議, 顧客關懷" class="w-full p-2.5 rounded-xl border border-stone-300 bg-white" />
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-rose-500 text-white font-bold shadow cursor-pointer">確認入職並顯示於樓層</button>
+            </div>
+          </form>
+        `;
+        openModal('mainModal', html);
+      }
+
+      function submitAddAgent(e) {
+        e.preventDefault();
+        const name = document.getElementById('newAgentName').value.trim();
+        const role = document.getElementById('newAgentRole').value.trim();
+        const floorId = document.getElementById('newAgentFloor').value;
+        const model = document.getElementById('newAgentModel').value;
+        const skills = document.getElementById('newAgentSkills').value.split(/[,，]/).map(s => s.trim()).filter(Boolean);
+        const palette = ['#EC4899', '#8B5CF6', '#10B981', '#F59E0B', '#3B82F6'];
+        const color = palette[state.agents.length % palette.length];
+        const existingCount = state.agents.filter(a => a.floorId === floorId).length;
+        const leftPct = Math.min(84, 22 + existingCount * 22);
+
+        state.agents.push({
+          id: 'a-' + Date.now(),
+          floorId,
+          name,
+          role,
+          model,
+          skills,
+          permissions: '標準部門執行權限（高風險需確認）',
+          state: 'idle',
+          currentTaskId: null,
+          leftPct,
+          hairColor: '#4A2C2A',
+          outfitColor: color,
+          hatType: 'flower',
+          stats: { completed: 0, accuracy: '100%', avgTime: '—' },
+          recentOutput: '剛報到入職！正在熟悉樓層環境與知識庫規範。',
+          logs: [`[剛剛] 報到入職並部署至辦公室`]
+        });
+        const fl = state.floors.find(f => f.id === floorId);
+        addAuditLog('員工紀錄', '美瑀店長（管理模式）', fl ? fl.name : '', '新進員工', `新增 AI 員工「${name}」（模型：${model}）`);
+        closeModal('mainModal');
+        renderBuilding();
+        renderAgentPanel();
+        showToast(`✨ ${name} 已正式進駐 ${fl ? fl.level + 'F' : ''} 辦公室！`);
+      }
+
+      function openMoveAgentModal(preselectAgentId = null) {
+        const html = `
+          <div class="p-5 border-b border-rose-200 flex items-center justify-between bg-amber-50">
+            <h3 class="text-base font-black text-amber-950">🚚 搬移 AI 員工樓層</h3>
+            <button onclick="app.closeModal('mainModal')" class="w-8 h-8 rounded-xl bg-white text-stone-600 cursor-pointer">✕</button>
+          </div>
+          <form onsubmit="app.submitMoveAgent(event)" class="p-5 space-y-4 text-sm">
+            <div>
+              <label class="block text-xs font-bold text-stone-600 mb-1">選擇要調動的 AI 員工</label>
+              <select id="moveAgentId" class="w-full p-3 rounded-2xl border border-stone-300 bg-white">
+                ${state.agents.map(a => {
+                  const fl = state.floors.find(f => f.id === a.floorId);
+                  return `<option value="${a.id}" ${preselectAgentId===a.id?'selected':''}>${a.name}（目前位於 ${fl ? fl.level + 'F ' + fl.name : ''}）</option>`;
+                }).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-stone-600 mb-1">調往目標樓層</label>
+              <select id="moveTargetFloorId" class="w-full p-3 rounded-2xl border border-stone-300 bg-white">
+                ${[...state.floors].sort((a,b)=>b.level-a.level).map(f => `<option value="${f.id}">${f.level}F｜${f.name}</option>`).join('')}
+              </select>
+            </div>
+            <div class="flex justify-end gap-2">
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-amber-500 text-white font-bold cursor-pointer">確認搬移座位</button>
+            </div>
+          </form>
+        `;
+        openModal('mainModal', html);
+      }
+
+      function submitMoveAgent(e) {
+        e.preventDefault();
+        const aid = document.getElementById('moveAgentId').value;
+        const fid = document.getElementById('moveTargetFloorId').value;
+        const agent = state.agents.find(a => a.id === aid);
+        const fl = state.floors.find(f => f.id === fid);
+        if (agent && fl) {
+          agent.floorId = fid;
+          addAuditLog('員工紀錄', '美瑀店長（管理模式）', fl.name, '樓層調動', `將「${agent.name}」搬移至 ${fl.level}F｜${fl.name}`);
+          showToast(`🚚 已將 ${agent.name} 調動至 ${fl.level}F｜${fl.name}`);
+        }
+        closeModal('mainModal');
+        renderBuilding();
+        renderAgentPanel();
+      }
+
+      function removeAgent(agentId) {
+        const idx = state.agents.findIndex(a => a.id === agentId);
+        if (idx > -1) {
+          const removed = state.agents.splice(idx, 1)[0];
+          addAuditLog('員工紀錄', '美瑀店長（管理模式）', '組織管理', '已移除', `移除 AI 員工「${removed.name}」`);
+          closeModal('mainModal');
+          renderBuilding();
+          renderAgentPanel();
+          showToast(`已移除員工 ${removed.name}`);
+        }
+      }
+
+      function openFloorSettingsModal(highlightFloorId = null) {
+        const sorted = [...state.floors].sort((a, b) => b.level - a.level);
+        const html = `
+          <div class="p-5 border-b border-rose-200 flex items-center justify-between bg-purple-50">
+            <h3 class="text-base font-black text-purple-950">📐 樓層管理設定（重新命名／排序／安全刪除）</h3>
+            <button onclick="app.closeModal('mainModal')" class="w-8 h-8 rounded-xl bg-white text-stone-600 cursor-pointer">✕</button>
+          </div>
+          <div class="p-5 overflow-y-auto space-y-3 text-sm">
+            <p class="text-xs text-stone-500">刪除樓層前，系統會強制檢查並將該樓層員工與未完成任務自動轉移至其他樓層，確保營運不中斷。</p>
+            ${sorted.map((f, idx) => {
+              const count = state.agents.filter(a => a.floorId === f.id).length;
+              return `
+                <div class="p-3.5 rounded-2xl border ${highlightFloorId===f.id?'border-purple-400 bg-purple-50/70':'border-stone-200 bg-white'} flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div class="font-black text-stone-800">${f.level}F｜${f.name}</div>
+                    <div class="text-xs text-stone-500">${f.dept} · 目前編制 ${count} 位 AI 員工</div>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <button onclick="app.openAddAgentModal('${f.id}')" class="px-2.5 py-1.5 rounded-xl bg-emerald-100 text-emerald-800 text-xs font-bold cursor-pointer">＋員工</button>
+                    <button onclick="app.renameFloor('${f.id}')" class="px-2.5 py-1.5 rounded-xl bg-sky-100 text-sky-800 text-xs font-bold cursor-pointer">改名</button>
+                    ${idx > 0 ? `<button onclick="app.swapFloorOrder('${f.id}', 1)" class="px-2 py-1.5 rounded-xl bg-stone-100 text-stone-700 text-xs font-bold cursor-pointer">↑</button>` : ''}
+                    ${idx < sorted.length - 1 ? `<button onclick="app.swapFloorOrder('${f.id}', -1)" class="px-2 py-1.5 rounded-xl bg-stone-100 text-stone-700 text-xs font-bold cursor-pointer">↓</button>` : ''}
+                    ${state.floors.length > 1 ? `<button onclick="app.confirmDeleteFloor('${f.id}')" class="px-2.5 py-1.5 rounded-xl bg-rose-100 text-rose-700 text-xs font-bold cursor-pointer">刪除</button>` : ''}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+        openModal('mainModal', html);
+      }
+
+      function renameFloor(floorId) {
+        const fl = state.floors.find(f => f.id === floorId);
+        if (!fl) return;
+        const html = `
+          <div class="p-5 border-b border-rose-200 flex items-center justify-between">
+            <h3 class="font-black text-stone-800">重新命名 ${fl.level}F 樓層</h3>
+            <button onclick="app.openFloorSettingsModal()" class="text-xs px-3 py-1 rounded-lg bg-stone-100 cursor-pointer">返回</button>
+          </div>
+          <form onsubmit="event.preventDefault(); app.applyRenameFloor('${floorId}', document.getElementById('renameInput').value)" class="p-5 space-y-4">
+            <input id="renameInput" value="${fl.name}" required class="w-full p-3 rounded-2xl border border-stone-300 bg-white text-sm" />
+            <div class="flex justify-end"><button type="submit" class="px-5 py-2 rounded-xl bg-sky-600 text-white text-sm font-bold cursor-pointer">儲存名稱</button></div>
+          </form>
+        `;
+        openModal('mainModal', html);
+      }
+
+      function applyRenameFloor(floorId, newName) {
+        const fl = state.floors.find(f => f.id === floorId);
+        if (fl && newName.trim()) {
+          const old = fl.name;
+          fl.name = newName.trim();
+          addAuditLog('執行操作紀錄', '美瑀店長（管理模式）', fl.name, '樓層更名', `將 ${fl.level}F 由「${old}」更名為「${fl.name}」`);
+          openFloorSettingsModal();
+          renderBuilding();
+          renderAgentPanel();
+        }
+      }
+
+      function swapFloorOrder(floorId, delta) {
+        const sorted = [...state.floors].sort((a, b) => a.level - b.level);
+        const idx = sorted.findIndex(f => f.id === floorId);
+        const targetIdx = idx + delta;
+        if (targetIdx < 0 || targetIdx >= sorted.length) return;
+        const tempLevel = sorted[idx].level;
+        sorted[idx].level = sorted[targetIdx].level;
+        sorted[targetIdx].level = tempLevel;
+        addAuditLog('執行操作紀錄', '美瑀店長（管理模式）', '建築結構', '調整順序', `調整 ${sorted[idx].name} 樓層高度順序`);
+        openFloorSettingsModal(floorId);
+        renderBuilding();
+        renderAgentPanel();
+      }
+
+      function confirmDeleteFloor(floorId) {
+        const fl = state.floors.find(f => f.id === floorId);
+        if (!fl) return;
+        const affectedAgents = state.agents.filter(a => a.floorId === floorId);
+        const fallbackFloor = state.floors.find(f => f.id !== floorId);
+
+        const html = `
+          <div class="p-5 bg-rose-50 border-b border-rose-200 flex items-center justify-between">
+            <h3 class="font-black text-rose-800">⚠️ 安全刪除樓層確認：${fl.level}F｜${fl.name}</h3>
+            <button onclick="app.openFloorSettingsModal()" class="text-xs px-3 py-1 rounded-lg bg-white cursor-pointer">取消</button>
+          </div>
+          <div class="p-5 space-y-4 text-sm">
+            <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900">
+              <div class="font-bold mb-1">刪除前強制交接檢查：</div>
+              <ul class="list-disc pl-5 text-xs space-y-1">
+                <li>該樓層目前有 <strong>${affectedAgents.length} 位 AI 員工</strong></li>
+                <li>確認刪除後，系統將自動把所有員工與進行中任務安全轉移至 <strong>${fallbackFloor.level}F｜${fallbackFloor.name}</strong>，並重新編號樓層。</li>
+              </ul>
+            </div>
+            <div class="flex justify-end gap-2">
+              <button onclick="app.openFloorSettingsModal()" class="px-4 py-2 rounded-xl bg-stone-100 font-bold cursor-pointer">保留樓層</button>
+              <button onclick="app.executeDeleteFloor('${floorId}', '${fallbackFloor.id}')" class="px-5 py-2 rounded-xl bg-rose-600 text-white font-bold cursor-pointer">確認轉移並刪除樓層</button>
+            </div>
+          </div>
+        `;
+        openModal('mainModal', html);
+      }
+
+      function executeDeleteFloor(floorId, fallbackId) {
+        const fl = state.floors.find(f => f.id === floorId);
+        state.agents.forEach(a => { if (a.floorId === floorId) a.floorId = fallbackId; });
+        state.tasks.forEach(t => { if (t.floorId === floorId) t.floorId = fallbackId; });
+        state.floors = state.floors.filter(f => f.id !== floorId);
+        [...state.floors].sort((a, b) => a.level - b.level).forEach((f, i) => { f.level = i + 1; });
+        addAuditLog('執行操作紀錄', '美瑀店長（管理模式）', '建築結構', '安全刪除', `刪除「${fl.name}」並完成員工與任務自動轉移`);
+        closeModal('mainModal');
+        renderBuilding();
+        renderAgentPanel();
+        showToast(`已安全刪除樓層並完成員工與任務重新分配`);
+      }
+
+      // ==========================================
+      // 7. LEFT HAMBURGER MENU & 9 MANAGEMENT VIEWS
+      // ==========================================
+      document.getElementById('menuToggleBtn').addEventListener('click', () => {
+        document.getElementById('sideDrawerBackdrop').classList.remove('hidden');
+        document.getElementById('sideDrawer').classList.remove('-translate-x-full');
+      });
+
+      function closeDrawer() {
+        document.getElementById('sideDrawerBackdrop').classList.add('hidden');
+        document.getElementById('sideDrawer').classList.add('-translate-x-full');
+      }
+
+      function navigate(section) {
+        closeDrawer();
+        if (section === 'overview') {
+          zoomOutOverview();
+          closeModal('mainModal');
+          return;
+        }
+        if (section === 'tasks') renderTasksModal();
+        else if (section === 'logs') renderLogsModal('全部');
+        else if (section === 'reports') renderReportsModal();
+        else if (section === 'schedules') renderSchedulesModal();
+        else if (section === 'notifications') renderNotificationsModal();
+        else if (section === 'settings') renderSettingsModal();
+        else if (section === 'security') renderSecurityModal();
+      }
+
+      function renderTasksModal() {
+        const html = `
+          <div class="p-5 bg-gradient-to-r from-amber-50 to-rose-50 border-b border-rose-200 flex items-center justify-between">
+            <div>
+              <h2 class="text-lg font-black text-stone-800">📋 任務中心 · 自動派工與進度追蹤</h2>
+              <p class="text-xs text-stone-500">5F GPT 主管自動拆解派工，高風險操作進入混合模式人工審核</p>
+            </div>
+            <button onclick="app.closeModal('mainModal')" class="w-9 h-9 rounded-xl bg-white text-stone-600 font-bold cursor-pointer">✕</button>
+          </div>
+          <div class="p-5 overflow-y-auto space-y-3 text-sm">
+            ${state.tasks.map(t => {
+              const agent = state.agents.find(a => a.id === t.agentId);
+              const isApproval = t.status === 'awaiting_human_approval';
+              const isDone = t.status === 'completed';
+              return `
+                <div class="p-4 rounded-2xl border ${isApproval ? 'border-rose-300 bg-rose-50/70' : isDone ? 'border-emerald-200 bg-emerald-50/40' : 'border-stone-200 bg-white'} space-y-2">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="font-black text-stone-800">${t.title}</div>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold ${
+                      isApproval ? 'bg-rose-500 text-white' : isDone ? 'bg-emerald-500 text-white' : 'bg-blue-100 text-blue-800'
+                    }">
+                      ${isApproval ? '❗ 等待店長批准' : isDone ? '✨ 已完成' : `⚡ 執行中 ${t.progress}%`}
+                    </span>
+                  </div>
+                  <p class="text-xs text-stone-600">${t.desc}</p>
+                  <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-stone-500">
+                    <span>負責員工：<strong>${agent ? agent.name : '系統'}</strong>（${t.dept}） · 建立於 ${t.createdAt}</span>
+                    ${isApproval ? `
+                      <div class="flex gap-2">
+                        <button onclick="app.resolveApproval('${t.id}', true)" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 text-white font-bold cursor-pointer">✓ 核准執行</button>
+                        <button onclick="app.resolveApproval('${t.id}', false)" class="px-3.5 py-1.5 rounded-xl bg-stone-200 text-stone-700 font-bold cursor-pointer">✕ 退回修正</button>
+                      </div>
+                    ` : ''}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+        openModal('mainModal', html);
+      }
+
+      function resolveApproval(taskId, approved) {
+        const task = state.tasks.find(t => t.id === taskId);
+        if (!task) return;
+        const agent = state.agents.find(a => a.id === task.agentId);
+        if (approved) {
+          task.status = 'completed';
+          task.progress = 100;
+          if (agent) agent.state = 'completed';
+          addAuditLog('審核紀錄', '美瑀店長（人工放行）', task.dept, '已核准', `核准高風險任務：「${task.title}」`);
+          showToast('✅ 已核准放行！相關 AI 員工已更新為完成狀態');
+        } else {
+          task.status = 'in_progress';
+          task.progress = 50;
+          if (agent) agent.state = 'thinking';
+          addAuditLog('審核紀錄', '美瑀店長（人工退回）', task.dept, '退回修正', `退回任務請員工重新調整：「${task.title}」`);
+          showToast('↩️ 已退回給 AI 員工重新修正');
+        }
+        state.notifications.forEach(n => { if (n.taskId === taskId) n.read = true; });
+        updateBadges();
+        renderAgentPanel();
+        renderBuilding();
+        renderTasksModal();
+      }
+
+      function renderLogsModal(activeCategory = '全部', keyword = '') {
+        const categories = ['全部', '任務紀錄', '員工紀錄', '審核紀錄', '對話紀錄', '執行操作紀錄', '每日工作報告'];
+        const filtered = state.logs.filter(l => {
+          const matchCat = activeCategory === '全部' || l.category === activeCategory;
+          const matchKw = !keyword || l.detail.includes(keyword) || l.actor.includes(keyword) || l.dept.includes(keyword);
+          return matchCat && matchKw;
+        });
+
+        const html = `
+          <div class="p-5 bg-stone-50 border-b border-stone-200 flex items-center justify-between">
+            <div>
+              <h2 class="text-lg font-black text-stone-800">📜 不可竄改工作與審計紀錄</h2>
+              <p class="text-xs text-emerald-700 font-bold">🔒 安全鎖定：RLS 僅允許新增與查詢，任何 AI 員工皆無法修改或刪除歷史紀錄</p>
+            </div>
+            <button onclick="app.closeModal('mainModal')" class="w-9 h-9 rounded-xl bg-white text-stone-600 font-bold cursor-pointer">✕</button>
+          </div>
+          <div class="p-4 border-b border-stone-200 bg-white space-y-2.5">
+            <div class="flex gap-1.5 overflow-x-auto pb-1">
+              ${categories.map(c => `
+                <button onclick="app.renderLogsModal('${c}')"
+                  class="px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 cursor-pointer ${activeCategory===c ? 'bg-stone-800 text-white' : 'bg-stone-100 text-stone-600 hover:bg-stone-200'}">
+                  ${c}
+                </button>
+              `).join('')}
+            </div>
+            <input type="text" value="${keyword}" oninput="app.renderLogsModal('${activeCategory}', this.value)"
+              placeholder="依員工、部門、關鍵字搜尋審計紀錄..."
+              class="w-full px-3.5 py-2 rounded-xl border border-stone-300 text-xs outline-none focus:border-rose-400" />
+          </div>
+          <div class="p-4 overflow-y-auto space-y-2 text-xs">
+            ${filtered.map(l => `
+              <div class="p-3 rounded-2xl bg-white border border-stone-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-2 mb-1">
+                    <span class="px-2 py-0.5 rounded-md bg-rose-100 text-rose-800 font-bold">${l.category}</span>
+                    <span class="font-bold text-stone-800">${l.actor}</span>
+                    <span class="text-stone-400">· ${l.dept}</span>
+                  </div>
+                  <p class="text-stone-600">${l.detail}</p>
+                </div>
+                <div class="text-right shrink-0">
+                  <span class="px-2 py-0.5 rounded-full bg-stone-100 text-stone-700 font-bold">${l.status}</span>
+                  <div class="text-[10px] text-stone-400 mt-1 font-mono">${l.time}</div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+        openModal('mainModal', html);
+      }
+
+      function renderReportsModal() {
+        const html = `
+          <div class="p-5 bg-gradient-to-r from-rose-50 to-pink-50 border-b border-rose-200 flex items-center justify-between">
+            <h2 class="text-lg font-black text-stone-800">📊 美瑀SPA美學 · AI 營運與體質數據報表</h2>
+            <button onclick="app.closeModal('mainModal')" class="w-9 h-9 rounded-xl bg-white text-stone-600 font-bold cursor-pointer">✕</button>
+          </div>
+          <div class="p-5 overflow-y-auto space-y-4 text-sm">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200">
+                <div class="text-xs text-rose-700 font-bold">本週預約滿房率</div>
+                <div class="text-2xl font-black text-rose-900 mt-1">88.5%</div>
+                <div class="text-[11px] text-emerald-600 font-bold">▲ 較上週 +6.2%</div>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200">
+                <div class="text-xs text-emerald-700 font-bold">AI 自動化節省工時</div>
+                <div class="text-2xl font-black text-emerald-900 mt-1">42.5 hr</div>
+                <div class="text-[11px] text-emerald-600 font-bold">本週累計自動派工 64 件</div>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200">
+                <div class="text-xs text-amber-700 font-bold">熱門體質諮詢 TOP 1</div>
+                <div class="text-xl font-black text-amber-900 mt-1">濕熱／氣虛質</div>
+                <div class="text-[11px] text-stone-500">佔春季諮詢 47%</div>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-indigo-50 border border-indigo-200">
+                <div class="text-xs text-indigo-700 font-bold">社群自然觸及成長</div>
+                <div class="text-2xl font-black text-indigo-900 mt-1">+134%</div>
+                <div class="text-[11px] text-indigo-600 font-bold">IG + Threads 雙軌帶動</div>
+              </div>
+            </div>
+            <div class="p-4 rounded-2xl bg-white border border-stone-200 space-y-3">
+              <div class="font-bold text-stone-800">各樓層 AI 部門本週任務吞吐量</div>
+              ${[
+                { label: '5F｜經營管理中心', pct: 95, color: 'bg-amber-500', count: '148 件' },
+                { label: '4F｜品牌行銷部', pct: 84, color: 'bg-pink-500', count: '126 件' },
+                { label: '3F｜企劃研究部', pct: 76, color: 'bg-purple-500', count: '98 件' },
+                { label: '2F｜營運管理部', pct: 91, color: 'bg-blue-500', count: '164 件' },
+                { label: '1F｜接待服務中心', pct: 98, color: 'bg-emerald-500', count: '230 件' }
+              ].map(b => `
+                <div>
+                  <div class="flex justify-between text-xs font-bold mb-1"><span>${b.label}</span><span>${b.count}</span></div>
+                  <div class="w-full h-2.5 bg-stone-100 rounded-full overflow-hidden"><div class="h-full ${b.color} rounded-full" style="width:${b.pct}%"></div></div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+        openModal('mainModal', html);
+      }
+
+      function renderSchedulesModal() {
+        const html = `
+          <div class="p-5 bg-sky-50 border-b border-sky-200 flex items-center justify-between">
+            <h2 class="text-lg font-black text-stone-800">⏰ 自動化排程管理</h2>
+            <button onclick="app.closeModal('mainModal')" class="w-9 h-9 rounded-xl bg-white text-stone-600 font-bold cursor-pointer">✕</button>
+          </div>
+          <div class="p-5 overflow-y-auto space-y-3 text-sm">
+            ${state.schedules.map(s => `
+              <div class="p-4 rounded-2xl bg-white border border-stone-200 flex items-center justify-between gap-3">
+                <div>
+                  <div class="font-bold text-stone-800">${s.name}</div>
+                  <div class="text-xs text-stone-500 mt-0.5">執行員工：${s.agentName}（${s.dept}） · Cron: <code class="bg-stone-100 px-1.5 rounded">${s.cron}</code></div>
+                </div>
+                <input type="checkbox" ${s.active ? 'checked' : ''} onchange="app.toggleSchedule('${s.id}', this.checked)" class="w-5 h-5 accent-emerald-600 cursor-pointer" />
+              </div>
+            `).join('')}
+          </div>
+        `;
+        openModal('mainModal', html);
+      }
+
+      function toggleSchedule(id, active) {
+        const sc = state.schedules.find(s => s.id === id);
+        if (sc) {
+          sc.active = active;
+          addAuditLog('執行操作紀錄', '美瑀店長', sc.dept, active ? '啟用排程' : '暫停排程', `${active ? '啟用' : '暫停'}自動化排程「${sc.name}」`);
+          showToast(`${active ? '已啟用' : '已暫停'}排程：${sc.name}`);
+        }
+      }
+
+      function renderNotificationsModal() {
+        const html = `
+          <div class="p-5 bg-rose-50 border-b border-rose-200 flex items-center justify-between">
+            <h2 class="text-lg font-black text-stone-800">🔔 通知與人工放行中心</h2>
+            <button onclick="app.closeModal('mainModal')" class="w-9 h-9 rounded-xl bg-white text-stone-600 font-bold cursor-pointer">✕</button>
+          </div>
+          <div class="p-5 overflow-y-auto space-y-3 text-sm">
+            ${state.notifications.map(n => `
+              <div class="p-4 rounded-2xl border ${!n.read ? 'border-rose-300 bg-rose-50/70' : 'border-stone-200 bg-white'} space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="font-black text-stone-800">${n.title}</span>
+                  <span class="text-xs text-stone-400">${n.time}</span>
+                </div>
+                <p class="text-xs text-stone-600">${n.summary}</p>
+                ${!n.read && n.taskId ? `
+                  <div class="flex gap-2 pt-1">
+                    <button onclick="app.resolveApproval('${n.taskId}', true); app.renderNotificationsModal()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold cursor-pointer">✓ 立即批准</button>
+                    <button onclick="app.resolveApproval('${n.taskId}', false); app.renderNotificationsModal()" class="px-3.5 py-1.5 rounded-xl bg-stone-200 text-stone-700 text-xs font-bold cursor-pointer">✕ 退回</button>
+                  </div>
+                ` : '<span class="text-[11px] font-bold text-emerald-700">✓ 已處理</span>'}
+              </div>
+            `).join('')}
+          </div>
+        `;
+        openModal('mainModal', html);
+      }
+
+      function renderSettingsModal() {
+        const slots = [
+          { key: 'roof', label: '屋頂模組（綠藤玻璃圓頂）' },
+          { key: 'f5', label: '5F｜經營管理中心貼圖' },
+          { key: 'f4', label: '4F｜品牌行銷部貼圖' },
+          { key: 'f3', label: '3F｜企劃研究部貼圖' },
+          { key: 'f2', label: '2F｜營運管理部貼圖' },
+          { key: 'f1', label: '1F｜接待服務中心貼圖' }
+        ];
+
+        const html = `
+          <div class="p-5 bg-stone-50 border-b border-stone-200 flex items-center justify-between">
+            <h2 class="text-lg font-black text-stone-800">⚙️ 系統設定 · 建築美術貼圖與 Supabase 橋接</h2>
+            <button onclick="app.closeModal('mainModal')" class="w-9 h-9 rounded-xl bg-white text-stone-600 font-bold cursor-pointer">✕</button>
+          </div>
+          <div class="p-5 overflow-y-auto space-y-4 text-sm">
+            <!-- Custom Modular Pixel Art Loader -->
+            <div class="p-4 rounded-2xl bg-rose-50/80 border border-rose-200 space-y-3">
+              <div class="flex items-center justify-between">
+                <div>
+                  <div class="font-black text-rose-950">🎨 載入自訂高清像素建築貼圖（iPad 相簿／檔案庫）</div>
+                  <p class="text-xs text-rose-700 mt-0.5">選擇您剛下載的 6 張建築模組圖片，系統會立即無縫拼接並讓動態小人在室內走動！</p>
+                </div>
+                <button onclick="app.resetCustomArtworks()" class="px-3 py-1.5 rounded-xl bg-white border border-rose-200 text-xs font-bold text-rose-700 hover:bg-rose-100 cursor-pointer shrink-0">恢復預設繪製</button>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                ${slots.map(s => {
+                  const hasImg = Boolean(state.customArtworks[s.key]);
+                  return `
+                    <label class="p-3 rounded-xl bg-white border ${hasImg ? 'border-emerald-400 bg-emerald-50/40' : 'border-stone-200'} flex items-center justify-between cursor-pointer hover:border-rose-400 transition">
+                      <div class="min-w-0 pr-2">
+                        <div class="text-xs font-bold text-stone-800 truncate">${s.label}</div>
+                        <div class="text-[11px] ${hasImg ? 'text-emerald-600 font-bold' : 'text-stone-400'}">${hasImg ? '✓ 已載入高清貼圖' : '點擊選取圖片檔...'}</div>
+                      </div>
+                      <span class="px-2.5 py-1 rounded-lg bg-rose-500 text-white text-xs font-bold shrink-0">選擇圖片</span>
+                      <input type="file" accept="image/*" class="hidden" onchange="app.uploadModularArtwork('${s.key}', this)" />
+                    </label>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-emerald-50/80 border border-emerald-200 space-y-1.5">
+              <div class="font-black text-emerald-900">🔗 既有 Supabase 專案橋接（非侵入式隔離架構）</div>
+              <div class="text-xs font-mono text-emerald-800 break-all">Endpoint: https://vvsiridpvaovcafmfbvd.supabase.co</div>
+              <p class="text-xs text-emerald-700">已啟用 <code>vo_</code> 獨立命名空間保護機制，絕不覆蓋或刪除既有「九大體質資料表」與「GPT-Muse Bridge」資料。</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-white border border-stone-200 space-y-2.5">
+              <div class="font-bold text-stone-800">伺服器端 API 金鑰保險庫（Supabase Secrets）</div>
+              <div class="flex justify-between text-xs py-1.5 border-b border-stone-100"><span>OPENAI_API_KEY（5F 主管／營運）</span><span class="text-emerald-600 font-bold">● 已託管於 Edge Function（前端零暴露）</span></div>
+              <div class="flex justify-between text-xs py-1.5 border-b border-stone-100"><span>META_MUSE_BRIDGE_TOKEN（社群／客服）</span><span class="text-emerald-600 font-bold">● 已託管於 Edge Function</span></div>
+              <div class="flex justify-between text-xs py-1.5"><span>PERPLEXITY_API_KEY（3F 市場研究）</span><span class="text-emerald-600 font-bold">● 已託管於 Edge Function</span></div>
+            </div>
+          </div>
+        `;
+        openModal('mainModal', html);
+      }
+
+      function uploadModularArtwork(slotKey, inputEl) {
+        const file = inputEl.files && inputEl.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          state.customArtworks[slotKey] = ev.target.result;
+          renderBuilding();
+          renderSettingsModal();
+          showToast('🎨 已套用高清像素建築貼圖！');
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function resetCustomArtworks() {
+        state.customArtworks = { roof: null, f5: null, f4: null, f3: null, f2: null, f1: null };
+        renderBuilding();
+        renderSettingsModal();
+        showToast('已恢復預設建築外觀');
+      }
+
+      function renderSecurityModal() {
+        const html = `
+          <div class="p-5 bg-amber-50 border-b border-amber-200 flex items-center justify-between">
+            <h2 class="text-lg font-black text-stone-800">🛡️ 權限與安全管理 · 混合式自動管理規範</h2>
+            <button onclick="app.closeModal('mainModal')" class="w-9 h-9 rounded-xl bg-white text-stone-600 font-bold cursor-pointer">✕</button>
+          </div>
+          <div class="p-5 overflow-y-auto space-y-4 text-sm">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200">
+                <div class="font-black text-emerald-900 mb-2">✅ AI 可全自動執行項目</div>
+                <ul class="text-xs text-emerald-800 space-y-1 list-disc pl-4">
+                  <li>資料整理與九大體質知識庫檢索</li>
+                  <li>市場研究與競爭對手分析</li>
+                  <li>社群數據分析與貼文／限動企劃草稿</li>
+                  <li>內部營運報表與任務自動拆解／派工／追蹤</li>
+                </ul>
+              </div>
+              <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200">
+                <div class="font-black text-rose-900 mb-2">🛑 必須經過店長人工確認項目</div>
+                <ul class="text-xs text-rose-800 space-y-1 list-disc pl-4">
+                  <li>正式對外發布社群內容（IG / Threads / FB / Google）</li>
+                  <li>刪除任何資料庫紀錄或樓層</li>
+                  <li>更改療程／商品定價與折扣規則</li>
+                  <li>財務金流與涉及顧客敏感個資之操作</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        `;
+        openModal('mainModal', html);
+      }
+
+      // ==========================================
+      // 8. SHARED UTILITIES
+      // ==========================================
+      function openModal(id, innerHtml = null) {
+        const el = document.getElementById(id);
+        if (innerHtml) document.getElementById('mainModalContent').innerHTML = innerHtml;
+        el.classList.remove('hidden');
+        el.classList.add('flex');
+      }
+
+      function closeModal(id) {
+        const el = document.getElementById(id);
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      }
+
+      function showToast(msg) {
+        const container = document.getElementById('toastContainer');
+        const div = document.createElement('div');
+        div.className = 'glass-panel px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold text-stone-800 shadow-lg border-rose-300 transition-all';
+        div.textContent = msg;
+        container.appendChild(div);
+        setTimeout(() => {
+          div.style.opacity = '0';
+          setTimeout(() => div.remove(), 300);
+        }, 3200);
+      }
+
+      function addAuditLog(category, actor, dept, status, detail) {
+        const now = new Date();
+        const ts = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+        state.logs.unshift({
+          id: 'L-' + Math.floor(1000 + Math.random() * 9000),
+          category,
+          time: ts,
+          actor,
+          dept,
+          status,
+          detail
+        });
+      }
+
+      function updateBadges() {
+        const unreadNotifs = state.notifications.filter(n => !n.read).length;
+        const activeTasks = state.tasks.filter(t => t.status !== 'completed').length;
+        document.getElementById('navNotifBadge').textContent = unreadNotifs;
+        document.getElementById('navTaskBadge').textContent = activeTasks;
+        const menuBadge = document.getElementById('menuBadge');
+        if (unreadNotifs > 0) {
+          menuBadge.textContent = unreadNotifs;
+          menuBadge.classList.remove('hidden');
+        } else {
+          menuBadge.classList.add('hidden');
+        }
+      }
+
+      // Initialize Everything Immediately on Load
+      updateBadges();
+      renderBuilding();
+      renderAgentPanel();
+
+      return {
+        closeDrawer,
+        navigate,
+        toggleManagementMode,
+        toggleAgentPanel,
+        setAgentFilter,
+        openAgentDetail,
+        handleChatSubmit,
+        toggleChatStream,
+        handleFloorClick,
+        zoomOutOverview,
+        closeModal,
+        openRoofMenu,
+        openAddFloorModal,
+        submitAddFloor,
+        openAddDeptModal,
+        submitAddDept,
+        openAddAgentModal,
+        submitAddAgent,
+        openMoveAgentModal,
+        submitMoveAgent,
+        removeAgent,
+        openFloorSettingsModal,
+        renameFloor,
+        applyRenameFloor,
+        swapFloorOrder,
+        confirmDeleteFloor,
+        executeDeleteFloor,
+        resolveApproval,
+        renderLogsModal,
+        toggleSchedule,
+        renderNotificationsModal,
+        uploadModularArtwork,
+        resetCustomArtworks
+      };
+    })();
+  </script>
+</body>
+</html>
