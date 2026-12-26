@@ -592,6 +592,11 @@ body.kb-open #centerChat #chatThread{padding-top:96px}
 #ttsBtn{flex:0 0 auto;width:44px;height:44px;border-radius:999px;border:1px solid rgba(0,0,0,.08);background:rgba(255,255,255,.85);color:#a3a3a3;display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #ttsBtn.on{background:#171717;color:#fff;border-color:#171717}
 @media (prefers-reduced-motion:reduce){#recDot{animation:none}}
+
+/* AI 互聊開關 */
+#aiChatToggle{margin-left:auto;flex:0 0 auto;padding:8px 14px;border-radius:999px;border:1px solid rgba(0,0,0,.08);background:rgba(255,255,255,.72);color:#737373;font-size:12px;font-weight:900;cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+#aiChatToggle.on{background:#171717;color:#fff;border-color:#171717}
+#aiChatToggle:active{transform:scale(.95)}
 </style></head><body>
 
 <aside id="sidebar">
@@ -1189,5 +1194,57 @@ renderActivityRow();renderStage();renderSide();renderChat();saveNow(true);
   player.onpause=reset;player.onended=reset;
   player.play().catch(function(){reset();showToast('播放失敗，這個格式瀏覽器不支援 🤍',4200);});
  });
+})();
+
+/* === AI 們互相對話 === */
+(function(){
+ var top=document.getElementById('topBar');
+ var btn=document.createElement('button');btn.id='aiChatToggle';btn.type='button';
+ if(top){var vt=document.getElementById('versionTag');top.insertBefore(btn,vt||null);}
+ var on=true;try{on=localStorage.getItem('spa-ai-chat')!=='0';}catch(e){}
+ function paint(){btn.textContent=on?'AI 互聊 開':'AI 互聊 關';btn.classList.toggle('on',on);}
+ paint();
+ btn.addEventListener('click',function(){on=!on;paint();try{localStorage.setItem('spa-ai-chat',on?'1':'0');}catch(e){}});
+ var lastUserAt=0,running=false;
+ function markUser(){lastUserAt=Date.now();}
+ var sendBtn=document.getElementById('chatSend'),inp=document.getElementById('chatInput');
+ if(sendBtn)sendBtn.addEventListener('click',markUser,true);
+ if(inp)inp.addEventListener('keydown',function(e){if(e.key==='Enter')markUser();},true);
+ document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('#recSend,#micBtn'))markUser();},true);
+ var SCENES=[
+  [['maomao','GPT，我把社群草稿整理好了，先給你審核 🤍'],['gpt','收到，我看一下標題跟節奏'],['boss','好，確認完再給我看成品喔']],
+  [['boss','毛毛，今天預約表再幫我確認一次'],['maomao','好，我看完官方 LINE 對話就同步上表 🤍'],['gpt','我順便整理提醒名單']],
+  [['gpt','毛毛，這週提問型貼文反應不錯'],['maomao','太好了，我多準備幾題生活共鳴的'],['boss','記得不要天天促銷，溫馨一點']],
+  [['maomao','大家喝口茶休息一下 ☕'],['boss','好，休息五分鐘再繼續'],['gpt','茶香剛好，我把任務排順了']],
+  [['boss','晚一點記得提醒明天預約的客人'],['maomao','收到，提前約的我都會提醒 🤍'],['gpt','我把名單核對好了']],
+  [['gpt','闆娘，今天的企劃重點整理好了'],['boss','好，毛毛照這個節奏執行'],['maomao','收到！做好馬上回報 🤍']],
+  [['maomao','精油我排整齊了，店裡香香的'],['boss','謝謝你，客人來會很放鬆'],['gpt','我記錄下來，下次照這個擺']],
+  [['boss','大家辛苦了，忙完早點休息'],['maomao','闆娘也早點休息，店裡交給我們 🤍'],['gpt','明天任務我先排好了']]
+ ];
+ function lean(id){
+  var el=document.querySelector('.profile[data-id="'+id+'"]');if(!el)return;
+  var cls=id==='boss'?'life-lean-r':id==='gpt'?'life-lean-l':(Math.random()<0.5?'life-lean-l':'life-lean-r');
+  el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls);
+  setTimeout(function(){el.classList.remove(cls);},2900);
+  el.classList.add('life-hop');setTimeout(function(){el.classList.remove('life-hop');},700);
+ }
+ function runScene(){
+  if(running||!on||document.hidden||document.body.classList.contains('kb-open'))return;
+  if(Date.now()-lastUserAt<25000)return;
+  var scene=SCENES[Math.floor(Math.random()*SCENES.length)];
+  if(!scene.every(function(l){return agent(l[0]);}))return;
+  running=true;
+  scene.forEach(function(line,i){
+   setTimeout(function(){
+    if(!on){running=false;return;}
+    state.chat.push({id:chatId(),from:line[0],text:line[1]});
+    state.chat=state.chat.slice(-60);
+    renderChat();lean(line[0]);saveNow(true);
+    if(i===scene.length-1)running=false;
+   },i*1900);
+  });
+ }
+ setTimeout(runScene,20000);
+ (function loop(){setTimeout(function(){runScene();loop();},50000+Math.random()*35000);})();
 })();
 </script></body></html>
