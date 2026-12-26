@@ -359,7 +359,6 @@ body.collapsed #navTabs .tabLabel{display:none}
   <div id="centerChat"><div id="chatThread"></div>
   <div id="chatBarWrap">
     <div id="chatBar">
-      <div id="chatTarget"></div>
       <input id="chatInput" type="text" placeholder="跟 AI 員工說話…" maxlength="200" autocomplete="off">
       <button id="chatSend" aria-label="送出"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
     </div>
@@ -684,7 +683,7 @@ function sendChat(){
  const inp=document.getElementById('chatInput'),text=inp.value.trim();
  if(!text)return;inp.value='';
  state.chat.push({from:'me',text});renderChat();
- const targets=chatTarget==='both'?state.agents.map(a=>a.id):[chatTarget].filter(id=>agent(id));
+ const targets=[agent('maomao')?'maomao':(state.agents.find(a=>a.id!=='boss')||state.agents[0]||{}).id].filter(id=>id&&agent(id));
  if(!targets.length){state.chat.push({from:'me',text:'（對象已被刪除）'});renderChat();return;}
  targets.forEach((id,i)=>setTimeout(()=>{
    const r=replyFor(id,text);
@@ -697,19 +696,7 @@ function sendChat(){
 }
 document.getElementById('chatSend').addEventListener('click',sendChat);
 document.getElementById('chatInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendChat();});
-function renderChatTargets(){
- const box=document.getElementById('chatTarget');if(!box)return;
- if(chatTarget!=='both'&&!agent(chatTarget))chatTarget=state.agents.length?state.agents[0].id:'both';
- box.innerHTML=state.agents.map(a=>`<button class="tgtBtn ${chatTarget===a.id?'active':''}" data-tgt="${a.id}">${esc(a.name)}</button>`).join('')
-  +`<button class="tgtBtn ${chatTarget==='both'?'active':''}" data-tgt="both">${state.agents.length>2?'全部':'兩位'}</button>`;
- box.querySelectorAll('.tgtBtn').forEach(b=>b.addEventListener('click',()=>{
-  chatTarget=b.dataset.tgt;
-  box.querySelectorAll('.tgtBtn').forEach(x=>x.classList.toggle('active',x===b));
-  if(chatTarget!=='both'&&agent(chatTarget)){focusId=chatTarget;document.querySelectorAll('.profile[data-id]').forEach(x=>x.classList.toggle('sel',x.dataset.id===chatTarget));renderSide();}
- }));
- const inp=document.getElementById('chatInput');
- if(inp)inp.placeholder=chatTarget==='both'?'跟所有 AI 員工說話…':('跟'+(agent(chatTarget)?agent(chatTarget).name:'AI')+'說話…');
-}
+function renderChatTargets(){const inp=document.getElementById('chatInput');if(inp)inp.placeholder='跟 AI 員工說話…';}
 /* 側欄分頁與收放 */
 document.querySelectorAll('.navTab[data-tab]').forEach(t=>t.addEventListener('click',()=>{
  document.body.classList.remove('collapsed');
