@@ -1628,4 +1628,8 @@ setInterval(function(){if(document.hidden)return;idx=(idx+1)%seq.length;
  var cur=gptPoseFor(a.state);var target=(cur==='idle')?seq[idx]:cur;
  if(im.getAttribute('src')!==t[2][target]){im.style.opacity='0.25';setTimeout(function(){im.src=t[2][target];im.onload=function(){im.style.opacity='1'};setTimeout(function(){im.style.opacity='1'},180);},160);}
 });},9000);})();
-</script></body></html>
+</script>
+<!-- AI Office Phase 1: pinned Supabase SDK + cloud/AI bridge -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>
+<script src="spa_ai_cloud.js?v=1"></script>
+</body></html>
