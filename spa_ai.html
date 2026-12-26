@@ -267,6 +267,21 @@ body.collapsed #addEmpBtn .addLabel{display:none}
 .orgNode img{object-fit:cover;object-position:50% 12%}
 .msg .ava img{object-fit:cover;object-position:50% 12%}
 @media(max-width:820px){#profileBar{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;padding:6px 8px 2px}.profile{flex:0 0 auto;padding:8px 8px 6px}.avaFrame{width:96px;height:96px;min-width:96px;min-height:96px;border-radius:28px}.profile .pName{font-size:15px}.addProfile .plusBig{font-size:40px}}
+
+/* ===== 聊天滿版＋替身懸浮 ===== */
+#main{position:relative}
+#centerChat{position:absolute;inset:52px 10px 10px;width:auto;margin:0;border-radius:24px;z-index:1}
+#centerChat #chatThread{padding-top:128px}
+#profileBar{position:absolute;top:54px;left:50%;transform:translateX(-50%);z-index:20;flex-wrap:nowrap;max-width:96%;overflow-x:auto;padding:4px 6px;scrollbar-width:none}
+#profileBar::-webkit-scrollbar{display:none}
+.profile{flex:0 0 auto;padding:6px 8px 5px;gap:4px;border-radius:24px;background:rgba(255,255,255,.82);backdrop-filter:blur(16px);border:1px solid rgba(0,0,0,.08);box-shadow:0 10px 26px rgba(0,0,0,.14)}
+.profile:hover{transform:none}
+.avaFrame{width:82px;height:82px;min-width:82px;min-height:82px;border-radius:24px}
+.profile .pName{font-size:13px}
+.profile .pRole{display:none}
+.profile .pState{font-size:10.5px;padding:2px 9px;margin-top:2px}
+.addProfile .plusBig{font-size:34px}
+@media(max-width:820px){#centerChat{inset:50px 6px 6px}#centerChat #chatThread{padding-top:104px}#profileBar{top:52px;justify-content:flex-start;left:4px;transform:none;max-width:98%}.avaFrame{width:62px;height:62px;min-width:62px;min-height:62px;border-radius:19px}.profile .pName{font-size:12px}}
 </style></head><body>
 
 <aside id="sidebar">
@@ -458,16 +473,10 @@ function renderStage(){
    <div><div class="pName"><span class="dot"></span>${esc(a.name)}</div>
    <div class="pRole">${a.id==='boss'?'經營者 · 最終決定':a.id==='maomao'?'Meta Muse · 執行':a.id==='gpt'?'OpenAI · 企劃審核':esc(a.model)+' · '+esc(a.role)}</div>
    <span class="pState" id="st-${a.id}">${STATE_LABEL[a.state]||'待命中'}</span></div>
-  </div>`).join('')
- +`<div class="profile addProfile" id="addProfileCard" title="新增 AI 員工">
-   <div class="avaFrame"><span class="plusBig">＋</span></div>
-   <div><div class="pName">＋員工</div><div class="pRole">點擊新增 AI</div>
-   <span class="pState" style="background:#e7e5e4;color:#404040">同步到辦公室</span></div>
-  </div>`;
+  </div>`).join('');
  box.querySelectorAll('.profile[data-id]').forEach(el=>el.addEventListener('click',()=>{
    focusId=el.dataset.id;box.querySelectorAll('.profile').forEach(x=>x.classList.toggle('sel',x===el));renderSide();openDetail(el.dataset.id);
  }));
- document.getElementById('addProfileCard').addEventListener('click',openAddAgent);
  renderChatTargets();
  applyActivity(false);
 }
