@@ -1103,7 +1103,8 @@
         const walkDur = 10 + (agent.leftPct % 5);
         return `
           <div onclick="event.stopPropagation(); app.openAgentDetail('${agent.id}')"
-            style="left: ${isWorking ? deskLeft : agent.leftPct}%; --walk-from: ${walkFrom}%; --walk-to: ${walkTo}%; animation-duration: ${walkDur}s; transition: left 1.2s ease-in-out;"
+            data-walk-from="${walkFrom}" data-walk-to="${walkTo}" data-walk-dur="${walkDur}" data-walk-phase="${agent.leftPct * 37}"
+            style="left: ${isWorking ? deskLeft : agent.leftPct}%; transition: left 1.2s ease-in-out;"
             title="點擊查看 ${agent.name} 詳情"
             class="${isWorking ? '' : 'floor-walk'} absolute bottom-0 -translate-x-1/2 flex flex-col items-center pointer-events-auto cursor-pointer group/agent">
 
@@ -2277,6 +2278,24 @@
       document.getElementById('quickAddAgentBtn').classList.toggle('hidden', !state.managementMode);
       setAutosaveBadge(hadSavedState ? '✓ 已載入上次自動儲存' : '自動儲存已開啟');
       updateBadges();
+      // Characters walk left-right on their floor (JS-driven so it always moves)
+      (function startFloorWalking() {
+        function tick(now) {
+          document.querySelectorAll('.floor-walk').forEach(el => {
+            const from = parseFloat(el.dataset.walkFrom), to = parseFloat(el.dataset.walkTo);
+            const dur = parseFloat(el.dataset.walkDur) * 1000, phase = parseFloat(el.dataset.walkPhase) * 100;
+            const t = ((now + phase) % dur) / dur;
+            const tri = t < 0.5 ? t * 2 : 2 - t * 2;
+            const eased = tri * tri * (3 - 2 * tri);
+            el.style.left = (from + (to - from) * eased) + '%';
+            const flip = el.querySelector('.walk-flip');
+            if (flip) flip.style.transform = t < 0.5 ? 'scaleX(1)' : 'scaleX(-1)';
+          });
+          requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+      })();
+
       renderBuilding();
       renderAgentPanel();
 
