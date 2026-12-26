@@ -111,8 +111,8 @@
   }
   function mergeArrayById(remote, local) {
     const map = new Map();
-    (remote || []).forEach(x => { if (x && x.id != null) map.set(String(x.id), x); });
     (local || []).forEach(x => { if (x && x.id != null) map.set(String(x.id), x); });
+    (remote || []).forEach(x => { if (x && x.id != null) map.set(String(x.id), x); });
     return [...map.values()];
   }
   function mergeState(remote, local) {
@@ -129,6 +129,7 @@
     chats.forEach(x => chatMap.set(x.id ? 'id:'+x.id : [x.from,x.text].join('|'), x));
     out.chat = [...chatMap.values()].slice(-60);
     out.deletedIds = [...new Set([...(remote && remote.deletedIds || []), ...(local && local.deletedIds || [])])];
+    out.agents = out.agents.filter(a => a.id === 'boss' || !out.deletedIds.includes(a.id));
     return out;
   }
   function snapshotText() { return JSON.stringify(safeSnapshot()); }
@@ -164,7 +165,7 @@
         revision = 0;
         await saveCloud(snapshotText());
       }
-      status('雲端：同步中 ✓');
+      await refreshHealth();
     } catch (e) {
       status('雲端：同步失敗');
       console.error('[美瑀SPA cloud sync]', e);
@@ -188,6 +189,15 @@
     }
     revision = Number(saved.snapshot.revision || 0);
     lastSynced = JSON.stringify(saved.snapshot.payload || payload);
+  }
+
+  async function refreshHealth() {
+    try {
+      const h = await api({ action: 'health' });
+      if (!h.gptConfigured) status('雲端✓ GPT待設定');
+      else if (h.museAgentActive) status('GPT／Muse：已就緒 ✓');
+      else status('GPT已就緒・Muse待連線');
+    } catch (_) { status('雲端：已同步 ✓'); }
   }
 
   async function syncIfChanged() {
@@ -235,8 +245,8 @@
     const input = $('chatInput');
     const message = input && input.value.trim();
     if (!message) return;
-    input.value = '';
     if (!session) { openLogin(); hint('請先登入，登入後即可使用真正的 AI 與雲端同步。'); return; }
+    input.value = '';
     pushMessage('me', message);
     const target = $('aiOfficeTarget') ? $('aiOfficeTarget').value : selectedAgent;
     selectedAgent = target;
