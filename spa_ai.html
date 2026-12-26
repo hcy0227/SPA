@@ -283,7 +283,6 @@ body.collapsed #addEmpBtn .addLabel{display:none}
     <div class="sideSec active" id="sec-org"></div>
     <div class="sideSec" id="sec-log"></div>
   </div>
-  <div id="sideAct" class="hideC"><div id="activityRow"></div></div>
   <div id="sideFoot"><button id="autosaveBadge" title="點一下清除本機自動儲存">自動儲存中…</button></div>
 </aside>
 
@@ -476,7 +475,6 @@ function renderStage(){
 function applyActivity(logIt=true){
  if(maoVidTimer){clearTimeout(maoVidTimer);maoVidTimer=null;}transientUntil=0;
  const act=ACTS.find(x=>x.id===activity)||ACTS[0];
- document.querySelectorAll('#activityRow .pill').forEach(p=>p.classList.toggle('active',p.dataset.act===activity));
  document.getElementById('statusLine').textContent=act.status;
  state.agents.forEach(a=>{
    a.state=act[a.id]||({work:'working',review:'working',tea:'tea',music:'music',water:'water',rest:'rest'}[activity]||'idle');
@@ -488,12 +486,7 @@ function applyActivity(logIt=true){
  if(logIt)addLog('辦公室',act.status);
  renderSide();
 }
-function renderActivityRow(){
- document.getElementById('activityRow').innerHTML=ACTS.map(a=>`<button class="pill" data-act="${a.id}">${a.label}</button>`).join('')
-  +`<button class="pill" id="focusReset">全員同台</button>`;
- document.querySelectorAll('#activityRow .pill[data-act]').forEach(p=>p.addEventListener('click',()=>{activity=p.dataset.act;applyActivity();}));
- document.getElementById('focusReset').addEventListener('click',()=>{focusId=null;document.querySelectorAll('.profile.sel').forEach(x=>x.classList.remove('sel'));renderSide();});
-}
+function renderActivityRow(){/* 活動按鈕已移除：狀態由任務／聊天自動同步 */}
 function taskTitle(a){const t=state.tasks.find(x=>x.id===a.currentTaskId);return t?t.title:'尚無任務';}
 function renderSide(){
  const active=state.agents.filter(a=>a.state!=='rest').length;
