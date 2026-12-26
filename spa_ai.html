@@ -462,7 +462,7 @@ body.no-anim-webp .profile[data-id="maomao"] .maoPoster{opacity:1!important}
 /* === iOS 黑塊修正（2026-12-27）：移除 mask/filter，靠透明圖本身融合 === */
 .avaFrame{background:transparent!important;box-shadow:none!important;border:none!important}
 .avaFrame::before{display:none!important}
-.avaFrame::after{content:"";position:absolute;left:18%;right:18%;bottom:2%;height:12%;background:radial-gradient(50% 50% at 50% 50%,rgba(0,0,0,.14),rgba(0,0,0,0) 70%);z-index:0;pointer-events:none}
+.avaFrame::after{content:none!important;display:none!important;background:none!important;box-shadow:none!important}
 .avaFrame img,.avaFrame svg.customAva,.avaFrame .maoAnim,.avaFrame .maoPoster{-webkit-mask-image:none!important;mask-image:none!important;-webkit-mask-composite:source-over!important;mask-composite:add!important;filter:none!important;background:transparent!important;border-radius:0!important}
 body.no-anim-webp .maoAnim{display:none!important}
 body.no-anim-webp .profile[data-id="maomao"] .maoPoster{opacity:1!important}
