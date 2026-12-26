@@ -13,7 +13,7 @@
 
 1. Supabase Dashboard → Edge Functions → Secrets，新增：
    - OPENAI_API_KEY：從 OpenAI API Platform 建立的 API key。
-   - 可選 OPENAI_MODEL：預設 gpt-6.3-astra，可改成帳號已開通的模型。
+   - 可選 OPENAI_MODEL：預設 gpt-6-luna（成本較低），可改成帳號已開通的模型。
 2. Supabase Dashboard → Authentication → URL Configuration：
    - Site URL：https://hcy0227.github.io
    - Redirect URLs 加入：https://hcy0227.github.io/SPA/spa_ai.html
