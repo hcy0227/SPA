@@ -1,0 +1,319 @@
+/* 美瑀SPA AI辦公室 Phase 1 — Auth、雲端同步、GPT/Muse 聊天 */
+(function () {
+  'use strict';
+  const SUPABASE_URL = 'https://vvsiridpvaovcafmfbvd.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_X1grp4ZPnv4YesF9oYv97Q_JBqBDJAM';
+  const API_FUNCTION = 'ai-office-api';
+  let sb = null, session = null, revision = 0, syncBusy = false;
+  let lastSynced = '', syncTimer = null, selectedAgent = 'maomao';
+
+  const css = document.createElement('style');
+  css.textContent =
+    '#aiCloudDock{position:fixed;z-index:120;top:calc(env(safe-area-inset-top,0px) + 10px);right:12px;display:flex;gap:7px;align-items:center}' +
+    '#aiCloudStatus,#aiCloudLogin{border:1px solid #d8c9b5;background:rgba(255,253,248,.96);color:#4a3f35;border-radius:999px;padding:8px 12px;font:600 12px/1.2 system-ui;box-shadow:0 4px 14px #6b59401c;backdrop-filter:blur(12px)}' +
+    '#aiCloudStatus{max-width:160px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+    '#aiCloudOverlay{position:fixed;inset:0;z-index:300;background:#34291f88;display:none;align-items:center;justify-content:center;padding:18px}' +
+    '#aiCloudCard{width:min(420px,100%);background:#fffdf8;border:1px solid #eadfce;border-radius:20px;padding:22px;color:#4a3f35;box-shadow:0 20px 60px #0003;font-family:system-ui}' +
+    '#aiCloudCard h3{font-size:18px;margin:0 0 8px}' +
+    '#aiCloudCard p{font-size:13px;line-height:1.65;color:#8c7c6c;margin:0 0 14px}' +
+    '#aiCloudEmail{width:100%;box-sizing:border-box;border:1px solid #d9cbb8;border-radius:12px;padding:12px;font-size:16px;background:#fff}' +
+    '#aiCloudActions{display:flex;gap:8px;margin-top:12px}' +
+    '#aiCloudActions button{flex:1;border:0;border-radius:12px;padding:11px;background:#66866c;color:white;font-weight:700}' +
+    '#aiCloudActions button.secondary{background:#f0e7da;color:#5b4d40}' +
+    '#aiCloudHint{font-size:12px;color:#8c7c6c;margin-top:12px;min-height:18px}' +
+    '#aiOfficeTarget{max-width:86px;min-width:74px;border:1px solid #dfd2c2;border-radius:12px;background:#fffdf8;color:#4a3f35;padding:8px 5px;font-size:12px}' +
+    '@media(max-width:520px){#aiCloudDock{right:8px;top:calc(env(safe-area-inset-top,0px) + 7px)}#aiCloudStatus{max-width:112px;padding:7px 9px;font-size:11px}#aiCloudLogin{padding:7px 9px;font-size:11px}}';
+  document.head.appendChild(css);
+
+  const dock = document.createElement('div');
+  dock.id = 'aiCloudDock';
+  dock.innerHTML = '<span id="aiCloudStatus">雲端：初始化中</span><button id="aiCloudLogin" type="button">登入同步</button>';
+  document.body.appendChild(dock);
+
+  const overlay = document.createElement('div');
+  overlay.id = 'aiCloudOverlay';
+  overlay.innerHTML =
+    '<div id="aiCloudCard" role="dialog" aria-modal="true" aria-labelledby="aiCloudTitle">' +
+    '<h3 id="aiCloudTitle">美瑀SPA｜雲端辦公室</h3>' +
+    '<p>使用已建立的美瑀SPA管理帳號登入。系統會保留本機資料，首次同步時合併既有聊天、員工與任務，不會清空舊紀錄。</p>' +
+    '<input id="aiCloudEmail" type="email" autocomplete="email" placeholder="管理帳號 Email">' +
+    '<div id="aiCloudActions"><button id="aiCloudSendLink" type="button">寄送安全登入連結</button><button id="aiCloudClose" class="secondary" type="button">稍後</button></div>' +
+    '<div id="aiCloudHint"></div></div>';
+  document.body.appendChild(overlay);
+
+  const $ = id => document.getElementById(id);
+  function status(text) { $('aiCloudStatus').textContent = text; }
+  function hint(text) { $('aiCloudHint').textContent = text; }
+  function openLogin() { overlay.style.display = 'flex'; $('aiCloudEmail').focus(); }
+  function closeLogin() { overlay.style.display = 'none'; }
+  $('aiCloudLogin').addEventListener('click', () => session ? signOut() : openLogin());
+  $('aiCloudClose').addEventListener('click', closeLogin);
+  overlay.addEventListener('click', e => { if (e.target === overlay) closeLogin(); });
+
+  function waitForSdk() {
+    return new Promise((resolve, reject) => {
+      let tries = 0;
+      const timer = setInterval(() => {
+        if (window.supabase && window.supabase.createClient) {
+          clearInterval(timer); resolve();
+        } else if (++tries > 80) {
+          clearInterval(timer); reject(new Error('Supabase SDK 載入失敗，請檢查網路連線。'));
+        }
+      }, 100);
+    });
+  }
+
+  async function init() {
+    await waitForSdk();
+    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' }
+    });
+    const got = await sb.auth.getSession();
+    session = got.data && got.data.session;
+    sb.auth.onAuthStateChange((_event, nextSession) => {
+      session = nextSession;
+      if (session) { closeLogin(); $('aiCloudLogin').textContent = '登出'; syncFromCloud(); }
+      else { revision = 0; lastSynced = ''; status('雲端：未登入'); $('aiCloudLogin').textContent = '登入同步'; }
+    });
+    if (session) {
+      $('aiCloudLogin').textContent = '登出';
+      await syncFromCloud();
+    } else {
+      status('雲端：未登入');
+      openLogin();
+    }
+    addAgentSelector();
+    interceptChat();
+    syncTimer = setInterval(syncIfChanged, 7000);
+  }
+
+  $('aiCloudSendLink').addEventListener('click', async () => {
+    const email = $('aiCloudEmail').value.trim();
+    if (!email) return hint('請輸入管理帳號 Email。');
+    hint('正在寄送登入連結…');
+    const { error } = await sb.auth.signInWithOtp({
+      email,
+      options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname }
+    });
+    hint(error ? ('寄送失敗：' + error.message) : '已寄出安全登入連結，請到信箱點選連結後返回此頁。');
+  });
+
+  async function signOut() {
+    if (!sb) return;
+    if (!confirm('要登出美瑀SPA雲端辦公室嗎？本機資料仍會保留。')) return;
+    await sb.auth.signOut();
+  }
+
+  function safeSnapshot() {
+    const copy = JSON.parse(JSON.stringify(state));
+    (copy.chat || []).forEach(m => { if (m && m.audio) delete m.audio; });
+    return copy;
+  }
+  function mergeArrayById(remote, local) {
+    const map = new Map();
+    (local || []).forEach(x => { if (x && x.id != null) map.set(String(x.id), x); });
+    (remote || []).forEach(x => { if (x && x.id != null) map.set(String(x.id), x); });
+    return [...map.values()];
+  }
+  function mergeState(remote, local) {
+    const out = Object.assign({}, remote || {}, local || {});
+    out.agents = mergeArrayById(remote && remote.agents, local && local.agents);
+    out.tasks = mergeArrayById(remote && remote.tasks, local && local.tasks);
+    out.notifications = mergeArrayById(remote && remote.notifications, local && local.notifications);
+    const logs = [...(remote && remote.logs || []), ...(local && local.logs || [])];
+    const logMap = new Map();
+    logs.forEach(x => logMap.set([x.time,x.actor,x.detail].join('|'), x));
+    out.logs = [...logMap.values()].slice(-30).reverse();
+    const chats = [...(remote && remote.chat || []), ...(local && local.chat || [])];
+    const chatMap = new Map();
+    chats.forEach(x => chatMap.set(x.id ? 'id:'+x.id : [x.from,x.text].join('|'), x));
+    out.chat = [...chatMap.values()].slice(-60);
+    out.deletedIds = [...new Set([...(remote && remote.deletedIds || []), ...(local && local.deletedIds || [])])];
+    out.agents = out.agents.filter(a => a.id === 'boss' || !out.deletedIds.includes(a.id));
+    return out;
+  }
+  function snapshotText() { return JSON.stringify(safeSnapshot()); }
+
+  async function api(body) {
+    if (!session) throw new Error('請先登入雲端辦公室。');
+    const { data, error } = await sb.functions.invoke(API_FUNCTION, { body });
+    if (error) {
+      let message = error.message || '雲端服務呼叫失敗';
+      try { const c = error.context && await error.context.json(); if (c && c.error) message = c.error; } catch (_) {}
+      throw new Error(message);
+    }
+    if (data && data.error) throw new Error(data.error);
+    return data;
+  }
+
+  async function syncFromCloud() {
+    if (!session || syncBusy) return;
+    syncBusy = true;
+    status('雲端：讀取中…');
+    try {
+      const remote = await api({ action: 'sync_load' });
+      if (remote.snapshot) {
+        revision = Number(remote.snapshot.revision || 0);
+        const merged = mergeState(remote.snapshot.payload, state);
+        state = merged;
+        renderStage(); renderSide(); renderChat(); saveNow(true);
+        const mergedText = snapshotText();
+        const remoteText = JSON.stringify(remote.snapshot.payload || {});
+        lastSynced = remoteText;
+        if (mergedText !== remoteText) await saveCloud(mergedText);
+      } else {
+        revision = 0;
+        await saveCloud(snapshotText());
+      }
+      await refreshHealth();
+    } catch (e) {
+      status('雲端：同步失敗');
+      console.error('[美瑀SPA cloud sync]', e);
+    } finally {
+      syncBusy = false;
+    }
+  }
+
+  async function saveCloud(textValue) {
+    const payload = JSON.parse(textValue);
+    const saved = await api({ action: 'sync_save', payload, base_revision: revision });
+    if (saved.conflict && saved.snapshot) {
+      revision = Number(saved.snapshot.revision || 0);
+      state = mergeState(saved.snapshot.payload, state);
+      renderStage(); renderSide(); renderChat(); saveNow(true);
+      const retry = await api({ action: 'sync_save', payload: safeSnapshot(), base_revision: revision });
+      if (retry.conflict) throw new Error('其他裝置正在更新資料，請稍後再同步。');
+      revision = Number(retry.snapshot.revision || 0);
+      lastSynced = snapshotText();
+      return;
+    }
+    revision = Number(saved.snapshot.revision || 0);
+    lastSynced = snapshotText();
+  }
+
+  async function refreshHealth() {
+    try {
+      const h = await api({ action: 'health' });
+      if (!h.gptConfigured) status('雲端✓ GPT待設定');
+      else if (h.museAgentActive) status('GPT／Muse：已就緒 ✓');
+      else status('GPT已就緒・Muse待連線');
+    } catch (_) { status('雲端：已同步 ✓'); }
+  }
+
+  async function syncIfChanged() {
+    if (!session || syncBusy) return;
+    const now = snapshotText();
+    if (now === lastSynced) return;
+    syncBusy = true;
+    try {
+      await saveCloud(now);
+      status('雲端：已同步 ✓');
+    } catch (e) {
+      status('雲端：待重試');
+      console.warn('[美瑀SPA cloud sync]', e);
+    } finally {
+      syncBusy = false;
+    }
+  }
+
+  function addAgentSelector() {
+    const bar = $('chatBar');
+    const input = $('chatInput');
+    if (!bar || !input || $('aiOfficeTarget')) return;
+    const select = document.createElement('select');
+    select.id = 'aiOfficeTarget';
+    select.setAttribute('aria-label', '選擇聊天 AI 員工');
+    select.innerHTML = '<option value="maomao">毛毛</option><option value="gpt">GPT</option>';
+    select.value = selectedAgent;
+    select.addEventListener('change', () => { selectedAgent = select.value; });
+    bar.insertBefore(select, input);
+  }
+
+  function pushMessage(from, text) {
+    state.chat.push({ id: 'cloud_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,7), from, text });
+    state.chat = state.chat.slice(-60);
+    renderChat(); saveNow(true);
+  }
+
+  function historyForApi() {
+    return (state.chat || []).slice(-13, -1)
+      .filter(m => m && typeof m.text === 'string' && ['me','gpt','maomao'].includes(m.from))
+      .map(m => ({ role: m.from === 'me' ? 'user' : 'assistant', content: m.text.slice(0,4000) }));
+  }
+
+  async function sendMessage() {
+    const input = $('chatInput');
+    const message = input && input.value.trim();
+    if (!message) return;
+    if (!session) { openLogin(); hint('請先登入，登入後即可使用真正的 AI 與雲端同步。'); return; }
+    input.value = '';
+    pushMessage('me', message);
+    const target = $('aiOfficeTarget') ? $('aiOfficeTarget').value : selectedAgent;
+    selectedAgent = target;
+    const agentId = target === 'gpt' ? 'gpt' : 'maomao';
+    try {
+      if (agentId === 'gpt') {
+        status('GPT：思考中…');
+        const result = await api({ action: 'gpt_chat', message, history: historyForApi() });
+        pushMessage('gpt', result.reply || 'GPT 沒有回傳文字，請再試一次。');
+        status('GPT：已連線 ✓');
+      } else {
+        status('毛毛：任務派送中…');
+        const task = await api({ action: 'muse_task', message, history: historyForApi() });
+        pushMessage('maomao', '收到闆娘 🤍 我已透過 Muse 工作中樞接到任務，正在整理與執行。');
+        const result = await waitMuseResult(task.task.id);
+        if (result && result.completed) {
+          const content = result.reply || JSON.stringify(result.output || {}, null, 2);
+          pushMessage('maomao', content || '毛毛已完成任務，請查看工作紀錄。');
+          status('毛毛：已回報 ✓');
+        } else {
+          pushMessage('maomao', '任務已送進雲端工作佇列，目前仍在處理中。稍後會同步回報，不會因為離開頁面而遺失。');
+          status('毛毛：雲端執行中…');
+        }
+      }
+    } catch (e) {
+      pushMessage(agentId, '連線暫時沒有完成：' + e.message);
+      status(agentId === 'gpt' ? 'GPT：待設定' : '毛毛：待確認');
+    }
+    saveNow(true);
+    syncIfChanged();
+  }
+
+  async function waitMuseResult(taskId) {
+    for (let i = 0; i < 24; i++) {
+      await new Promise(resolve => setTimeout(resolve, 2500));
+      try {
+        const result = await api({ action: 'muse_task_status', task_id: taskId });
+        if (result.task && ['completed','failed','cancelled'].includes(result.task.status)) {
+          const text = (result.results || []).map(x => {
+            const c = x.content;
+            return typeof c === 'string' ? c : JSON.stringify(c);
+          }).join('\n');
+          const output = result.task.output_payload || {};
+          return { completed: result.task.status === 'completed', reply: text || output.reply || output.text || '', output };
+        }
+      } catch (e) { console.warn('[Muse task poll]', e); }
+    }
+    return null;
+  }
+
+  function interceptChat() {
+    document.addEventListener('click', e => {
+      const btn = e.target && e.target.closest && e.target.closest('#chatSend');
+      if (!btn) return;
+      e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+      sendMessage();
+    }, true);
+    document.addEventListener('keydown', e => {
+      if (e.target && e.target.id === 'chatInput' && e.key === 'Enter' && !e.isComposing) {
+        e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+        sendMessage();
+      }
+    }, true);
+  }
+
+  init().catch(e => {
+    status('雲端：載入失敗');
+    console.error('[美瑀SPA cloud init]', e);
+  });
+})();
