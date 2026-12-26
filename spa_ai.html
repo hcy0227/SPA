@@ -330,6 +330,7 @@ body.collapsed #navTabs .tabLabel{display:none}
 .orgChildren .orgNode{position:relative}
 .orgChildren .orgNode::before{content:"";position:absolute;top:-16px;left:50%;width:2px;height:16px;background:#a3a3a3}
 .orgChildren .orgNode::after{content:"";position:absolute;top:-19px;left:calc(50% - 3px);width:6px;height:6px;border-radius:50%;background:#171717}
+.orgNode[data-id]{cursor:pointer}.orgNode[data-id]:hover{border-color:#171717}.orgNode[data-id]:focus-visible{outline:2px solid #171717;outline-offset:2px}
 
 /* === 驗證修正：去空白框、毛毛去背邊、柔光 === */
 #statusLine{display:none!important}
@@ -865,25 +866,27 @@ let state=defaultState();
 function dedupeChat(list){const out=[],seen=new Set();for(const m of list||[]){if(!m||typeof m.text!=='string')continue;const key=m.id?('id\u0000'+m.id):(String(m.from||'')+'\u0000'+m.text.trim());if(seen.has(key))continue;seen.add(key);out.push(m);}return out;}
 let chatSeq=0;const chatId=()=>'c'+Date.now().toString(36)+'_'+(++chatSeq)+'_'+Math.random().toString(36).slice(2,7);
 function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-const AUTOSAVE_KEY='beauty-u-spa-ai-office-autosave-v1',AUTOSAVE_VERSION=6;
+const AUTOSAVE_KEY='beauty-u-spa-ai-office-autosave-v1',AUTOSAVE_VERSION=7;
+let __needsSave=false;
 try{const raw=localStorage.getItem(AUTOSAVE_KEY);
  if(raw){const saved=JSON.parse(raw);
   if(saved&&saved.state&&Array.isArray(saved.state.agents)){const def=defaultState(),byId={};
    saved.state.agents.forEach(a=>{if(a&&a.id)byId[a.id]=a;});
     state.agents=def.agents.map(d=>byId[d.id]?Object.assign({},d,byId[d.id]):d)
-      .concat(saved.state.agents.filter(a=>a&&a.id&&a.id!=='maomao'&&a.id!=='gpt'&&a.id!=='boss'));
+      .concat(saved.state.agents.filter((a,i,arr)=>a&&typeof a.id==='string'&&a.id.startsWith('ai_')&&arr.findIndex(x=>x&&x.id===a.id)===i));
    if(Array.isArray(saved.state.tasks))state.tasks=saved.state.tasks;
    if(Array.isArray(saved.state.notifications))state.notifications=saved.state.notifications;
    if(Array.isArray(saved.state.logs))state.logs=saved.state.logs.slice(0,30);
    if(Array.isArray(saved.state.deletedIds))state.deletedIds=saved.state.deletedIds;
    if(Array.isArray(saved.state.chat))state.chat=dedupeChat(saved.state.chat).slice(-60);
-   state.deletedIds=state.deletedIds.filter(id=>id!=='boss');state.agents=state.agents.filter(a=>a.id==='boss'||!state.deletedIds.includes(a.id));}}
+   state.deletedIds=state.deletedIds.filter(id=>id!=='boss');state.agents=state.agents.filter(a=>a.id==='boss'||!state.deletedIds.includes(a.id));const keptIds=new Set(state.agents.map(a=>a.id));state.tasks.forEach(t=>{if(t&&t.agentId&&!keptIds.has(t.agentId))t.agentId=null;});__needsSave=saved.state.agents.length!==state.agents.length;}}
 }catch(e){}
 let lastSnap='';
 function saveNow(force){try{const snap=JSON.stringify(state);if(!force&&snap===lastSnap)return;
  localStorage.setItem(AUTOSAVE_KEY,JSON.stringify({version:AUTOSAVE_VERSION,savedAt:new Date().toISOString(),state}));lastSnap=snap;
  
  }catch(e){}}
+if(__needsSave)saveNow(true);
 setInterval(()=>saveNow(false),1200);window.addEventListener('beforeunload',()=>saveNow(true));
 const agent=id=>state.agents.find(a=>a.id===id);
 const nowHM=()=>{const t=new Date();return String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0');};
@@ -1008,13 +1011,14 @@ function renderSide(){
    <div class="kpi"><b>${done}</b><span>完成數</span></div>
   </div>
   <div class="orgBox"><div class="orgTitle">組織圖</div>
-   <div class="orgTree"><div class="orgNode orgBoss">${avatarHTML('boss','')}<div>闆娘<small>最終決定 · ${STATE_LABEL[(agent('boss')||{}).state]||'待命中'}</small></div></div>
+   <div class="orgTree"><div class="orgNode orgBoss" data-id="boss" role="button" tabindex="0" title="點我看詳情">${avatarHTML('boss','')}<div>闆娘<small>最終決定 · ${STATE_LABEL[(agent('boss')||{}).state]||'待命中'}</small></div></div>
    <div class="orgStem"></div>
-   <div class="orgRow orgChildren" style="grid-template-columns:repeat(${Math.min(state.agents.filter(a=>a.id!=='boss').length,2)||1},1fr)">${state.agents.filter(a=>a.id!=='boss').map(a=>`<div class="orgNode">${avatarHTML(a.id,'')}<div>${esc(a.name)}<small>${a.id==='maomao'?'執行':a.id==='gpt'?'企劃審核':esc(a.role)} · ${STATE_LABEL[a.state]||'待命中'}</small></div></div>`).join('')}</div></div>
+   <div class="orgRow orgChildren" style="grid-template-columns:repeat(${Math.min(state.agents.filter(a=>a.id!=='boss').length,2)||1},1fr)">${state.agents.filter(a=>a.id!=='boss').map(a=>`<div class="orgNode" data-id="${esc(a.id)}" role="button" tabindex="0" title="點我看詳情">${avatarHTML(a.id,'')}<div>${esc(a.name)}<small>${a.id==='maomao'?'執行':a.id==='gpt'?'企劃審核':esc(a.role)} · ${STATE_LABEL[a.state]||'待命中'}</small></div></div>`).join('')}</div></div>
   </div>
   <div class="orgBox"><div class="orgTitle">部門職責</div>
    ${depts.map(d=>`<div class="dept">${esc(d[0])}<small>${esc(d[1])} · <span class="dot" style="display:inline-block;width:7px;height:7px"></span></small></div>`).join('')}
   </div>`;
+ document.querySelectorAll('#sec-org .orgNode[data-id]').forEach(el=>{const open=()=>{focusId=el.dataset.id;openDetail(el.dataset.id);};el.addEventListener('click',open);el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}});});
  document.getElementById('sec-log').innerHTML='<div class="orgBox"><div class="orgTitle">活動紀錄</div>'
   +state.logs.map(l=>`<div class="logItem"><time>${l.time}</time><div><b>${l.actor}</b> ${l.detail}</div></div>`).join('')+'</div>';
 }
