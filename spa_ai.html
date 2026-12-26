@@ -331,12 +331,19 @@ body.collapsed #navTabs .tabLabel{display:none}
 .orgChildren .orgNode{position:relative}
 .orgChildren .orgNode::before{content:"";position:absolute;top:-16px;left:50%;width:2px;height:16px;background:#a3a3a3}
 .orgChildren .orgNode::after{content:"";position:absolute;top:-19px;left:calc(50% - 3px);width:6px;height:6px;border-radius:50%;background:#171717}
+
+/* === 驗證修正：去空白框、毛毛去背邊、柔光 === */
+#statusLine{display:none!important}
+.avaFrame{position:relative}
+.avaFrame::before{content:"";position:absolute;inset:-14% -10%;background:radial-gradient(58% 58% at 50% 44%,rgba(255,255,255,.92),rgba(255,255,255,.45) 52%,rgba(255,255,255,0) 74%);filter:blur(6px);z-index:0;pointer-events:none}
+.avaFrame>*{position:relative;z-index:1}
+.avaFrame video,.avaFrame .maoPoster{-webkit-mask-image:linear-gradient(to bottom,#000 82%,rgba(0,0,0,.55) 92%,transparent 100%);mask-image:linear-gradient(to bottom,#000 82%,rgba(0,0,0,.55) 92%,transparent 100%)}
+.avaFrame .maoPoster{opacity:0}
 </style></head><body>
 
 <aside id="sidebar">
   <div id="sideHead"><div id="logoDot">美</div><div class="hideC"><b>美瑀 spa 美學</b><small>AI 虛擬辦公室</small></div></div>
 
-    <div id="statusLine">AI 員工正在辦公室裡工作</div></div>
   <nav id="navTabs">
     <button class="navTab active" data-tab="org" title="組織"><span class="tabIcon">🗂️</span><span class="tabLabel">組織</span></button>
     <button class="navTab" data-tab="log" title="紀錄"><span class="tabIcon">📜</span><span class="tabLabel">紀錄</span></button>
@@ -417,7 +424,8 @@ function defaultState(){return{
  logs:[{time:minsAgo(12),actor:'毛毛',detail:'整理今日社群草稿與預約提醒，發布前先給闆娘確認'},{time:minsAgo(32),actor:'GPT',detail:'審核毛毛提交的社群分析，派發今日任務'}],
  chat:[],deletedIds:[]};}
 let state=defaultState();
-function dedupeChat(list){const out=[],seen=new Set();for(const m of list||[]){if(!m||typeof m.text!=='string')continue;const key=String(m.from||'')+'\u0000'+m.text.trim();if(seen.has(key))continue;seen.add(key);out.push(m);}return out;}
+function dedupeChat(list){const out=[],seen=new Set();for(const m of list||[]){if(!m||typeof m.text!=='string')continue;const key=m.id?('id\u0000'+m.id):(String(m.from||'')+'\u0000'+m.text.trim());if(seen.has(key))continue;seen.add(key);out.push(m);}return out;}
+let chatSeq=0;const chatId=()=>'c'+Date.now().toString(36)+'_'+(++chatSeq)+'_'+Math.random().toString(36).slice(2,7);
 function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 const AUTOSAVE_KEY='beauty-u-spa-ai-office-autosave-v1',AUTOSAVE_VERSION=6;
 try{const raw=localStorage.getItem(AUTOSAVE_KEY);
@@ -682,20 +690,20 @@ function replyFor(id,text){
 function sendChat(){
  const inp=document.getElementById('chatInput'),text=inp.value.trim();
  if(!text)return;inp.value='';
- state.chat.push({from:'me',text});renderChat();
+ state.chat.push({id:chatId(),from:'me',text});renderChat();
  const targets=[agent('maomao')?'maomao':(state.agents.find(a=>a.id!=='boss')||state.agents[0]||{}).id].filter(id=>id&&agent(id));
  if(!targets.length){state.chat.push({from:'me',text:'（對象已被刪除）'});renderChat();return;}
  targets.forEach((id,i)=>setTimeout(()=>{
    const r=replyFor(id,text);
-   state.chat.push({from:id,text:r});state.chat=state.chat.slice(-60);
-   renderChat();speak(id,r);
-   addLog(agent(id).name,'回覆闆娘：「'+text.slice(0,24)+'」');
+   state.chat.push({id:chatId(),from:id,text:r});state.chat=state.chat.slice(-60);
+   renderChat();try{speak(id,r);}catch(e){}
+   try{addLog(agent(id).name,'回覆闆娘：「'+text.slice(0,24)+'」');}catch(e){}
    saveNow(true);
  },650+i*1100));
  saveNow(true);
 }
 document.getElementById('chatSend').addEventListener('click',sendChat);
-document.getElementById('chatInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendChat();});
+document.getElementById('chatInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing)sendChat();});
 function renderChatTargets(){const inp=document.getElementById('chatInput');if(inp)inp.placeholder='跟 AI 員工說話…';}
 /* 側欄分頁與收放 */
 document.querySelectorAll('.navTab[data-tab]').forEach(t=>t.addEventListener('click',()=>{
