@@ -1268,7 +1268,13 @@
               <div class="panel-avatar-ring w-12 h-12 rounded-2xl flex items-center justify-center mb-1.5 border-2 border-rose-200 relative bg-gradient-to-b from-rose-50 to-amber-50 overflow-visible">
                 ${AGENT_ARTWORK[agent.id]
                   ? `<img src="${AGENT_ARTWORK[agent.id]}" alt="${agent.name}" class="panel-avatar-anim h-11 w-auto block select-none pointer-events-none" />`
-                  : `<div class="panel-avatar-anim w-7 h-7 rounded-full border-2 border-stone-800 flex items-center justify-center text-[12px] font-black text-white shadow-inner" style="background:${agent.outfitColor}">${agent.name.charAt(0)}</div>`}
+                  : `<svg viewBox="0 0 42 52" class="panel-avatar-anim h-11 w-auto block select-none pointer-events-none drop-shadow">
+                      <rect x="11" y="27" width="20" height="16" rx="6" fill="${agent.outfitColor}" stroke="#3E2723" stroke-width="2"/>
+                      <rect x="7" y="6" width="28" height="23" rx="11" fill="#FFE5D4" stroke="#3E2723" stroke-width="2"/>
+                      <path d="M 6 16 C 6 5, 36 5, 36 16 L 36 24 L 31 24 L 31 15 L 11 15 L 11 24 L 6 24 Z" fill="${agent.hairColor}" stroke="#3E2723" stroke-width="1.8"/>
+                      <rect x="13" y="17" width="4" height="5" rx="1.5" fill="#1C1917"/><rect x="25" y="17" width="4" height="5" rx="1.5" fill="#1C1917"/>
+                      <ellipse cx="11.5" cy="23" rx="2.5" ry="1.5" fill="#F472B6" opacity="0.65"/><ellipse cx="30.5" cy="23" rx="2.5" ry="1.5" fill="#F472B6" opacity="0.65"/>
+                    </svg>`}
                 <span class="absolute -bottom-1 -right-1 text-[10px] px-1 rounded bg-stone-800 text-white font-bold">${fl ? fl.level + 'F' : ''}</span>
               </div>
               <div class="text-xs font-black text-stone-800 truncate w-full">${agent.name}</div>
