@@ -707,12 +707,10 @@
         const rnd = (seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647)(12345);
         TEX = {};
         TEX.floor = canvasTex(512, 512, (g, w, h) => {
-          g.fillStyle = '#c9c9c6'; g.fillRect(0, 0, w, h);
-          for (let i = 0; i < 14000; i++) { const v = 175 + rnd() * 55; g.fillStyle = `rgba(${v},${v},${v - 4},${rnd() * .18})`; g.fillRect(rnd() * w, rnd() * h, 2, 2); }
-          for (let i = 0; i < 26; i++) { g.strokeStyle = `rgba(150,150,148,${.06 + rnd() * .1})`; g.lineWidth = 6 + rnd() * 22; g.beginPath(); g.moveTo(rnd() * w, 0); g.bezierCurveTo(rnd() * w, h * .35, rnd() * w, h * .65, rnd() * w, h); g.stroke(); }
-          g.strokeStyle = 'rgba(140,140,138,.55)'; g.lineWidth = 2;
-          g.strokeRect(1, 1, w - 2, h - 2);
-        }, 7, 4.5);
+          g.fillStyle = '#cdcdc9'; g.fillRect(0, 0, w, h);
+          for (let i = 0; i < 2600; i++) { const v = 192 + rnd() * 26; g.fillStyle = `rgba(${v},${v},${v - 3},${rnd() * .07})`; g.fillRect(rnd() * w, rnd() * h, 2, 2); }
+          for (let i = 0; i < 7; i++) { g.fillStyle = `rgba(178,178,174,${.03 + rnd() * .03})`; g.beginPath(); g.ellipse(rnd() * w, rnd() * h, 60 + rnd() * 110, 26 + rnd() * 50, rnd() * 3, 0, 7); g.fill(); }
+        }, 3, 2);
         TEX.stone = canvasTex(512, 256, (g, w, h) => {
           g.fillStyle = '#e6e4df'; g.fillRect(0, 0, w, h);
           for (let i = 0; i < 2600; i++) { const v = 200 + rnd() * 40; g.fillStyle = `rgba(${v},${v},${v - 6},${rnd() * .2})`; g.fillRect(rnd() * w, rnd() * h, 3, 2); }
@@ -750,15 +748,15 @@
           }
           g.fillStyle = 'rgba(240,244,244,.35)'; g.fillRect(0, 0, w, h * .3);
         }, 1, 1);
-        TEX.sign = canvasTex(512, 160, (g, w, h) => {
+        TEX.sign = canvasTex(1024, 320, (g, w, h) => {
           g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h);
-          g.strokeStyle = '#2b2b2b'; g.lineWidth = 3; g.beginPath(); g.arc(58, h / 2, 30, 0, 7); g.stroke();
-          g.fillStyle = '#2b2b2b'; g.font = '900 30px "Noto Sans TC", sans-serif'; g.textAlign = 'center';
-          g.fillText('美', 58, h / 2 + 11);
-          g.textAlign = 'left'; g.font = '700 52px "Noto Sans TC", sans-serif';
-          g.fillText('美瑀 spa 美學', 112, h / 2 + 4);
-          g.fillStyle = '#8a8a86'; g.font = '500 27px "Noto Sans TC", sans-serif';
-          g.fillText('AI 虛擬辦公室', 114, h / 2 + 48);
+          g.strokeStyle = '#262626'; g.lineWidth = 7; g.beginPath(); g.arc(118, h / 2, 62, 0, 7); g.stroke();
+          g.fillStyle = '#262626'; g.font = '900 62px "Noto Sans TC", sans-serif'; g.textAlign = 'center';
+          g.fillText('美', 118, h / 2 + 23);
+          g.textAlign = 'left'; g.font = '900 104px "Noto Sans TC", sans-serif';
+          g.fillText('美瑀 spa 美學', 218, h / 2 + 8);
+          g.fillStyle = '#6f6f6a'; g.font = '700 46px "Noto Sans TC", sans-serif';
+          g.fillText('AI 虛擬辦公室', 222, h / 2 + 86);
         }, 1, 1);
         TEX.whiteboard = canvasTex(384, 256, (g, w, h) => {
           g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h);
@@ -807,8 +805,8 @@
         TEX.leather=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#e9ded0';g.fillRect(0,0,w,h);
           for(let i=0;i<5200;i++){g.fillStyle=`rgba(120,95,70,${rnd()*.13})`;g.beginPath();g.arc(rnd()*w,rnd()*h,1+rnd()*2.4,0,7);g.fill();}
           g.strokeStyle='rgba(150,120,90,.35)';for(let i=0;i<26;i++){g.beginPath();g.moveTo(rnd()*w,0);g.lineTo(rnd()*w,h);g.stroke();}},2,2);
-        TEX.mesh=canvasTex(128,128,(g,w,h)=>{g.fillStyle='#4b4742';g.fillRect(0,0,w,h);
-          g.fillStyle='rgba(255,255,255,.16)';for(let y=0;y<h;y+=5)for(let x=(y%10?2:0);x<w;x+=5)g.fillRect(x,y,2,2);},4,4);
+        TEX.mesh=canvasTex(128,128,(g,w,h)=>{g.fillStyle='#9aa0a3';g.fillRect(0,0,w,h);
+          g.fillStyle='rgba(70,74,78,.20)';for(let y=0;y<h;y+=5)for(let x=(y%10?2:0);x<w;x+=5)g.fillRect(x,y,2,2);},4,4);
         TEX.suit=weave('#efe6d4','rgba(150,130,100,.3)');
         TEX.ceramic=canvasTex(128,128,(g,w,h)=>{const gr=g.createLinearGradient(0,0,w,h);gr.addColorStop(0,'#ffffff');gr.addColorStop(.5,'#f3e9dc');gr.addColorStop(1,'#ffffff');g.fillStyle=gr;g.fillRect(0,0,w,h);
           g.fillStyle='rgba(255,255,255,.65)';g.fillRect(18,0,16,h);},1,1);
@@ -837,9 +835,8 @@
             for(let y=0;y<h;y+=42){g.beginPath();g.moveTo(x-18,y);g.bezierCurveTo(x+26,y+12,x-26,y+30,x+18,y+42);g.stroke();
               g.beginPath();g.moveTo(x+18,y);g.bezierCurveTo(x-26,y+12,x+26,y+30,x-18,y+42);g.stroke();}});
         },1,1);
-        TEX.concrete=canvasTex(512,512,(g,w,h)=>{g.fillStyle='#c9c9c6';g.fillRect(0,0,w,h);
-          for(let i=0;i<9000;i++){g.fillStyle=`rgba(${140+rnd()*70},${128+rnd()*55},${108+rnd()*40},${rnd()*.16})`;g.fillRect(rnd()*w,rnd()*h,2,2);}
-          g.strokeStyle='rgba(140,140,138,.5)';g.lineWidth=2;for(let i=0;i<=4;i++){g.beginPath();g.moveTo(i*128,0);g.lineTo(i*128,h);g.stroke();g.beginPath();g.moveTo(0,i*128);g.lineTo(w,i*128);g.stroke();}},6,4);
+        TEX.concrete=canvasTex(512,512,(g,w,h)=>{g.fillStyle='#cdcdc9';g.fillRect(0,0,w,h);
+          for(let i=0;i<2200;i++){const v=194+rnd()*24;g.fillStyle=`rgba(${v},${v},${v-3},${rnd()*.06})`;g.fillRect(rnd()*w,rnd()*h,2,2);}},3,2);
         return TEX;
       }
 
@@ -881,9 +878,9 @@
 
       function plant(x, z, s, parent) {
         const g = grp(x, 0, z, parent); s = s || 1; g.scale.setScalar(s);
-        cyl(0.34, 0.26, 0.52, mat(0xf4f4f2,{roughness:0.5}), 0, 0.26, 0, g);
-        cyl(0.37, 0.37, 0.1, mat(0xe8e8e5,{roughness:0.5}), 0, 0.54, 0, g);
-        cyl(0.3, 0.3, 0.06, mat(0x5a4230), 0, 0.6, 0, g);
+        cyl(0.34, 0.26, 0.52, mat(0xffffff,{roughness:0.35}), 0, 0.26, 0, g);
+        cyl(0.37, 0.37, 0.1, mat(0xffffff,{roughness:0.35}), 0, 0.54, 0, g);
+        cyl(0.24, 0.24, 0.05, mat(0x7a5c40), 0, 0.6, 0, g);
         cyl(0.045, 0.07, 0.85, mat(0x6d4c33), 0, 1.0, 0, g, 10);
         const leafMats = [mat(C.green), mat(0x6db877), mat(C.greenDark), mat(0x86c98f)];
         for (let i = 0; i < 16; i++) {
@@ -906,7 +903,7 @@
       }
       function flowers(parent, x, y, z, s) {
         const g = grp(x, y, z, parent); g.scale.setScalar(s || 1);
-        cyl(0.11, 0.16, 0.34, mat(0xf3e3cf), 0, 0.17, 0, g, 14);
+        cyl(0.11, 0.16, 0.34, mat(0xffffff,{roughness:0.35}), 0, 0.17, 0, g, 14);
         const cols = [0xf6a8bf, 0xffffff, 0xf9c6d3, 0xf7d774, 0xe88ca0];
         for (let i = 0; i < 9; i++) {
           const a = i / 9 * Math.PI * 2;
@@ -919,11 +916,11 @@
       }
       function chair(parent, x, z, ry, color) {
         const g = grp(x, 0, z, parent, ry);
-        const m = texMat(TEX.mesh,{color:0x777777,roughness:0.95});
-        const seatM = texMat(TEX.fabric,{color:0x848484,roughness:0.95});
+        const m = texMat(TEX.mesh,{color:0xe8e8e8,roughness:0.95});
+        const seatM = texMat(TEX.fabric,{color:0xc4c4c4,roughness:0.95});
         const seat = box(0.66, 0.13, 0.62, seatM, 0, 0.52, 0, g); seat.geometry.translate(0, 0, 0);
         const back = box(0.62, 0.85, 0.12, m, 0, 1.08, 0.32, g); back.rotation.x = 0.1;
-        box(0.5, 0.16, 0.06, mat(0x5a5a5a), 0, 1.32, 0.37, g).rotation.x = 0.1;
+        box(0.5, 0.16, 0.06, mat(0x8a8f93), 0, 1.32, 0.37, g).rotation.x = 0.1;
         [-0.38, 0.38].forEach(ax => {
           box(0.09, 0.07, 0.5, mat(0x333333), ax, 0.82, 0.02, g);
           cyl(0.035, 0.035, 0.28, mat(C.grey), ax, 0.66, 0.18, g, 8);
@@ -1208,7 +1205,7 @@
       function buildOffice() {
         const S = scene3d.scene;
         // ----- 樓板：28.8 x 18（16:10）淺灰拋光水泥 + 黑色細邊框 -----
-        const floor = box(28.8, 0.42, 18, texMat(TEX.floor, { roughness: 0.38, metalness: 0.05 }), 0, -0.21, 0, S);
+        const floor = box(28.8, 0.42, 18, texMat(TEX.floor, { roughness: 0.32, metalness: 0.04, bumpScale: 0.08 }), 0, -0.21, 0, S);
         floor.castShadow = false;
         box(29.0, 0.3, 18.2, mat(0xe9e9e6), 0, -0.5, 0, S).castShadow = false;
         const trimM = mat(0x1a1a1a, { roughness: 0.4, metalness: 0.3 });
@@ -1302,8 +1299,9 @@
         box(3.4, 1.08, 0.95, texMat(TEX.wood), 0, 0.54, 0, rc);
         for (let i = 0; i < 8; i++) box(0.14, 0.9, 0.05, mat(0xc7a87c), -1.45 + i * 0.42, 0.54, 0.5, rc);
         box(3.6, 0.09, 1.1, texMat(TEX.wood), 0, 1.13, 0, rc);
-        const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 0.84), texMat(TEX.sign, { roughness: 0.5 }));
-        sign.position.set(0, 0.56, 0.54); rc.add(sign);
+        box(3.24, 1.02, 0.05, mat(0xffffff, { roughness: 0.45 }), 0, 0.56, 0.52, rc);
+        const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.16, 0.99), texMat(TEX.sign, { roughness: 0.45, bumpScale: 0 }));
+        sign.position.set(0, 0.56, 0.555); rc.add(sign);
         smallPlant(rc, -1.35, 1.18, 0.1); smallPlant(rc, 1.4, 1.18, 0.05);
         chair(rc, 0.4, -1.05, 0);
         const mon2 = grp(-0.7, 1.18, -0.15, rc);
@@ -1329,150 +1327,137 @@
 
       // ---------- characters ----------
       function buildMaomao(agent) {
-        // 照現在頭像原圖：毛茸茸白圓身體、黑點眼橫線、紅雪花毛衣、麋鹿角髮箍
+        // 照現在頭像原圖、真人小模型比例：毛茸茸白、黑點眼橫線、紅雪花毛衣、麋鹿角髮箍
+        // 總高（不含角）約 1.95 ≈ 桌高 0.92 的 2.1 倍，身寬收窄不 Q 版
         const g = new THREE.Group();
         const fur = texMat(TEX.fur, { roughness: 0.98 });
         const knit = texMat(TEX.knit, { roughness: 0.95 });
         const creamKnit = texMat(TEX.fabric, { color: 0xf7ead2, roughness: 0.95 });
         const legL = new THREE.Group(), legR = new THREE.Group();
-        legL.position.set(-0.27, 0.55, 0); legR.position.set(0.27, 0.55, 0);
+        legL.position.set(-0.15, 0.5, 0); legR.position.set(0.15, 0.5, 0);
         [legL, legR].forEach(leg => {
-          capsule(0.2, 0.3, fur, 0, -0.24, 0, leg);
-          sph(0.24, fur, 0, -0.47, 0.08, leg, 1.05, 0.62, 1.35);
-          sph(0.2, mat(0xe9e2d6,{roughness:0.7}), 0, -0.53, 0.2, leg, 1, 0.42, 1.05);
+          capsule(0.105, 0.26, fur, 0, -0.2, 0, leg);
+          sph(0.125, fur, 0, -0.44, 0.05, leg, 0.95, 0.55, 1.35);
+          sph(0.105, mat(0xe9e2d6,{roughness:0.7}), 0, -0.48, 0.13, leg, 0.95, 0.4, 1);
           g.add(leg);
         });
-        // 圓潤大身體（毛茸茸白）+ 紅色開襟毛衣罩在外層（前方開口露白肚）
-        const body = sph(0.78, fur, 0, 1.22, 0, g, 1.02, 1.14, 0.95);
-        const sweater = sph(0.84, knit, 0, 1.24, -0.1, g, 1.06, 1.1, 0.98);
-        // 前方白色毛肚（蓋住毛衣開口）
-        sph(0.62, fur, 0, 1.18, 0.34, g, 0.82, 1.18, 0.72);
-        // 奶油色門襟邊條 + 金鈕扣
+        // 窄身：白毛身體 + 紅開襟毛衣 + 前方白肚
+        sph(0.46, fur, 0, 1.02, 0, g, 0.78, 1.12, 0.72);
+        sph(0.49, knit, 0, 1.04, -0.06, g, 0.8, 1.1, 0.74);
+        sph(0.36, fur, 0, 0.98, 0.2, g, 0.72, 1.15, 0.62);
         [-1,1].forEach(sd=>{
-          const trim = box(0.13, 1.28, 0.07, creamKnit, sd*0.44, 1.2, 0.66, g);
+          const trim = box(0.08, 0.95, 0.05, creamKnit, sd*0.26, 1.0, 0.38, g);
           trim.rotation.y = -sd*0.38; trim.rotation.x = 0.06;
         });
-        [1.52,1.18,0.84].forEach(y=> sph(0.055, mat(C.brass,{metalness:0.85,roughness:0.25}), -0.47, y, 0.72, g, 1,1,0.55));
-        // 下擺奶油邊
-        const hem = add(g, new THREE.Mesh(new THREE.TorusGeometry(0.8,0.075,10,36), creamKnit), 0, 0.56, -0.02);
-        hem.rotation.x = Math.PI/2; hem.scale.set(1.05,0.95,1);
-        // 橢圓頭
-        const head = new THREE.Group(); head.position.set(0, 2.18, 0.05); g.add(head);
-        sph(0.52, fur, 0, 0, 0, head, 1.12, 0.92, 0.95);
-        // 黑點眼 + 橫線（無嘴無腮紅）
-        [-1,1].forEach(sd=> sph(0.075, mat(0x141210,{roughness:0.35}), sd*0.24, 0.02, 0.47, head, 1,1,0.45));
-        box(0.42, 0.028, 0.03, mat(0x141210), 0, 0.02, 0.49, head);
-        // 綠色髮箍
-        const band = add(head, new THREE.Mesh(new THREE.TorusGeometry(0.53,0.075,10,32,Math.PI), mat(0x2e6b34,{roughness:0.85})), 0, 0.1, 0);
-        band.rotation.z = 0; band.scale.set(1.08,1,0.95);
-        // 麋鹿角 + 金鈴鐺 + 冬青
+        [1.28,0.98,0.68].forEach(y=> sph(0.035, mat(C.brass,{metalness:0.85,roughness:0.25}), -0.28, y, 0.42, g, 1,1,0.55));
+        const hem = add(g, new THREE.Mesh(new THREE.TorusGeometry(0.4,0.045,10,36), creamKnit), 0, 0.52, -0.02);
+        hem.rotation.x = Math.PI/2; hem.scale.set(1,0.82,1);
+        // 頭（頭身比接近真人小模型）
+        const head = new THREE.Group(); head.position.set(0, 1.68, 0.03); g.add(head);
+        sph(0.3, fur, 0, 0, 0, head, 1.05, 0.95, 0.92);
+        [-1,1].forEach(sd=> sph(0.042, mat(0x141210,{roughness:0.35}), sd*0.13, 0.01, 0.26, head, 1,1,0.45));
+        box(0.24, 0.016, 0.02, mat(0x141210), 0, 0.01, 0.275, head);
+        const band = add(head, new THREE.Mesh(new THREE.TorusGeometry(0.31,0.045,10,32,Math.PI), mat(0x2e6b34,{roughness:0.85})), 0, 0.06, 0);
+        band.scale.set(1.05,1,0.92);
         const antlerM = mat(0xa96a3f,{roughness:0.7});
         [-1,1].forEach(sd=>{
-          const ant = new THREE.Group(); ant.position.set(sd*0.42,0.48,-0.02); ant.rotation.z=-sd*0.28; head.add(ant);
-          const main = cyl(0.045,0.06,0.72,antlerM,0,0.34,0,ant,10); main.rotation.z=-sd*0.18;
-          [[0.16,0.34,0.5],[0.2,0.56,0.65],[-0.14,0.5,-0.55]].forEach(t=>{
-            const tine=cyl(0.028,0.04,0.36,antlerM,sd*t[0],t[1],0,ant,8); tine.rotation.z=-sd*t[2];
+          const ant = new THREE.Group(); ant.position.set(sd*0.24,0.26,-0.01); ant.rotation.z=-sd*0.28; head.add(ant);
+          const main = cyl(0.026,0.036,0.42,antlerM,0,0.2,0,ant,10); main.rotation.z=-sd*0.18;
+          [[0.09,0.2,0.5],[0.11,0.33,0.65],[-0.08,0.29,-0.55]].forEach(t=>{
+            const tine=cyl(0.016,0.024,0.21,antlerM,sd*t[0],t[1],0,ant,8); tine.rotation.z=-sd*t[2];
           });
-          // 金鈴鐺
-          [[sd*0.3,0.3],[sd*0.06,0.12]].forEach(bp=>{
-            cyl(0.012,0.012,0.12,mat(C.brass,{metalness:0.8,roughness:0.3}),bp[0],bp[1]+0.08,0.03,ant,6);
-            const bell=cyl(0.035,0.065,0.1,mat(C.brass,{metalness:0.9,roughness:0.22}),bp[0],bp[1],0.03,ant,12);
-            sph(0.02,mat(0x6b4a1e),bp[0],bp[1]-0.055,0.03,ant);
+          [[sd*0.17,0.17],[sd*0.03,0.06]].forEach(bp=>{
+            cyl(0.008,0.008,0.07,mat(C.brass,{metalness:0.8,roughness:0.3}),bp[0],bp[1]+0.05,0.02,ant,6);
+            cyl(0.02,0.038,0.06,mat(C.brass,{metalness:0.9,roughness:0.22}),bp[0],bp[1],0.02,ant,12);
+            sph(0.012,mat(0x6b4a1e),bp[0],bp[1]-0.035,0.02,ant);
           });
         });
-        // 冬青葉紅果（右角旁）
-        const holly=new THREE.Group(); holly.position.set(0.42,0.52,0.3); head.add(holly);
-        [[-0.12,0.1,0.7],[0.1,0.14,-0.5],[0.14,-0.04,-1.1]].forEach(lf=>{
-          const leaf=sph(0.13,mat(0x2e6b34,{roughness:0.8}),lf[0],lf[1],0,holly,1.5,0.55,0.35); leaf.rotation.z=lf[2];
+        const holly=new THREE.Group(); holly.position.set(0.24,0.3,0.17); head.add(holly);
+        [[-0.07,0.06,0.7],[0.06,0.08,-0.5],[0.08,-0.02,-1.1]].forEach(lf=>{
+          const leaf=sph(0.075,mat(0x2e6b34,{roughness:0.8}),lf[0],lf[1],0,holly,1.5,0.55,0.35); leaf.rotation.z=lf[2];
         });
-        [[0,0],[0.09,0.05],[0.04,-0.08]].forEach(b=>sph(0.045,mat(0xc1272d,{roughness:0.35}),b[0],b[1],0.05,holly));
-        // 手臂：紅毛衣袖（雪花紋理）+ 奶油袖口 + 白毛手
+        [[0,0],[0.05,0.03],[0.02,-0.05]].forEach(b=>sph(0.026,mat(0xc1272d,{roughness:0.35}),b[0],b[1],0.03,holly));
         const armL = new THREE.Group(), armR = new THREE.Group();
-        armL.position.set(-0.8, 1.58, 0); armR.position.set(0.8, 1.58, 0);
+        armL.position.set(-0.4, 1.32, 0); armR.position.set(0.4, 1.32, 0);
         [armL, armR].forEach(arm => {
-          capsule(0.21, 0.42, knit, 0, -0.34, 0, arm);
-          cyl(0.2, 0.21, 0.16, creamKnit, 0, -0.66, 0, arm, 16);
-          sph(0.19, fur, 0, -0.86, 0.02, arm, 0.95, 1.1, 0.95);
+          capsule(0.11, 0.34, knit, 0, -0.26, 0, arm);
+          cyl(0.105, 0.11, 0.1, creamKnit, 0, -0.5, 0, arm, 16);
+          sph(0.1, fur, 0, -0.64, 0.01, arm, 0.9, 1.1, 0.9);
           g.add(arm);
         });
         g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.userData.agentId = agent.id; } });
         return { group: g, legL, legR, armL, armR, head, bodyY: 0 };
       }
       function buildPerson(agent, isGpt) {
+        // 真人小模型比例：總高約 2.0 ≈ 桌高 0.92 的 2.2 倍，頭小身窄
         const g = new THREE.Group();
         const suit = isGpt ? 0x8a8d90 : new THREE.Color(agent.outfitColor || '#EC4899').getHex();
         const pants = isGpt ? 0x5c5f63 : 0x6b5a52;
         const skin = 0xffdfc4;
         const legL = new THREE.Group(), legR = new THREE.Group();
-        legL.position.set(-0.17, 0.82, 0); legR.position.set(0.17, 0.82, 0);
+        legL.position.set(-0.11, 0.8, 0); legR.position.set(0.11, 0.8, 0);
         [legL, legR].forEach(leg => {
-          capsule(0.14, 0.52, mat(pants), 0, -0.36, 0, leg);
-          const shoe = box(0.24, 0.13, 0.42, mat(0x8a5a34), 0, -0.76, 0.07, leg);
-          sph(0.12, mat(0x8a5a34), 0, -0.76, 0.27, leg, 1, 0.55, 1);
+          capsule(0.085, 0.5, mat(pants), 0, -0.36, 0, leg);
+          box(0.15, 0.09, 0.3, mat(0x4a3a2c), 0, -0.76, 0.05, leg);
+          sph(0.075, mat(0x4a3a2c), 0, -0.76, 0.19, leg, 1, 0.55, 1);
           g.add(leg);
         });
-        const torso = capsule(0.4, 0.5, isGpt?texMat(TEX.suit,{color:suit,roughness:0.92}):mat(suit), 0, 1.28, 0, g); torso.scale.set(1.12, 1, 0.82);
+        const torso = capsule(0.24, 0.42, isGpt?texMat(TEX.suit,{color:suit,roughness:0.92}):mat(suit), 0, 1.22, 0, g); torso.scale.set(1.05, 1, 0.72);
         if (isGpt) {
-          const shirt = box(0.34, 0.66, 0.06, mat(C.white), 0, 1.3, 0.31, g);
-          const tie = box(0.13, 0.52, 0.045, mat(0x4a5568), 0, 1.28, 0.36, g); tie.rotation.x = 0.06;
-          box(0.16, 0.14, 0.05, mat(0x8fae7c), 0, 1.58, 0.35, g);
-          [-1, 1].forEach(s => {
-            const lapel = box(0.2, 0.55, 0.05, mat(0x74777b), s * 0.26, 1.38, 0.3, g);
-            lapel.rotation.z = -s * 0.28; lapel.rotation.y = s * 0.25;
-            sph(0.04, mat(0xb08968), s * 0.3, 1.12, 0.34, g);
+          box(0.2, 0.5, 0.04, mat(C.white), 0, 1.24, 0.17, g);
+          const tie = box(0.07, 0.4, 0.03, mat(0x4a5568), 0, 1.22, 0.2, g); tie.rotation.x = 0.06;
+          box(0.09, 0.08, 0.03, mat(0x8fae7c), 0, 1.46, 0.19, g);
+          [-1, 1].forEach(sd => {
+            const lapel = box(0.11, 0.34, 0.03, mat(0x74777b), sd * 0.15, 1.32, 0.16, g);
+            lapel.rotation.z = -sd * 0.28; lapel.rotation.y = sd * 0.25;
           });
-          box(0.2, 0.12, 0.04, mat(0xdcc7a2), -0.34, 1.02, 0.3, g);
         } else {
-          box(0.52, 0.58, 0.06, mat(C.cream), 0, 1.24, 0.3, g);
+          box(0.3, 0.36, 0.04, mat(C.cream), 0, 1.2, 0.16, g);
         }
         const armL = new THREE.Group(), armR = new THREE.Group();
-        armL.position.set(-0.5, 1.56, 0); armR.position.set(0.5, 1.56, 0);
+        armL.position.set(-0.3, 1.48, 0); armR.position.set(0.3, 1.48, 0);
         [armL, armR].forEach(arm => {
-          capsule(0.13, 0.44, isGpt?texMat(TEX.suit,{color:suit,roughness:0.92}):mat(suit), 0, -0.32, 0, arm);
-          cyl(0.115, 0.125, 0.12, mat(C.white), 0, -0.6, 0, arm, 12);
-          sph(0.12, mat(skin), 0, -0.74, 0.01, arm, 0.9, 1.1, 0.9);
+          capsule(0.075, 0.4, isGpt?texMat(TEX.suit,{color:suit,roughness:0.92}):mat(suit), 0, -0.28, 0, arm);
+          cyl(0.07, 0.075, 0.08, mat(C.white), 0, -0.52, 0, arm, 12);
+          sph(0.07, mat(skin), 0, -0.64, 0.01, arm, 0.9, 1.1, 0.9);
           g.add(arm);
         });
-        const head = new THREE.Group(); head.position.y = 2.02; g.add(head);
-        sph(0.42, mat(skin), 0, 0, 0, head, 1, 0.96, 0.94);
-        [-1, 1].forEach(s => sph(0.11, mat(skin), s * 0.42, -0.02, 0, head, 0.5, 0.85, 0.7));
+        const head = new THREE.Group(); head.position.y = 1.82; g.add(head);
+        sph(0.21, mat(skin), 0, 0, 0, head, 0.92, 1.05, 0.95);
+        [-1, 1].forEach(sd => sph(0.05, mat(skin), sd * 0.2, -0.01, 0, head, 0.5, 0.85, 0.7));
         const hairM = mat(new THREE.Color(agent.hairColor || '#4A2C2A').getHex(), { roughness: 0.65 });
-        sph(0.45, hairM, 0, 0.16, -0.09, head, 1.02, 0.88, 1);
-        sph(0.4, mat(skin), 0, -0.1, 0.1, head, 0.96, 0.9, 0.9);
-        // hair tufts
-        [[-0.28, 0.42, 0.12, 0.5], [0.02, 0.5, 0.16, 0.1], [0.3, 0.42, 0.1, -0.45], [-0.42, 0.22, -0.05, 0.9], [0.42, 0.22, -0.05, -0.9]].forEach(t => {
-          const tuft = sph(0.2, hairM, t[0], t[1], t[2], head, 1.35, 0.62, 0.95);
+        sph(0.22, hairM, 0, 0.07, -0.04, head, 0.96, 0.92, 0.98);
+        sph(0.19, mat(skin), 0, -0.05, 0.05, head, 0.9, 0.95, 0.9);
+        [[-0.13, 0.2, 0.05, 0.5], [0.01, 0.24, 0.07, 0.1], [0.14, 0.2, 0.04, -0.45]].forEach(t => {
+          const tuft = sph(0.1, hairM, t[0], t[1], t[2], head, 1.35, 0.6, 0.95);
           tuft.rotation.z = t[3];
         });
-        [-1, 1].forEach(s => {
-          sph(0.085, mat(0xffffff), s * 0.16, 0.02, 0.37, head, 1, 1.15, 0.55);
-          sph(0.05, mat(0x2b1c14), s * 0.16, 0.02, 0.43, head, 1, 1.15, 0.5);
-          sph(0.018, mat(0xffffff, { emissive: 0xffffff, emissiveIntensity: 0.8 }), s * 0.16 + 0.02, 0.06, 0.47, head);
-          sph(0.09, mat(0xf6a8bf), s * 0.28, -0.14, 0.32, head, 1.2, 0.7, 0.4);
-          const brow = box(0.14, 0.035, 0.03, hairM, s * 0.16, 0.19, 0.4, head); brow.rotation.z = -s * 0.12;
+        [-1, 1].forEach(sd => {
+          sph(0.04, mat(0xffffff), sd * 0.075, 0.01, 0.19, head, 1, 1.15, 0.55);
+          sph(0.024, mat(0x2b1c14), sd * 0.075, 0.01, 0.215, head, 1, 1.15, 0.5);
+          const brow = box(0.07, 0.018, 0.015, hairM, sd * 0.075, 0.09, 0.2, head); brow.rotation.z = -sd * 0.12;
         });
-        sph(0.045, mat(0xf2c49b), 0, -0.07, 0.42, head, 0.8, 1, 0.7);
-        const mouth = add(head, new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.025, 8, 18, Math.PI * 0.8), mat(0xa85a4a)), 0, -0.16, 0.39);
+        sph(0.025, mat(0xf2c49b), 0, -0.04, 0.21, head, 0.8, 1, 0.7);
+        const mouth = add(head, new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.013, 8, 18, Math.PI * 0.8), mat(0xa85a4a)), 0, -0.09, 0.19);
         mouth.rotation.set(0.15, 0, Math.PI * 1.1);
         if (isGpt) {
-          [-1, 1].forEach(s => {
-            const lens = add(head, new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.02, 8, 26), mat(0xb08968, { metalness: 0.4, roughness: 0.35 })), s * 0.16, 0.02, 0.42);
-            const arm = box(0.03, 0.03, 0.4, mat(0xb08968), s * 0.34, 0.08, 0.2, head);
+          [-1, 1].forEach(sd => {
+            add(head, new THREE.Mesh(new THREE.TorusGeometry(0.072, 0.011, 8, 26), mat(0x3a3a3a, { metalness: 0.4, roughness: 0.35 })), sd * 0.075, 0.01, 0.21);
+            box(0.015, 0.015, 0.2, mat(0x3a3a3a), sd * 0.17, 0.04, 0.1, head);
           });
-          box(0.12, 0.03, 0.03, mat(0xb08968), 0, 0.06, 0.43, head);
-          // tablet in left hand area
-          const tab = grp(-0.62, 0.95, 0.34, g); tab.rotation.set(-0.25, 0.35, 0.12);
-          box(0.52, 0.7, 0.045, mat(0x475569), 0, 0, 0, tab);
-          const tf = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.62),
+          box(0.06, 0.015, 0.015, mat(0x3a3a3a), 0, 0.03, 0.215, head);
+          const tab = grp(-0.38, 0.92, 0.2, g); tab.rotation.set(-0.25, 0.35, 0.12);
+          box(0.34, 0.46, 0.03, mat(0x475569), 0, 0, 0, tab);
+          const tf = new THREE.Mesh(new THREE.PlaneGeometry(0.29, 0.41),
             new THREE.MeshStandardMaterial({ map: TEX.screen[3], emissive: 0xffffff, emissiveMap: TEX.screen[3], emissiveIntensity: 0.45 }));
-          tf.position.z = 0.028; tab.add(tf);
+          tf.position.z = 0.018; tab.add(tf);
         }
         g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.userData.agentId = agent.id; } });
         return { group: g, legL, legR, armL, armR, head, bodyY: 0 };
       }
       function buildFigure(agent) {
         const fig = agent.id === 'maomao' ? buildMaomao(agent) : buildPerson(agent, agent.id === 'gpt');
-        fig.group.scale.setScalar(agent.id === 'maomao' ? 0.72 : 0.82); // 真實比例：人物約桌高 2.2 倍
+        fig.group.scale.setScalar(1); // 已用真人小模型比例建模（身高約桌高 2.2 倍）
         return fig;
       }
       function seatFor(agent) {
@@ -1489,6 +1474,7 @@
               <button onclick="app.openAddAgentModal()" class="px-3 py-1.5 rounded-xl bg-rose-500 text-white text-[11px] font-bold shadow cursor-pointer">＋新增員工</button>
             </div>
             <div class="absolute bottom-[5.6rem] left-3 z-30 px-2.5 py-1 rounded-lg text-[10px] font-bold text-stone-600 shadow pointer-events-none" style="background:rgba(255,252,250,0.5);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,0.6)">拖曳旋轉 · 滾輪／雙指縮放 · 點人物看詳情</div>
+            <div class="absolute bottom-[5.6rem] right-3 z-30 px-2 py-0.5 rounded-lg text-[9px] font-bold text-stone-500 pointer-events-none" style="background:rgba(255,252,250,0.45);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,0.6)">v2026.12.27</div>
             <div id="sceneLabels" class="absolute inset-0 z-20 pointer-events-none overflow-hidden"></div>
           </div>`;
         const wrap = document.getElementById('scene3dWrap');
@@ -1671,7 +1657,7 @@
               while (dr > Math.PI) dr -= Math.PI * 2;
               while (dr < -Math.PI) dr += Math.PI * 2;
               g.rotation.y += dr * Math.min(1, dt * 6);
-              g.position.y = a.id === 'maomao' ? -0.14 : -0.2;
+              g.position.y = a.id === 'maomao' ? -0.02 : -0.18;
               rec.fig.legL.rotation.x = -1.3; rec.fig.legR.rotation.x = -1.3;
               const type = Math.sin(t * 11 + rec.phase) * 0.15;
               rec.fig.armL.rotation.x = -1.02 + type; rec.fig.armR.rotation.x = -1.02 - type;
@@ -1696,12 +1682,12 @@
           }
           const face = scene3d.deskFaces && scene3d.deskFaces[a.id];
           if (face) face.material.emissiveIntensity = working && !walking ? 0.8 + Math.sin(t * 6 + rec.phase) * 0.18 : 0.42;
-          const v = new THREE.Vector3(g.position.x, g.position.y + (a.id === 'maomao' ? 2.62 : 2.38), g.position.z).project(camera);
+          const v = new THREE.Vector3(g.position.x, g.position.y + (a.id === 'maomao' ? 2.48 : 2.16), g.position.z).project(camera);
           const lx = (v.x * 0.5 + 0.5) * W, ly = (-v.y * 0.5 + 0.5) * H;
           const stl = stateLabels[st] || stateLabels.idle;
           const bubble = t < rec.bubbleUntil ? rec.bubble
             : st === 'thinking' ? '💭' : st === 'blocked' ? '❗需要批准' : st === 'completed' ? '🤍' : '';
-          const html = `${bubble ? `<span class="inline-block mb-1 px-2 py-0.5 rounded-xl shadow text-[10px] font-bold text-stone-700">${bubble}</span><br>` : ''}<span class="inline-block px-2 py-0.5 rounded-full bg-white/90 border border-rose-200 shadow text-[11px] font-black text-stone-800">${a.name}</span> <span class="inline-block px-1.5 py-0.5 rounded-full border shadow text-[9px] font-extrabold ${stl.badge}">${stl.icon} ${stl.text}</span>`;
+          const html = `${bubble ? `<span class="inline-block mb-1 px-1.5 py-0.5 rounded-lg shadow text-[9px] font-bold text-stone-700">${bubble}</span><br>` : ''}<span class="inline-block px-1.5 py-0.5 rounded-full bg-white/90 border border-rose-200 shadow text-[10px] font-black text-stone-800">${a.name}</span> <span class="inline-block px-1.5 py-0.5 rounded-full border shadow text-[9px] font-extrabold ${stl.badge}">${stl.icon} ${stl.text}</span>`;
           if (rec._html !== html) { rec.label.innerHTML = html; rec._html = html; }
           rec.label.style.left = lx + 'px'; rec.label.style.top = ly + 'px';
           rec.label.style.transform = 'translate(-50%,-100%)';
