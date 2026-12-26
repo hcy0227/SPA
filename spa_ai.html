@@ -188,6 +188,32 @@
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: rgba(255, 245, 247, 0.4); border-radius: 999px; }
     ::-webkit-scrollbar-thumb { background: rgba(214, 142, 165, 0.6); border-radius: 999px; }
+
+    /* ===== Redesigned UI: modern minimal, sage/stone, translucent glass ===== */
+    .scenic-sky{display:none!important}
+    .glass-panel{background:linear-gradient(145deg,rgba(255,255,255,.62),rgba(247,246,241,.46))!important;border:1px solid rgba(255,255,255,.7)!important;box-shadow:0 16px 40px rgba(60,64,58,.16),inset 0 1px 0 rgba(255,255,255,.8)!important}
+    #sideDrawer,#agentFloatingPanel,#mainModalContent,#chatStreamBox,#bossChatForm,#agentPanelPill,#menuToggleBtn,#autosaveBadge{
+      background:linear-gradient(145deg,rgba(255,255,255,.6),rgba(246,245,240,.42))!important;
+      border:1px solid rgba(255,255,255,.68)!important;box-shadow:0 14px 36px rgba(60,64,58,.16)!important}
+    #agentPanelDragHandle{background:linear-gradient(90deg,rgba(233,238,230,.65),rgba(250,248,242,.45))!important;border-bottom:1px solid rgba(168,191,165,.45)!important}
+    button{transition:transform .15s ease,background-color .15s ease,box-shadow .15s ease,color .15s ease}
+    button:hover{transform:translateY(-1px)}
+    button:active{transform:scale(.96)}
+    button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #7d9b76;outline-offset:2px}
+    .ui-icon{width:1.15rem;height:1.15rem;flex:none}
+    .ui-icon-sm{width:.85rem;height:.85rem;flex:none;display:inline-block;vertical-align:-2px}
+    #sideDrawer nav button:hover{background:rgba(220,230,216,.55)!important}
+    #bossChatForm{border:1px solid rgba(168,191,165,.65)!important}
+    #bossChatForm button[type=submit]{background:linear-gradient(135deg,#7d9b76,#5f8264)!important;box-shadow:0 6px 16px rgba(95,130,100,.35)}
+    #bossChatForm button[type=submit]:hover{background:linear-gradient(135deg,#8cab84,#6b8f6e)!important}
+    #agentCountPill,#menuBadge,#navNotifBadge{background:#7d9b76!important}
+    #agentPanelTotal{color:#5f8264!important;border-color:#c3d4bf!important}
+    .agent-card{border:1px solid rgba(190,200,186,.7)!important;background:rgba(255,255,255,.55)!important}
+    .agent-card:hover{background:rgba(240,245,238,.75)!important;box-shadow:0 10px 24px rgba(60,64,58,.16)}
+    .agent-card.selected{box-shadow:0 0 0 2px #7d9b76,0 12px 26px rgba(95,130,100,.28)!important;background:rgba(238,244,236,.85)!important}
+    @keyframes panelRingSage{0%,100%{box-shadow:0 0 0 0 rgba(125,155,118,.45)}50%{box-shadow:0 0 0 5px rgba(125,155,118,0)}}
+    .panel-avatar-ring{animation:panelRingSage 1.8s ease-in-out infinite;border-color:#c3d4bf!important;background:rgba(250,250,246,.5)!important}
+    ::-webkit-scrollbar-thumb{background:rgba(125,155,118,.55)}
   </style>
 </head>
 <body>
@@ -243,7 +269,7 @@
 
     <div id="mgmtModeBadge" class="hidden">
       <span class="px-3.5 py-2 rounded-2xl text-xs font-extrabold bg-amber-400 text-amber-950 border-2 border-amber-600 shadow-md flex items-center gap-1.5">
-        <span>🛠️ 管理模式</span>
+        <span>管理模式</span>
       </span>
     </div>
   </div>
@@ -264,12 +290,12 @@
 
     <nav class="flex-1 overflow-y-auto p-3 space-y-1.5">
       <button onclick="app.navigate('overview')" class="w-full flex items-center gap-3 px-3.5 py-3 rounded-2xl text-left text-sm font-bold text-stone-700 hover:bg-rose-100/70 transition cursor-pointer">
-        <span class="text-lg">🏰</span><span>首頁／辦公室總覽</span>
+        <svg class="ui-icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg><span>首頁／辦公室總覽</span>
       </button>
 
       <div class="px-3.5 py-2.5 rounded-2xl bg-amber-50/90 border border-amber-200/90 flex items-center justify-between">
         <div class="flex items-center gap-2.5">
-          <span class="text-lg">🛠️</span>
+          <svg class="ui-icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M16 4v6M10 14v6"/></svg>
           <div>
             <div class="text-sm font-bold text-stone-800">管理模式</div>
             <div class="text-[10px] text-stone-500">顯示新增員工管理</div>
@@ -282,33 +308,33 @@
       </div>
 
       <button onclick="app.navigate('tasks')" class="w-full flex items-center justify-between px-3.5 py-3 rounded-2xl text-left text-sm font-bold text-stone-700 hover:bg-rose-100/70 transition cursor-pointer">
-        <span class="flex items-center gap-3"><span class="text-lg">📋</span><span>任務中心</span></span>
+        <span class="flex items-center gap-3"><svg class="ui-icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M8 4h8M9 4a3 3 0 016 0M6 5H5a1 1 0 00-1 1v14a1 1 0 001 1h14a1 1 0 001-1V6a1 1 0 00-1-1h-1M9 12h6M9 16h4"/></svg><span>任務中心</span></span>
         <span id="navTaskBadge" class="px-2 py-0.5 text-xs rounded-full bg-amber-100 text-amber-800 font-extrabold">0</span>
       </button>
 
       <button onclick="app.navigate('logs')" class="w-full flex items-center gap-3 px-3.5 py-3 rounded-2xl text-left text-sm font-bold text-stone-700 hover:bg-rose-100/70 transition cursor-pointer">
-        <span class="text-lg">📜</span><span>工作紀錄</span>
+        <svg class="ui-icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg><span>工作紀錄</span>
       </button>
 
       <button onclick="app.navigate('reports')" class="w-full flex items-center gap-3 px-3.5 py-3 rounded-2xl text-left text-sm font-bold text-stone-700 hover:bg-rose-100/70 transition cursor-pointer">
-        <span class="text-lg">📊</span><span>營運報表</span>
+        <svg class="ui-icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg><span>營運報表</span>
       </button>
 
       <button onclick="app.navigate('schedules')" class="w-full flex items-center gap-3 px-3.5 py-3 rounded-2xl text-left text-sm font-bold text-stone-700 hover:bg-rose-100/70 transition cursor-pointer">
-        <span class="text-lg">⏰</span><span>排程管理</span>
+        <svg class="ui-icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 21a9 9 0 110-18 9 9 0 010 18zM12 7v5l3 2"/></svg><span>排程管理</span>
       </button>
 
       <button onclick="app.navigate('notifications')" class="w-full flex items-center justify-between px-3.5 py-3 rounded-2xl text-left text-sm font-bold text-stone-700 hover:bg-rose-100/70 transition cursor-pointer">
-        <span class="flex items-center gap-3"><span class="text-lg">🔔</span><span>通知中心</span></span>
+        <span class="flex items-center gap-3"><svg class="ui-icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M18 16v-5a6 6 0 10-12 0v5l-2 3h16l-2-3zM10 21a2 2 0 004 0"/></svg><span>通知中心</span></span>
         <span id="navNotifBadge" class="px-2 py-0.5 text-xs rounded-full bg-rose-500 text-white font-extrabold">0</span>
       </button>
 
       <button onclick="app.navigate('settings')" class="w-full flex items-center gap-3 px-3.5 py-3 rounded-2xl text-left text-sm font-bold text-stone-700 hover:bg-rose-100/70 transition cursor-pointer">
-        <span class="text-lg">⚙️</span><span>系統設定</span>
+        <svg class="ui-icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 15a3 3 0 100-6 3 3 0 000 6zM19 12a7 7 0 00-.1-1.2l2-1.5-2-3.4-2.3 1a7 7 0 00-2-1.2L14.2 3h-4l-.4 2.7a7 7 0 00-2 1.2l-2.3-1-2 3.4 2 1.5A7 7 0 005 12c0 .4 0 .8.1 1.2l-2 1.5 2 3.4 2.3-1a7 7 0 002 1.2l.4 2.7h4l.4-2.7a7 7 0 002-1.2l2.3 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z"/></svg><span>系統設定</span>
       </button>
 
       <button onclick="app.navigate('security')" class="w-full flex items-center gap-3 px-3.5 py-3 rounded-2xl text-left text-sm font-bold text-stone-700 hover:bg-rose-100/70 transition cursor-pointer">
-        <span class="text-lg">🛡️</span><span>權限與安全管理</span>
+        <svg class="ui-icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3zM9 12l2 2 4-4"/></svg><span>權限與安全管理</span>
       </button>
     </nav>
 
@@ -330,7 +356,7 @@
   <!-- 3. Top-Right Floating & Draggable "AI 員工" Panel -->
   <button id="agentPanelPill" onclick="app.toggleAgentPanel(true)"
     class="fixed top-4 right-4 z-40 glass-panel px-4 h-12 rounded-2xl flex items-center gap-2 text-sm font-extrabold text-stone-800 hover:bg-rose-50 active:scale-95 transition cursor-pointer">
-    <span class="text-lg">👩‍💼</span>
+    <svg class="ui-icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M16 20v-1a4 4 0 00-4-4H6a4 4 0 00-4 4v1M9 11a4 4 0 100-8 4 4 0 000 8zM22 20v-1a4 4 0 00-3-3.9M15.5 3.1a4 4 0 010 7.8"/></svg>
     <span>AI 員工</span>
     <span id="agentCountPill" class="px-2 py-0.5 rounded-full bg-rose-500 text-white text-xs">2</span>
   </button>
@@ -387,28 +413,28 @@
   <div id="roofMenuModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-900/35 backdrop-blur-[2px] p-4" onclick="if(event.target===this) app.closeModal('roofMenuModal')">
     <div class="glass-panel rounded-3xl w-full max-w-sm p-5 space-y-3">
       <div class="flex items-center justify-between border-b border-rose-200 pb-2.5">
-        <h3 class="text-base font-black text-stone-800 flex items-center gap-2"><span>🏗️</span>建築與組織擴建選單</h3>
+        <h3 class="text-base font-black text-stone-800 flex items-center gap-2"><svg class="ui-icon-sm" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5"/></svg>建築與組織擴建選單</h3>
         <button onclick="app.closeModal('roofMenuModal')" class="w-8 h-8 rounded-xl bg-stone-100 text-stone-600 cursor-pointer">✕</button>
       </div>
       <div class="grid grid-cols-1 gap-2">
         <button onclick="app.closeModal('roofMenuModal'); app.openAddFloorModal()" class="w-full p-3.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-left flex items-center gap-3 cursor-pointer">
-          <span class="text-2xl">🏢</span>
+          <svg class="ui-icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 012-2h8a2 2 0 012 2v16M16 9h3a1 1 0 011 1v11M2 21h20M8 7h2M8 11h2M8 15h2M12 7h.01M12 11h.01M12 15h.01"/></svg>
           <div><div class="font-bold text-sm text-emerald-950">新增樓層</div><div class="text-xs text-emerald-700">建築向上延伸並建立新空間</div></div>
         </button>
         <button onclick="app.closeModal('roofMenuModal'); app.openAddDeptModal()" class="w-full p-3.5 rounded-2xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-left flex items-center gap-3 cursor-pointer">
-          <span class="text-2xl">🗂️</span>
+          <svg class="ui-icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>
           <div><div class="font-bold text-sm text-sky-950">建立部門</div><div class="text-xs text-sky-700">為指定樓層擴充新業務部門</div></div>
         </button>
         <button onclick="app.closeModal('roofMenuModal'); app.openAddAgentModal()" class="w-full p-3.5 rounded-2xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-left flex items-center gap-3 cursor-pointer">
-          <span class="text-2xl">🤖</span>
+          <svg class="ui-icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M5 9h14v9a2 2 0 01-2 2H7a2 2 0 01-2-2V9zM12 9V5M8 5h8M9 14h.01M15 14h.01M9.5 17h5"/></svg>
           <div><div class="font-bold text-sm text-rose-950">新增 AI 員工</div><div class="text-xs text-rose-700">直接部署新像素員工至指定樓層</div></div>
         </button>
         <button onclick="app.closeModal('roofMenuModal'); app.openMoveAgentModal()" class="w-full p-3.5 rounded-2xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-left flex items-center gap-3 cursor-pointer">
-          <span class="text-2xl">🚚</span>
+          <svg class="ui-icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3L9 6m3-3 3 3M12 21l-3-3m3 3 3-3M3 12l3-3m-3 3 3 3M21 12l-3-3m3 3-3 3"/></svg>
           <div><div class="font-bold text-sm text-amber-950">搬移員工</div><div class="text-xs text-amber-700">跨樓層調動員工座位與歸屬</div></div>
         </button>
         <button onclick="app.closeModal('roofMenuModal'); app.openFloorSettingsModal()" class="w-full p-3.5 rounded-2xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-left flex items-center gap-3 cursor-pointer">
-          <span class="text-2xl">📐</span>
+          <svg class="ui-icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M3 17L17 3l4 4L7 21l-4-4zM8 16l1.5 1.5M11 13l1.5 1.5M14 10l1.5 1.5"/></svg>
           <div><div class="font-bold text-sm text-purple-950">樓層設定</div><div class="text-xs text-purple-700">重新命名、調整樓層順序、安全刪除</div></div>
         </button>
       </div>
@@ -617,12 +643,12 @@
       window.addEventListener('beforeunload', () => saveStateNow(true));
 
       const stateLabels = {
-        working: { text: '作業中', anim: 'anim-working', bubbleBg: 'bg-blue-100 text-blue-800 border-blue-400', badge: 'bg-blue-100 text-blue-700 border-blue-200', icon: '⚡' },
-        thinking: { text: '思考中', anim: 'anim-thinking', bubbleBg: 'bg-purple-100 text-purple-800 border-purple-400', badge: 'bg-purple-100 text-purple-700 border-purple-200', icon: '💭' },
-        idle: { text: '待命中', anim: 'anim-idle', bubbleBg: 'bg-white/95 text-stone-700 border-stone-300', badge: 'bg-stone-100 text-stone-600 border-stone-200', icon: '☕' },
-        reviewing: { text: '審核中', anim: 'anim-reviewing', bubbleBg: 'bg-amber-100 text-amber-900 border-amber-400', badge: 'bg-amber-100 text-amber-800 border-amber-200', icon: '🔍' },
-        blocked: { text: '需批准', anim: 'anim-blocked', bubbleBg: 'bg-rose-500 text-white border-rose-700', badge: 'bg-rose-100 text-rose-700 border-rose-300', icon: '❗' },
-        completed: { text: '已完成', anim: 'anim-completed', bubbleBg: 'bg-emerald-100 text-emerald-900 border-emerald-400', badge: 'bg-emerald-100 text-emerald-700 border-emerald-200', icon: '✨' }
+        working: { text: '作業中', anim: 'anim-working', bubbleBg: 'bg-blue-100 text-blue-800 border-blue-400', badge: 'bg-blue-100 text-blue-700 border-blue-200', icon: '' },
+        thinking: { text: '思考中', anim: 'anim-thinking', bubbleBg: 'bg-purple-100 text-purple-800 border-purple-400', badge: 'bg-purple-100 text-purple-700 border-purple-200', icon: '' },
+        idle: { text: '待命中', anim: 'anim-idle', bubbleBg: 'bg-white/95 text-stone-700 border-stone-300', badge: 'bg-stone-100 text-stone-600 border-stone-200', icon: '' },
+        reviewing: { text: '審核中', anim: 'anim-reviewing', bubbleBg: 'bg-amber-100 text-amber-900 border-amber-400', badge: 'bg-amber-100 text-amber-800 border-amber-200', icon: '' },
+        blocked: { text: '需批准', anim: 'anim-blocked', bubbleBg: 'bg-rose-500 text-white border-rose-700', badge: 'bg-rose-100 text-rose-700 border-rose-300', icon: '' },
+        completed: { text: '已完成', anim: 'anim-completed', bubbleBg: 'bg-emerald-100 text-emerald-900 border-emerald-400', badge: 'bg-emerald-100 text-emerald-700 border-emerald-200', icon: '' }
       };
 
       // Default transparent-background floor artwork (user-uploaded artwork overrides these)
@@ -643,17 +669,13 @@
       // Detailed modeled diorama, warm spa style. Only 毛毛 & GPT.
       // ==========================================
       let scene3d = null;
-      const SEATS = { maomao: [-8.6, 3.6], gpt: [-5.9, 3.6] };
-      const EXTRA_SEATS = [[-11.2, 3.6], [-3.3, 3.6]];
-      const WANDER_SPOTS = [[3.2, 3.7], [1.4, -4.5], [12.4, 0.6], [-12.8, -2.3], [-7.1, -3.7], [8.8, 6.9], [-3.2, 5.4], [6.2, -3.6], [-12.6, 5.8]];      // 區域與門口：走動經門口進出，不穿隔間牆
+      const SEATS = { maomao: [-1.3, 8.05], gpt: [1.3, 8.05] };
+      const EXTRA_SEATS = [[-5.6, 5.85], [8.4, 5.85]];
+      const WANDER_SPOTS = [[12.3,-6.1],[-2.2,-6.1],[-12.3,9.2],[1.5,1.7],[1.5,7.6],[14.6,1.7],[-9.2,-3.2],[-13.8,-2.2],[7.2,7.8]];      // 區域與門口：走動經門口進出，不穿隔間牆
       const ZONES = [
-        { id:'meeting', x1:-14.4, x2:-4.9, z1:-9, z2:-1.2, door:[-10.4,-1.2], out:[-10.4,-0.2] },
-        { id:'office', x1:-4.9, x2:-0.9, z1:-9, z2:-4.8, door:[-2.8,-4.8], out:[-2.8,-3.9] },
-        { id:'tea', x1:-0.9, x2:3.8, z1:-9, z2:-5.2, door:[1.4,-5.2], out:[1.4,-4.3] },
-        { id:'reception', x1:10.6, x2:14.4, z1:-2, z2:3, door:[10.6,0.8], out:[9.7,0.8] },
-        { id:'lounge', x1:-0.5, x2:7, z1:-1, z2:5, door:[3.1,5], out:[3.1,5.9] },
-        { id:'product', x1:7, x2:11.2, z1:5.5, z2:9, door:[9.2,5.5], out:[9.2,4.6] },
-        { id:'work', x1:-12.6, x2:-2, z1:0, z2:8.6, door:[-2,3.6], out:[-1.1,3.6] }
+        { id:'meetingA', x1:-17, x2:-10.5, z1:-10.75, z2:-5.6, door:[-10.5,-6.6], out:[-9.6,-6.6] },
+        { id:'meetingB', x1:-17, x2:-10.5, z1:-5.6, z2:-0.8, door:[-10.5,-1.8], out:[-9.6,-1.8] },
+        { id:'reception', x1:-17, x2:-8.5, z1:3.2, z2:10.75, door:[-8.5,5.2], out:[-7.6,5.2] }
       ];
       function zoneOf(x,z){ return ZONES.find(zn=>x>=zn.x1&&x<=zn.x2&&z>=zn.z1&&z<=zn.z2)||null; }
       function routePath(from,to){
@@ -665,16 +687,14 @@
         if(b){ pts.push(b.out); pts.push(b.door); }
         pts.push(to); return pts;
       }
-      const CHAT_LINES = ['這篇文案我寫好了 🤍', '我審核看看，辛苦了', '預約表同步好了 ✨', '企劃方向這樣很好', '等下一起討論喔', '茶水在那邊，休息一下'];
+      const CHAT_LINES = ['這篇文案我寫好了', '我審核看看，辛苦了', '預約表同步好了', '企劃方向這樣很好', '等下一起討論喔', '茶水在那邊，休息一下'];
       const AREA_LABELS = [
-        { text: '會議室', pos: [-13.7, 3.05, -8.3] },
-        { text: '會議室', pos: [-8.9, 3.05, -8.3] },
-        { text: '小辦公室', pos: [-4.5, 3.05, -8.4] },
-        { text: '茶水區', pos: [3.3, 3.05, -8.4] },
-        { text: '開放工作區', pos: [-12.3, 2.1, 0.3] },
-        { text: '休息區', pos: [6.6, 2.15, -0.65] },
-        { text: '接待區', pos: [13.95, 2.3, -1.6] },
-        { text: '產品展示區', pos: [7.3, 2.15, 5.85] }
+        { text: '會議室', pos: [-16.3, 3.0, -10.1] },
+        { text: '小會議室', pos: [-16.3, 3.0, -5.1] },
+        { text: '茶水區', pos: [-6.7, 2.7, -10.1] },
+        { text: '休息區', pos: [16.2, 2.7, -10.1] },
+        { text: '開放工作區', pos: [1.5, 2.3, -3.9] },
+        { text: '接待區', pos: [-16.3, 2.5, 3.7] }
       ];
 
       function renderBuilding() {
@@ -698,7 +718,7 @@
         draw(c.getContext('2d'), w, h);
         const t = new THREE.CanvasTexture(c);
         t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx || 1, ry || 1);
-        t.anisotropy = 4; t.colorSpace = THREE.SRGBColorSpace;
+        t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace;
         return t;
       }
       let TEX = null;
@@ -711,6 +731,19 @@
           for (let i = 0; i < 2600; i++) { const v = 192 + rnd() * 26; g.fillStyle = `rgba(${v},${v},${v - 3},${rnd() * .07})`; g.fillRect(rnd() * w, rnd() * h, 2, 2); }
           for (let i = 0; i < 7; i++) { g.fillStyle = `rgba(178,178,174,${.03 + rnd() * .03})`; g.beginPath(); g.ellipse(rnd() * w, rnd() * h, 60 + rnd() * 110, 26 + rnd() * 50, rnd() * 3, 0, 7); g.fill(); }
         }, 3, 2);
+        TEX.carpet = canvasTex(1024, 1024, (g, w, h) => {
+          g.fillStyle = '#96958f'; g.fillRect(0, 0, w, h);
+          for (let i = 0; i < 26000; i++) { const v = 128 + rnd() * 52; g.fillStyle = `rgba(${v},${v},${v-4},${.16+rnd()*.3})`; g.fillRect(rnd()*w, rnd()*h, 2.4, 1.4); }
+          for (let i = 0; i < 9000; i++) { const v = 96 + rnd() * 34; g.fillStyle = `rgba(${v},${v},${v},${.14+rnd()*.24})`; g.fillRect(rnd()*w, rnd()*h, 2, 1.2); }
+          g.strokeStyle = 'rgba(70,70,68,.28)'; g.lineWidth = 3;
+          for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(i*w/4,0); g.lineTo(i*w/4,h); g.stroke(); g.beginPath(); g.moveTo(0,i*h/4); g.lineTo(w,i*h/4); g.stroke(); }
+        }, 7, 4.5);
+        TEX.tile = canvasTex(1024, 1024, (g, w, h) => {
+          g.fillStyle = '#e8e2d6'; g.fillRect(0, 0, w, h);
+          for (let i = 0; i < 14000; i++) { const v = 214 + rnd() * 30; g.fillStyle = `rgba(${v},${v-6},${v-18},${.12+rnd()*.2})`; g.fillRect(rnd()*w, rnd()*h, 2.4, 2.4); }
+          g.strokeStyle = 'rgba(150,140,124,.55)'; g.lineWidth = 4;
+          for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(i*w/4,0); g.lineTo(i*w/4,h); g.stroke(); g.beginPath(); g.moveTo(0,i*h/4); g.lineTo(w,i*h/4); g.stroke(); }
+        }, 3, 3);
         TEX.stone = canvasTex(512, 256, (g, w, h) => {
           g.fillStyle = '#e6e4df'; g.fillRect(0, 0, w, h);
           for (let i = 0; i < 2600; i++) { const v = 200 + rnd() * 40; g.fillStyle = `rgba(${v},${v},${v - 6},${rnd() * .2})`; g.fillRect(rnd() * w, rnd() * h, 3, 2); }
@@ -937,9 +970,9 @@
       }
       function deskUnit(x, z, accent, screenIdx, name, ry) {
         const g = grp(x, 0, z, null, ry || 0);
-        const top = box(2.15, 0.12, 1.05, texMat(TEX.wood), 0, 0.86, -0.55, g);
-        box(2.2, 0.05, 1.1, mat(0xc7a87c), 0, 0.79, -0.55, g);
-        box(2.15, 0.42, 0.045, mat(0xf2f2f0,{roughness:0.6}), 0, 1.12, -1.06, g); // white bench divider
+        const top = box(2.15, 0.12, 1.05, mat(0xf7f7f4,{roughness:0.38}), 0, 0.86, -0.55, g);
+        box(2.2, 0.05, 1.1, mat(0xdcdcd6), 0, 0.79, -0.55, g);
+        box(2.15, 0.42, 0.05, texMat(TEX.fabric,{color:0x9db09a,roughness:0.95}), 0, 1.12, -1.06, g); // sage bench divider
         // drawer unit + legs
         box(0.62, 0.72, 0.92, texMat(TEX.wood), -0.72, 0.4, -0.55, g);
         [0.62, 0.38, 0.15].forEach(y => {
@@ -1103,33 +1136,75 @@
         m.receiveShadow=true; scene3d.scene.add(m); return m;
       }
       function buildPartitions(){
-        // 參考圖比例：28.8 x 18 一整層樓板（16:10），每區隔間含門口
-        const GH = 2.9; // 玻璃隔間高（門高約人物 1.15 倍的比例感）
-        // 會議室 A/B + 小辦公室：黑框玻璃隔間
-        partition(-9.4,-9,-9.4,-3.8,'glass',GH); partition(-9.4,-2.4,-9.4,-1.2,'glass',GH);
-        partition(-14.4,-1.2,-11.1,-1.2,'glass',GH); partition(-9.7,-1.2,-9.4,-1.2,'glass',GH);
-        partition(-9.4,-2.8,-6.3,-2.8,'glass',GH); partition(-4.9,-2.8,-4.9,-2.8,'glass',GH);
-        partition(-4.9,-9,-4.9,-2.8,'glass',GH);
-        partition(-4.9,-4.8,-3.5,-4.8,'glass',GH); partition(-2.1,-4.8,-0.9,-4.8,'glass',GH);
-        // 茶水區：側玻璃 + 前半玻璃（中間開放進出）
-        partition(-0.9,-9,-0.9,-5.2,'glass',GH);
-        partition(-0.9,-5.2,0.5,-5.2,'glass',GH); partition(2.3,-5.2,3.8,-5.2,'glass',GH);
-        partition(3.8,-9,3.8,-5.2,'glass',GH);
-        // 開放工作區：低隔間（半高牆+玻璃）圍出範圍、留門口
-        partition(-12.6,0,-8.2,0,'halfwall',1.9); partition(-6.8,0,-2,0,'halfwall',1.9);
-        partition(-2,0,-2,2.9,'halfwall',1.9); partition(-2,4.3,-2,8.6,'halfwall',1.9);
-        // 休息區：木格柵 + 半高牆
-        partition(-0.5,-1,-0.5,1.2,'slat',2.4); partition(-0.5,2.6,-0.5,5,'slat',2.4);
-        partition(-0.5,5,2.4,5,'halfwall',2.2); partition(3.8,5,7,5,'halfwall',2.2);
-        partition(7,-1,7,1.6,'slat',2.4); partition(7,3,7,5,'slat',2.4);
-        // 接待區：木格柵隔斷 + 半高牆
-        partition(10.6,-2,10.6,0.1,'slat',2.6); partition(10.6,1.5,10.6,3,'slat',2.6);
-        partition(10.6,3,14.4,3,'halfwall',2.2);
-        partition(10.6,-2,14.4,-2,'halfwall',2.2);
-        // 產品展示區：半高牆
-        partition(7,5.5,8.5,5.5,'halfwall',2.2); partition(9.9,5.5,11.2,5.5,'halfwall',2.2);
-        partition(11.2,5.5,11.2,9,'halfwall',2.2);
+        // 參考圖佈局：左側兩間黑框玻璃會議室（木門）、接待區木格柵，門口留空走動進出
+        const GH = 2.95;
+        // 會議室 A（長桌）x -17..-10.5, z -10.75..-5.6，東牆門口 z -7.1..-6.1
+        partition(-10.5,-10.75,-10.5,-7.1,'glass',GH);
+        partition(-10.5,-6.1,-10.5,-5.6,'glass',GH);
+        partition(-17,-5.6,-10.5,-5.6,'glass',GH);
+        // 會議室 B（圓桌）z -5.6..-0.8，東牆門口 z -2.3..-1.3
+        partition(-10.5,-5.6,-10.5,-2.3,'glass',GH);
+        partition(-10.5,-1.3,-10.5,-0.8,'glass',GH);
+        partition(-17,-0.8,-10.5,-0.8,'glass',GH);
+        // 木門（微開）
+        [[-10.5,-6.6],[-10.5,-1.8]].forEach(d=>{
+          const door=grp(d[0],0,d[1],null,0.5);
+          box(0.06,2.25,0.98,texMat(TEX.wood),0,1.13,0.49,door);
+          box(0.1,0.16,0.06,mat(0x2b2b2b,{metalness:.5,roughness:.35}),0.05,1.05,0.86,door);
+          box(0.12,2.95,0.12,mat(0x1f1f1f,{metalness:.4,roughness:.4}),d[0],1.48,d[1]-0.5,scene3d.scene);
+          box(0.12,2.95,0.12,mat(0x1f1f1f,{metalness:.4,roughness:.4}),d[0],1.48,d[1]+0.5,scene3d.scene);
+        });
+        // 接待區：北側木格柵牆（留門口 x -9.6..-8.5）+ 東側半高牆
+        partition(-17,3.2,-11.5,3.2,'slat',2.7);
+        partition(-11.5,3.2,-9.6,3.2,'halfwall',2.2);
+        partition(-8.5,3.2,-8.5,4.7,'slat',2.7);
+        partition(-8.5,5.7,-8.5,10.75,'halfwall',1.6);
       }
+      function planterTrough(x,z,ry,len){
+        const g=grp(x,0,z,null,ry||0); const L=len||4.6;
+        box(0.85,0.78,L,texMat(TEX.wood),0,0.39,0,g);
+        box(0.95,0.09,L+0.1,texMat(TEX.wood),0,0.82,0,g);
+        box(0.66,0.1,L-0.24,mat(0x5d4a36),0,0.88,0,g);
+        const leafMats=[mat(C.green),mat(0x6db877),mat(C.greenDark),mat(0x86c98f)];
+        const n=Math.floor(L/0.42);
+        for(let i=0;i<n;i++){
+          const zz=-L/2+0.35+i*0.42;
+          for(let k=0;k<3;k++){
+            const leaf=sph(0.24,leafMats[(i+k)%4],(k-1)*0.2,1.08+((i+k)%3)*0.13,zz,g,1.15,0.75,1.15);
+            leaf.rotation.y=(i*0.7+k)*1.1;
+          }
+        }
+        return g;
+      }
+      function armchair(x,z,ry,color){
+        const g=grp(x,0,z,null,ry||0);
+        const m=texMat(TEX.fabric,{color:color||0xe6e0d2,roughness:0.98});
+        const m2=texMat(TEX.fabric,{color:new THREE.Color(color||0xe6e0d2).multiplyScalar(0.94).getHex(),roughness:0.98});
+        cyl(0.62,0.55,0.42,m,0,0.36,0,g,22);
+        cyl(0.5,0.46,0.2,m2,0,0.62,0.05,g,22);
+        const bk=box(1.05,0.85,0.3,m,0,0.95,-0.42,g); bk.rotation.x=-0.14;
+        [-0.58,0.58].forEach(ax=>{ const a=box(0.26,0.55,0.95,m,ax,0.72,0,g); a.rotation.x=0.05; });
+        [[-0.42,0.35],[0.42,0.35],[-0.42,-0.35],[0.42,-0.35]].forEach(q=>cyl(0.04,0.03,0.18,mat(C.woodDark),q[0],0.09,q[1],g,8));
+        return g;
+      }
+      function greenChair(parent,x,z,ry){
+        const g=grp(x,0,z,parent,ry||0);
+        const m=texMat(TEX.fabric,{color:0x7d8f6d,roughness:0.95});
+        cyl(0.34,0.3,0.12,m,0,0.52,0,g,18);
+        const bk=box(0.58,0.62,0.11,m,0,0.95,0.3,g); bk.rotation.x=0.12;
+        cyl(0.04,0.04,0.46,mat(0x333333,{metalness:.4,roughness:.4}),0,0.26,0,g,10);
+        cyl(0.3,0.33,0.05,mat(0x333333),0,0.04,0,g,16);
+        return g;
+      }
+      function roundTable(x,z,r){
+        const g=grp(x,0,z);
+        cyl(r,r,0.08,texMat(TEX.wood),0,0.78,0,g,30);
+        cyl(0.07,0.07,0.72,mat(0x2b2b2b,{metalness:.4,roughness:.4}),0,0.4,0,g,12);
+        cyl(0.42,0.46,0.06,mat(0x2b2b2b),0,0.04,0,g,20);
+        smallPlant(g,0,0.82,0);
+        return g;
+      }
+
       function windowBand(x, z, len, ry) {
         // 黑框落地窗 + 城市景色（canvas 紋理）
         const g = grp(x, 0, z, null, ry);
@@ -1161,8 +1236,9 @@
         // 淺橡木長桌成組：對坐工位、白隔板、螢幕、灰網椅（裝飾工位）
         const g = grp(x, 0, z, null, ry || 0);
         const W = seats * 1.85;
-        box(W, 0.09, 1.7, texMat(TEX.wood), 0, 0.86, 0, g);
-        box(W, 0.4, 0.045, mat(0xf2f2f0, { roughness: 0.6 }), 0, 1.12, 0, g);
+        box(W, 0.09, 1.7, mat(0xf7f7f4,{roughness:0.38}), 0, 0.86, 0, g);
+        box(W, 0.42, 0.05, texMat(TEX.fabric,{color:0x9db09a,roughness:0.95}), 0, 1.13, 0, g);
+        [-W/2+0.45, W/2-0.45].forEach(px=>box(0.72,0.74,1.5,mat(0xf0f0ec,{roughness:0.55}),px,0.4,0,g));
         [[-W / 2 + 0.12, -0.72], [W / 2 - 0.12, -0.72], [-W / 2 + 0.12, 0.72], [W / 2 - 0.12, 0.72]]
           .forEach(p => box(0.07, 0.82, 0.07, mat(0x2b2b2b, { metalness: 0.4, roughness: 0.4 }), p[0], 0.41, p[1], g));
         for (let i = 0; i < seats; i++) {
@@ -1203,127 +1279,143 @@
         }
         return mt;
       }
+
       function buildOffice() {
         const S = scene3d.scene;
-        // ----- 樓板：28.8 x 18（16:10）淺灰拋光水泥 + 黑色細邊框 -----
-        const floor = box(28.8, 0.42, 18, texMat(TEX.floor, { roughness: 0.32, metalness: 0.04, bumpScale: 0.08 }), 0, -0.21, 0, S);
+        // ----- 樓板放大 34 x 21.5，灰地毯 + 黑邊框，家具間留寬走道 -----
+        const floor = box(34, 0.42, 21.5, texMat(TEX.carpet, { roughness: 0.96, bumpScale: 0.25 }), 0, -0.21, 0, S);
         floor.castShadow = false;
-        box(29.0, 0.3, 18.2, mat(0xe9e9e6), 0, -0.5, 0, S).castShadow = false;
+        box(34.2, 0.3, 21.7, mat(0xe9e9e6), 0, -0.5, 0, S).castShadow = false;
         const trimM = mat(0x1a1a1a, { roughness: 0.4, metalness: 0.3 });
-        box(28.9, 0.14, 0.16, trimM, 0, 0.02, 9.02, S); box(28.9, 0.14, 0.16, trimM, 0, 0.02, -9.02, S);
-        box(0.16, 0.14, 18.1, trimM, 14.42, 0.02, 0, S); box(0.16, 0.14, 18.1, trimM, -14.42, 0.02, 0, S);
+        box(34.1, 0.14, 0.16, trimM, 0, 0.02, 10.77, S); box(34.1, 0.14, 0.16, trimM, 0, 0.02, -10.77, S);
+        box(0.16, 0.14, 21.6, trimM, 17.02, 0.02, 0, S); box(0.16, 0.14, 21.6, trimM, -17.02, 0, 0, S);
         buildPartitions();
 
-        // ----- 白牆（後牆 + 左牆，低矮剖面）+ 黑框落地窗城市景 -----
-        box(28.8, 3.1, 0.32, texMat(TEX.wall), 0, 1.55, -9.05, S);
-        box(0.32, 3.1, 18, texMat(TEX.wall), -14.45, 1.55, 0, S);
-        box(28.9, 0.14, 0.42, trimM, 0, 3.14, -9.05, S);
-        box(0.42, 0.14, 18.1, trimM, -14.45, 3.14, 0, S);
-        windowBand(9.2, -8.86, 10.2, 0);
-        windowBand(-13.2, -8.86, 2.2, 0);
-        windowBand(-14.26, -5.2, 7.2, Math.PI / 2);
-        windowBand(-14.26, 6.4, 4.6, Math.PI / 2);
-        // 牆上電視/白板/畫
-        const wb = grp(-4.72, 1.8, -6.9, S, Math.PI / 2);
-        box(2.6, 1.6, 0.07, mat(0xcfcfcb), 0, 0, 0, wb);
-        const wbp = new THREE.Mesh(new THREE.PlaneGeometry(2.46, 1.46), texMat(TEX.whiteboard));
-        wbp.position.z = 0.045; wb.add(wbp);
+        // ----- 白牆（後+左）+ 黑框玻璃帷幕窗外城市景 + 前/右低矮女兒牆 -----
+        box(34, 3.1, 0.32, texMat(TEX.wall), 0, 1.55, -10.9, S);
+        box(0.32, 3.1, 21.5, texMat(TEX.wall), -17.05, 1.55, 0, S);
+        box(34.1, 0.14, 0.42, trimM, 0, 3.14, -10.9, S);
+        box(0.42, 0.14, 21.6, trimM, -17.05, 3.14, 0, S);
+        windowBand(9.6, -10.7, 14.4, 0);
+        windowBand(-8.6, -10.7, 3.4, 0);
+        windowBand(-16.85, -8.1, 5.0, Math.PI / 2);
+        windowBand(-16.85, -3.2, 4.4, Math.PI / 2);
+        windowBand(16.85, -4.4, 12.4, Math.PI / 2);
+        // 前女兒牆（接待開口在左）+ 右女兒牆
+        box(25.4, 0.95, 0.3, mat(0xf0f0ec,{roughness:0.7}), 4.3, 0.48, 10.75, S);
+        box(25.5, 0.1, 0.4, trimM, 4.3, 1.0, 10.75, S);
+        box(0.3, 0.95, 8.6, mat(0xf0f0ec,{roughness:0.7}), 17.0, 0.48, 6.45, S);
+        box(0.4, 0.1, 8.7, trimM, 17.0, 1.0, 6.45, S);
+        [[-17,-10.75],[17,-10.75],[17,2.1],[-8.4,10.75]].forEach(q=>box(0.55,3.1,0.55,mat(0xf4f4f1),q[0],1.55,q[1],S));
 
-        // ----- 會議室 A/B + 小辦公室 -----
-        meetingRoom(-11.9, -5.1, 3.4, 1.5, 3, true);
-        meetingRoom(-7.15, -5.9, 2.7, 1.35, 2, false);
-        deskUnit(-2.9, -7.3, 0x8a8a86, 1, null, 0);
-        lowCabinet(-1.6, -8.5, 0, 1.8);
-        plant(-13.7, -1.9, 0.95); plant(-5.4, -8.3, 0.8);
+        // ----- 左側會議室 A 長桌 / B 圓桌 -----
+        meetingRoom(-13.75, -8.15, 3.7, 1.55, 3, true);
+        plant(-16.2, -6.3, 0.85); plant(-11.2, -10.0, 0.8);
+        roundTable(-13.75, -3.2, 0.98);
+        [[-13.75,-4.75,0],[-13.75,-1.65,Math.PI],[-15.3,-3.2,Math.PI/2],[-12.2,-3.2,-Math.PI/2]]
+          .forEach(q=>greenChair(S,q[0],q[1],q[2]));
+        plant(-16.2, -1.5, 0.85);
+        pendant(-13.75, -8.15, 2.5); pendant(-13.75, -3.2, 2.5);
 
-        // ----- 茶水廚房區 -----
-        const cf = grp(1.4, 0, -8.45, S);
-        box(4.4, 0.92, 0.85, texMat(TEX.wood), 0, 0.46, 0, cf);
-        box(4.5, 0.07, 0.95, mat(0xf2f2f0, { roughness: 0.35 }), 0, 0.96, 0, cf);
-        for (let i = 0; i < 4; i++) box(0.95, 0.68, 0.03, mat(0xe9dcc4), -1.65 + i * 1.1, 0.46, 0.44, cf);
-        box(0.85, 0.16, 0.55, mat(0xb9bcbe, { metalness: 0.6, roughness: 0.3 }), -0.9, 0.97, 0, cf); // sink
-        cyl(0.03, 0.03, 0.42, mat(0x8a8d90, { metalness: 0.7, roughness: 0.25 }), -0.9, 1.2, -0.28, cf, 10);
-        box(0.62, 0.7, 0.58, mat(0x2e2e2e), 0.55, 1.35, -0.05, cf); // coffee machine
-        box(0.46, 0.26, 0.04, mat(0x9fd4e8, { emissive: 0x6ab8d8, emissiveIntensity: 0.45 }), 0.55, 1.52, 0.26, cf);
-        cyl(0.08, 0.07, 0.12, mat(0xffffff), 0.55, 1.06, 0.2, cf, 12);
-        box(4.2, 0.95, 0.45, texMat(TEX.wood), 0, 2.5, -0.25, cf); // wall cabinets
-        for (let i = 0; i < 4; i++) box(0.92, 0.8, 0.03, mat(0xe9dcc4), -1.55 + i * 1.05, 2.5, -0.01, cf);
-        const fr = grp(3.35, 0, -7.6, S);
-        box(0.85, 2.0, 0.8, mat(0xd7d9da, { metalness: 0.45, roughness: 0.3 }), 0, 1.0, 0, fr);
-        box(0.86, 0.04, 0.82, mat(0xb9bcbe), 0, 1.42, 0, fr);
-        box(0.05, 0.6, 0.05, mat(0x8a8d90, { metalness: 0.7 }), -0.32, 1.15, 0.43, fr);
-        // 高腳桌椅 + 懶骨頭
-        const ht = grp(1.2, 0, -6.1, S);
-        box(2.6, 0.08, 0.7, texMat(TEX.wood), 0, 1.06, 0, ht);
-        [[-1.15, -0.25], [1.15, -0.25], [-1.15, 0.25], [1.15, 0.25]].forEach(p => box(0.06, 1.02, 0.06, mat(0x2b2b2b), p[0], 0.51, p[1], ht));
-        [-0.85, 0, 0.85].forEach(x => {
-          cyl(0.3, 0.3, 0.08, texMat(TEX.wood), x, 0.72, 0.75, ht, 18);
-          cyl(0.035, 0.035, 0.68, mat(0x2b2b2b), x, 0.36, 0.75, ht, 8);
-          cyl(0.24, 0.26, 0.05, mat(0x2b2b2b), x, 0.03, 0.75, ht, 16);
+        // ----- 上方茶水廚房：淺木櫥櫃 + 白中島綠椅 + 木地板區 -----
+        const woodPatch = box(9.6, 0.035, 4.9, texMat(TEX.wood,{roughness:0.6}), -2.4, 0.02, -8.25, S);
+        woodPatch.castShadow = false;
+        const cf = grp(-2.4, 0, -10.25, S);
+        box(8.6, 0.92, 0.85, texMat(TEX.wood), 0, 0.46, 0, cf);
+        box(8.7, 0.07, 0.95, mat(0xf7f7f4,{roughness:0.3}), 0, 0.96, 0, cf);
+        for (let i = 0; i < 7; i++) box(1.08, 0.68, 0.03, mat(0xe9dcc4), -3.6 + i * 1.2, 0.46, 0.44, cf);
+        box(0.9, 0.16, 0.55, mat(0xb9bcbe,{metalness:0.6,roughness:0.3}), -0.6, 0.97, 0, cf);
+        cyl(0.03, 0.03, 0.44, mat(0x8a8d90,{metalness:0.7,roughness:0.25}), -0.6, 1.22, -0.28, cf, 10);
+        box(0.62, 0.7, 0.58, mat(0x2e2e2e), 1.7, 1.35, -0.05, cf);
+        box(0.46, 0.26, 0.04, mat(0x9fd4e8,{emissive:0x6ab8d8,emissiveIntensity:0.45}), 1.7, 1.52, 0.26, cf);
+        box(8.4, 0.95, 0.45, texMat(TEX.wood), 0, 2.52, -0.25, cf);
+        for (let i = 0; i < 7; i++) box(1.05, 0.8, 0.03, mat(0xe9dcc4), -3.6 + i * 1.2, 2.52, -0.01, cf);
+        const fr = grp(-7.3, 0, -10.1, S);
+        box(1.0, 2.05, 0.85, mat(0xd7d9da,{metalness:0.45,roughness:0.3}), 0, 1.03, 0, fr);
+        box(0.04, 1.7, 0.04, mat(0x8a8d90,{metalness:0.7}), 0.14, 1.05, 0.45, fr);
+        const isl = grp(-2.4, 0, -7.5, S);
+        box(5.2, 0.95, 1.35, mat(0xf7f7f4,{roughness:0.35}), 0, 0.48, 0, isl);
+        box(5.45, 0.09, 1.55, mat(0xffffff,{roughness:0.25}), 0, 1.0, 0, isl);
+        for (let i = 0; i < 5; i++) box(0.85, 0.7, 0.03, texMat(TEX.wood), -2.05 + i * 1.03, 0.48, 0.69, isl);
+        cyl(0.34, 0.26, 0.14, mat(0xdfe5da,{roughness:0.4}), 1.7, 1.12, 0, isl, 18);
+        [[1.55,0.1],[1.85,-0.08],[1.7,0.22]].forEach(q=>sph(0.11,mat(0x9dbb6a,{roughness:0.5}),q[0],1.24,q[1],isl));
+        [-1.95,-0.98,0,0.98,1.95].forEach(x=>{
+          cyl(0.32,0.32,0.09,texMat(TEX.fabric,{color:0x7d8f6d,roughness:0.95}),x,0.72,1.25,isl,18);
+          const bk=box(0.55,0.5,0.1,texMat(TEX.fabric,{color:0x7d8f6d,roughness:0.95}),x,1.02,1.5,isl); bk.rotation.x=0.12;
+          cyl(0.035,0.035,0.68,mat(0x2b2b2b),x,0.36,1.25,isl,8);
+          cyl(0.26,0.28,0.05,mat(0x2b2b2b),x,0.03,1.25,isl,16);
         });
-        [[-0.2, -3.6, 0x7d99ae], [1.1, -3.4, 0x93b06a], [2.3, -3.7, 0x7d99ae]].forEach(b => {
-          sph(0.58, texMat(TEX.fabric, { color: b[2], roughness: 0.98 }), b[0], 0.38, b[1], S, 1.15, 0.75, 1.15);
-          sph(0.38, texMat(TEX.fabric, { color: new THREE.Color(b[2]).multiplyScalar(0.92).getHex(), roughness: 0.98 }), b[0], 0.66, b[1] - 0.1, S, 1.1, 0.55, 1.1);
-        });
-        plant(3.3, -5.9, 0.9);
+        plant(2.6, -9.9, 0.95);
 
-        // ----- 開放工作區：毛毛/GPT 工位 + 對坐長桌組 -----
+        // ----- 右上休息區：橄欖綠沙發 + 米色單椅 + 圓茶几地毯 -----
+        const rug = box(7.6, 0.035, 4.9, texMat(TEX.rug), 12.3, 0.02, -7.8, S); rug.castShadow = false;
+        sofaUnit(12.3, -9.55, 0, 0x77815f);
+        armchair(9.7, -6.5, 0.65); armchair(14.9, -6.5, -0.65);
+        roundTable(12.3, -7.15, 0.72);
+        plant(16.1, -10.0, 1.0); plant(8.5, -10.0, 0.9);
+        planterTrough(16.25, -4.6, 0, 3.6);
+
+        // ----- 中央 4 組白色工位（鼠尾草綠隔板）+ 淺木植栽槽分隔，寬走道 -----
+        benchRow(-4.2, -1.2, 0, 3);
+        benchRow(7.2, -1.2, 0, 3);
+        benchRow(-4.2, 4.6, 0, 3);
+        benchRow(7.2, 4.6, 0, 3);
+        planterTrough(1.5, -1.2, 0, 4.8);
+        planterTrough(1.5, 4.6, 0, 4.8);
+        planterTrough(13.4, -1.2, 0, 4.8);
+        planterTrough(13.4, 4.6, 0, 4.8);
+        roundTable(-4.2, 1.7, 0.72); roundTable(7.2, 1.7, 0.72);
+        [[-5.35,1.7,Math.PI/2],[-3.05,1.7,-Math.PI/2],[6.05,1.7,Math.PI/2],[8.35,1.7,-Math.PI/2]]
+          .forEach(q=>greenChair(S,q[0],q[1],q[2]));
+        // 毛毛 / GPT 專屬工位（前排中央，螢幕面同步）
         scene3d.deskFaces = {};
-        scene3d.deskFaces.maomao = deskUnit(SEATS.maomao[0], SEATS.maomao[1], 0xb98a7a, 0, '毛毛').face;
-        scene3d.deskFaces.gpt = deskUnit(SEATS.gpt[0], SEATS.gpt[1], 0x8a8d90, 1, 'GPT').face;
-        benchRow(-7.25, 6.9, 0, 3);
-        benchRow(8.4, -4.7, 0, 3);
-        benchRow(8.4, -1.2, 0, 2);
-        lowCabinet(-11.6, 1.2, Math.PI / 2, 2.6);
-        lowCabinet(5.2, -6.9, 0, 2.4);
-        lowCabinet(12.6, 5.6, Math.PI / 2, 2.6);
-        smallPlant(S, -11.6, 0.88, 0.5); smallPlant(S, 5.2, 0.88, -6.9);
-        pendant(-8.6, 3.1, 2.5); pendant(-5.9, 3.1, 2.5); pendant(8.6, -4.6, 2.5); pendant(8.6, -0.9, 2.5);
-        plant(-13.6, 8.1, 1.05); plant(-12.9, 8.2, 0.8); plant(13.7, -7.9, 0.95);
+        scene3d.deskFaces.maomao = deskUnit(SEATS.maomao[0], SEATS.maomao[1]-0.28, 0x9db09a, 0, '毛毛').face;
+        scene3d.deskFaces.gpt = deskUnit(SEATS.gpt[0], SEATS.gpt[1]-0.28, 0x8a8d90, 1, 'GPT').face;
+        lowCabinet(11.8, 9.9, 0, 3.4);
+        smallPlant(S, 10.6, 0.88, 9.9); smallPlant(S, 13.0, 0.88, 9.9);
+        plant(-9.3, 9.9, 0.95); plant(15.9, 9.7, 0.95);
 
-        // ----- 休息區：灰沙發 + 焦糖棕沙發圍茶几、淺地毯 -----
-        const rug = box(6.6, 0.03, 4.6, texMat(TEX.rug), 3.2, 0.02, 2.0, S); rug.castShadow = false;
-        sofaUnit(3.2, -0.1, 0, 0xb9b9b6);
-        sofaUnit(0.6, 2.4, Math.PI / 2, 0xa9714b);
-        sofaUnit(5.9, 2.4, -Math.PI / 2, 0xa9714b);
-        const tt = grp(3.2, 0, 2.2, S);
-        cyl(0.62, 0.62, 0.07, texMat(TEX.wood), 0, 0.48, 0, tt, 24);
-        cyl(0.05, 0.05, 0.44, mat(0x2b2b2b), 0, 0.24, 0, tt, 10);
-        cyl(0.3, 0.33, 0.05, mat(0x2b2b2b), 0, 0.03, 0, tt, 18);
-        smallPlant(tt, -0.2, 0.52, 0.1);
-        cyl(0.07, 0.06, 0.12, mat(0xffffff), 0.3, 0.58, -0.18, tt, 12);
-        pendant(3.2, 2.0, 2.5);
-        plant(6.4, 4.4, 0.95); plant(0.1, 4.5, 0.85);
-
-        // ----- 接待區：淺木櫃檯 + 白色招牌面板 -----
-        const rc = grp(12.15, 0, 1.3, S); rc.rotation.y = 0.5; // 內移避開格柵/立柱，招牌正面朝初始相機
-        box(3.9, 1.22, 0.95, texMat(TEX.wood), 0, 0.61, 0, rc);
-        for (let i = 0; i < 9; i++) box(0.14, 1.02, 0.05, mat(0xc7a87c), -1.68 + i * 0.42, 0.61, 0.5, rc);
-        box(4.1, 0.09, 1.1, texMat(TEX.wood), 0, 1.27, 0, rc);
-        box(4.0, 1.2, 0.05, mat(0xffffff, { roughness: 0.45 }), 0, 0.62, 0.54, rc);
-        const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.94, 1.16), texMat(TEX.sign, { roughness: 0.4, bumpScale: 0, emissive: 0xffffff, emissiveMap: TEX.sign, emissiveIntensity: 0.42 }));
-        sign.position.set(0, 0.62, 0.59); rc.add(sign);
-        smallPlant(rc, -1.7, 1.32, -0.3); smallPlant(rc, 1.75, 1.32, -0.3);
-        chair(rc, 0.4, -1.05, 0);
-        const mon2 = grp(-0.7, 1.32, -0.2, rc);
+        // ----- 左下接待區：磁磚地 + 電梯門 + 木格柵 + 弧形櫃檯招牌 -----
+        const tilePatch = box(8.5, 0.035, 7.55, texMat(TEX.tile,{roughness:0.32}), -12.75, 0.02, 6.97, S);
+        tilePatch.castShadow = false;
+        [-13.9, -11.2].forEach(ez=>{
+          const el = grp(-16.8, 0, ez+6.9, S, Math.PI/2);
+          box(1.7, 2.5, 0.14, mat(0xb9bcbe,{metalness:0.55,roughness:0.32}), 0, 1.25, 0, el);
+          box(0.05, 2.5, 0.16, mat(0x6f7276,{metalness:0.5,roughness:0.4}), 0, 1.25, 0.01, el);
+          box(1.9, 0.18, 0.18, trimM, 0, 2.6, 0, el);
+          box(0.34, 0.12, 0.05, mat(0x2b2b2b), 0, 2.78, 0.08, el);
+          sph(0.035, mat(0xffc46b,{emissive:0xffa63d,emissiveIntensity:0.9}), 0, 2.78, 0.12, el);
+        });
+        partition(-16.6,3.25,-16.6,10.6,'slat',2.7);
+        // 弧形櫃檯：三段淺木櫃體 + 正面大招牌（完整不遮擋）
+        const rc = grp(-11.6, 0, 7.9, S); rc.rotation.y = 0.62;
+        box(3.9, 1.14, 0.95, texMat(TEX.wood), 0, 0.57, 0, rc);
+        [-1,1].forEach(sd=>{
+          const wing = box(1.5, 1.14, 0.9, texMat(TEX.wood), sd*2.45, 0.57, -0.42, rc);
+          wing.rotation.y = -sd*0.62;
+          const wtop = box(1.6, 0.09, 1.02, mat(0xf7f7f4,{roughness:0.3}), sd*2.45, 1.19, -0.42, rc);
+          wtop.rotation.y = -sd*0.62;
+        });
+        box(4.15, 0.09, 1.12, mat(0xf7f7f4,{roughness:0.3}), 0, 1.19, 0, rc);
+        box(4.0, 1.12, 0.05, mat(0xffffff,{roughness:0.4}), 0, 0.58, 0.52, rc);
+        const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.94, 1.08),
+          texMat(TEX.sign, { roughness: 0.35, bumpScale: 0, emissive: 0xffffff, emissiveMap: TEX.sign, emissiveIntensity: 0.45 }));
+        sign.position.set(0, 0.58, 0.57); rc.add(sign);
+        smallPlant(rc, -1.75, 1.24, -0.3); smallPlant(rc, 1.8, 1.24, -0.3);
+        chair(rc, 0.5, -1.15, 0);
+        const mon2 = grp(-0.8, 1.24, -0.2, rc);
         box(0.85, 0.55, 0.05, mat(0x262626), 0, 0.42, 0, mon2);
         box(0.08, 0.3, 0.06, mat(0x262626), 0, 0.14, -0.02, mon2);
-        pendant(12.5, 1.2, 2.5);
-        plant(13.95, -1.75, 0.8);
-
-        // ----- 產品展示區：淺木矮櫃 + 精油瓶架 -----
-        const os = oilShelf(9.1, 8.55, Math.PI); os.scale.setScalar(0.82);
-        lowCabinet(7.6, 6.6, Math.PI / 2, 2.2);
-        const ds = grp(10.5, 0, 6.7, S);
-        box(1.6, 0.1, 0.75, texMat(TEX.wood), 0, 0.62, 0, ds);
-        [[-0.72, 0.28], [0.72, 0.28], [-0.72, -0.28], [0.72, -0.28]].forEach(p => box(0.07, 0.6, 0.07, mat(0x2b2b2b), p[0], 0.3, p[1], ds));
-        [0xd9c6bd, 0xb9c4ae, 0xe6d3ae, 0xc4ccd4, 0xd8c7b4].forEach((c, i) => {
-          cyl(0.09, 0.1, 0.36, mat(c, { roughness: 0.3 }), -0.58 + i * 0.29, 0.85, 0, ds, 12);
-          cyl(0.04, 0.04, 0.1, mat(0x2b2b2b), -0.58 + i * 0.29, 1.08, 0, ds, 10);
-          box(0.1, 0.15, 0.02, texMat(TEX.label, { roughness: 0.6 }), -0.58 + i * 0.29, 0.84, 0.1, ds);
+        plant(-9.4, 4.3, 0.9); plant(-15.9, 10.0, 0.85);
+        // 產品展示低櫃（精油瓶，融入接待旁）
+        const ds = grp(-9.6, 0, 9.9, S);
+        box(2.0, 0.72, 0.7, texMat(TEX.wood), 0, 0.36, 0, ds);
+        box(2.1, 0.07, 0.8, mat(0xf7f7f4,{roughness:0.35}), 0, 0.76, 0, ds);
+        [0xd9c6bd,0xb9c4ae,0xe6d3ae,0xc4ccd4,0xd8c7b4,0xcfe0c8].forEach((c,i)=>{
+          cyl(0.085,0.095,0.34,mat(c,{roughness:0.3}),-0.75+i*0.3,0.97,0,ds,12);
+          cyl(0.04,0.04,0.1,mat(0x2b2b2b),-0.75+i*0.3,1.19,0,ds,10);
+          box(0.1,0.15,0.02,texMat(TEX.label,{roughness:0.6}),-0.75+i*0.3,0.96,0.1,ds);
         });
-        bookshelf(-13.9, 4.2, Math.PI / 2, 3.6);
-        plant(7.5, 8.3, 0.9); plant(-1.3, -0.6, 1.0); plant(6.9, -7.8, 0.85);
       }
 
       // ---------- characters ----------
@@ -1480,7 +1572,7 @@
           </div>`;
         const wrap = document.getElementById('scene3dWrap');
         const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.25));
         renderer.shadowMap.enabled = true;
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -1494,13 +1586,13 @@
         const sun = new THREE.DirectionalLight(0xfff4e0, 1.75);
         sun.position.set(16, 26, 12); sun.castShadow = true;
         sun.shadow.mapSize.set(2048, 2048);
-        sun.shadow.camera.left = -21; sun.shadow.camera.right = 21;
-        sun.shadow.camera.top = 21; sun.shadow.camera.bottom = -21;
+        sun.shadow.camera.left = -25; sun.shadow.camera.right = 25;
+        sun.shadow.camera.top = 25; sun.shadow.camera.bottom = -25;
         sun.shadow.camera.far = 70; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.02;
         scene.add(sun);
         const fill = new THREE.DirectionalLight(0xd8ecff, 0.35);
         fill.position.set(-14, 12, 16); scene.add(fill);
-        [[-7.2, 2.6, 3.4], [3.2, 2.6, 2.0], [12.5, 2.6, 1.2]].forEach(p => {
+        [[0, 2.7, 1.7], [12.3, 2.7, -7.8], [-11.6, 2.7, 7.9]].forEach(p => {
           const pt = new THREE.PointLight(0xffe0b8, 9, 12, 1.9);
           pt.position.set(p[0], p[1], p[2]); scene.add(pt);
         });
@@ -1547,8 +1639,8 @@
         wrap.addEventListener('touchend', () => pinch = 0);
         function fitViewSize(aspect) {
           // Fill the whole screen: wide screens fit by height, portrait fits by width.
-          const byHeight = 20.6;
-          const byWidth = 35.5 / aspect;
+          const byHeight = 25.2;
+          const byWidth = 44 / aspect;
           return Math.max(byHeight, Math.min(byWidth, 38));
         }
         function resize() {
@@ -1582,13 +1674,17 @@
             label.style.background = 'transparent'; label.style.border = 'none'; label.style.padding = '0';
             label.onclick = () => openAgentDetail(agent.id);
             document.getElementById('sceneLabels').appendChild(label);
-            rec = { fig, label, target: null, wait: Math.random() * 2, phase: Math.random() * 10, bubble: '', bubbleUntil: 0 };
+            const ring = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.045, 10, 40),
+              new THREE.MeshStandardMaterial({ color: 0x7d9b76, emissive: 0x5f8264, emissiveIntensity: 0.7, roughness: 0.4 }));
+            ring.rotation.x = Math.PI / 2; ring.position.y = 0.06; ring.visible = false;
+            scene3d.scene.add(ring);
+            rec = { fig, label, ring, target: null, wait: Math.random() * 2, phase: Math.random() * 10, bubble: '', bubbleUntil: 0 };
             scene3d.agents.set(agent.id, rec);
           }
           rec.agent = agent; rec.seat = seat;
         });
         [...scene3d.agents.entries()].forEach(([id, rec]) => {
-          if (!seen.has(id)) { scene3d.scene.remove(rec.fig.group); rec.label.remove(); scene3d.agents.delete(id); }
+          if (!seen.has(id)) { scene3d.scene.remove(rec.fig.group); if (rec.ring) scene3d.scene.remove(rec.ring); rec.label.remove(); scene3d.agents.delete(id); }
         });
       }
 
@@ -1681,13 +1777,21 @@
               rec.fig.head.rotation.z = Math.sin(t * 0.9 + rec.phase) * 0.05; rec.fig.head.rotation.x = 0;
             }
           }
+          if (rec.ring) {
+            rec.ring.visible = selectedAgentId === a.id;
+            if (rec.ring.visible) {
+              rec.ring.position.x = g.position.x; rec.ring.position.z = g.position.z;
+              const pulse = 1 + Math.sin(t * 4 + rec.phase) * 0.12;
+              rec.ring.scale.set(pulse, pulse, 1);
+            }
+          }
           const face = scene3d.deskFaces && scene3d.deskFaces[a.id];
           if (face) face.material.emissiveIntensity = working && !walking ? 0.8 + Math.sin(t * 6 + rec.phase) * 0.18 : 0.42;
           const v = new THREE.Vector3(g.position.x, g.position.y + (a.id === 'maomao' ? 2.86 : 2.32), g.position.z).project(camera);
           const lx = (v.x * 0.5 + 0.5) * W, ly = (-v.y * 0.5 + 0.5) * H;
           const stl = stateLabels[st] || stateLabels.idle;
           const bubble = t < rec.bubbleUntil ? rec.bubble
-            : st === 'thinking' ? '💭' : st === 'blocked' ? '❗需要批准' : st === 'completed' ? '🤍' : '';
+            : st === 'thinking' ? '思考中…' : st === 'blocked' ? '需要批准' : st === 'completed' ? '完成' : '';
           const html = `${bubble ? `<span class="inline-block mb-1 px-1.5 py-0.5 rounded-lg shadow text-[9px] font-bold text-stone-700">${bubble}</span><br>` : ''}<span class="inline-block px-1.5 py-0.5 rounded-full bg-white/90 border border-rose-200 shadow text-[9px] font-black text-stone-800">${a.name}</span> <span class="inline-block px-1.5 py-0.5 rounded-full border shadow text-[8px] font-extrabold ${stl.badge}">${stl.icon} ${stl.text}</span>`;
           if (rec._html !== html) { rec.label.innerHTML = html; rec._html = html; }
           rec.label.style.left = lx + 'px'; rec.label.style.top = ly + 'px';
@@ -1695,6 +1799,10 @@
           rec.label.style.zIndex = String(30 + Math.round(g.position.z * 2));
           rec.label.style.display = v.z < 1 ? 'block' : 'none';
         });
+        if (t - (scene3d._panelSync || 0) > 2.5) {
+          scene3d._panelSync = t;
+          if (!document.getElementById('agentFloatingPanel').classList.contains('hidden')) renderAgentPanel();
+        }
         document.querySelectorAll('#sceneLabels [data-area]').forEach(el => {
           const p = JSON.parse(el.dataset.area);
           const v = new THREE.Vector3(p[0], p[1], p[2]).project(camera);
@@ -1745,6 +1853,12 @@
         panelDrag.active = false;
       });
 
+      let selectedAgentId = null;
+      function focusAgent(agentId, openDetail) {
+        selectedAgentId = agentId;
+        renderAgentPanel();
+        if (openDetail) openAgentDetail(agentId);
+      }
       function toggleAgentPanel(open) {
         const pill = document.getElementById('agentPanelPill');
         if (open) {
@@ -1784,8 +1898,8 @@
           const fl = state.floors.find(f => f.id === agent.floorId);
           const st = stateLabels[agent.state] || stateLabels.idle;
           return `
-            <div onclick="app.openAgentDetail('${agent.id}')"
-              class="relative p-2.5 rounded-2xl bg-white/95 hover:bg-rose-50 border border-rose-200/80 shadow-sm flex flex-col items-center text-center cursor-pointer active:scale-95 transition">
+            <div onclick="app.focusAgent('${agent.id}', true)" data-agent-card="${agent.id}"
+              class="agent-card ${selectedAgentId === agent.id ? 'selected' : ''} relative p-2.5 rounded-2xl shadow-sm flex flex-col items-center text-center cursor-pointer active:scale-95 transition">
               <button onclick="event.stopPropagation(); app.removeAgent('${agent.id}')" title="刪除員工 ${agent.name}"
                 class="absolute top-1 right-1 w-5 h-5 rounded-full bg-rose-100 hover:bg-rose-500 hover:text-white text-rose-500 text-[11px] font-black leading-none cursor-pointer z-10">✕</button>
               <div class="panel-avatar-ring w-12 h-12 rounded-2xl flex items-center justify-center mb-1.5 border-2 border-rose-200 relative bg-gradient-to-b from-rose-50 to-amber-50 overflow-visible">
@@ -1801,10 +1915,11 @@
               </div>
               <div class="text-xs font-black text-stone-800 truncate w-full">${agent.name}</div>
               <div class="text-[10px] text-stone-500 truncate w-full">${agent.role}</div>
-              <span class="px-1.5 py-0.5 mb-1.5 rounded-md bg-indigo-50 border border-indigo-200 text-indigo-700 text-[9px] font-black truncate max-w-full">🤖 ${escapeHtml(agent.model)}</span>
+              <span class="px-1.5 py-0.5 mb-1.5 rounded-md bg-indigo-50 border border-indigo-200 text-indigo-700 text-[9px] font-black truncate max-w-full">${escapeHtml(agent.model)}</span>
               <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${st.badge}">
-                ${st.icon} ${st.text}
+                ${st.text}
               </span>
+              <div class="text-[9px] text-stone-500 truncate w-full mt-1">${escapeHtml((state.tasks.find(t => t.id === agent.currentTaskId) || {}).title || '待命中')}</div>
             </div>
           `;
         }).join('');
@@ -1831,12 +1946,14 @@
         else agent[field] = value;
         if (typeof saveStateNow === 'function') saveStateNow(true);
         renderAgentPanel();
-        showToast(`🤖 ${agent.name} 的獨立 AI 設定已儲存`);
+        showToast(`${agent.name} 的獨立 AI 設定已儲存`);
       }
 
       function openAgentDetail(agentId) {
         const agent = state.agents.find(a => a.id === agentId);
         if (!agent) return;
+        selectedAgentId = agentId;
+        toggleAgentPanel(true);
         const fl = state.floors.find(f => f.id === agent.floorId);
         const st = stateLabels[agent.state] || stateLabels.idle;
         const currentTask = state.tasks.find(t => t.id === agent.currentTaskId);
@@ -1854,7 +1971,7 @@
               <div>
                 <div class="flex items-center gap-2">
                   <h2 class="text-lg font-black text-stone-800">${agent.name}</h2>
-                  <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold border ${st.badge}">${st.icon} ${st.text}</span>
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold border ${st.badge}">${st.text}</span>
                 </div>
                 <p class="text-xs font-bold text-stone-600">${agent.role}</p>
               </div>
@@ -1865,7 +1982,7 @@
           <div class="p-5 overflow-y-auto space-y-4 text-sm">
             <div class="p-4 rounded-2xl bg-indigo-50/70 border-2 border-indigo-200 space-y-3">
               <div class="flex items-center justify-between">
-                <div class="font-black text-indigo-900">🤖 獨立 AI 設定</div>
+                <div class="font-black text-stone-800 flex items-center gap-2"><svg class="ui-icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M5 9h14v9a2 2 0 01-2 2H7a2 2 0 01-2-2V9zM12 9V5M8 5h8M9 14h.01M15 14h.01M9.5 17h5"/></svg>獨立 AI 設定</div>
                 <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-600 text-white">1 員工 = 1 個獨立 AI</span>
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1896,7 +2013,7 @@
 
             <div class="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200">
               <div class="text-xs font-bold text-amber-800 mb-1">他的任務（獨立）& 最新執行成果</div>
-              <div class="font-bold text-stone-800 mb-1">${currentTask ? `📌 ${currentTask.title}` : '目前無進行中任務（待命中）'}</div>
+              <div class="font-bold text-stone-800 mb-1">${currentTask ? `${currentTask.title}` : '目前無進行中任務（待命中）'}</div>
               <p class="text-xs text-stone-600 leading-relaxed">${agent.recentOutput}</p>
               ${ownTasks.length ? `<ul class="mt-2 space-y-1 text-xs text-stone-700">${ownTasks.map(t => `<li>• ${escapeHtml(t.title)}（${escapeHtml(t.status)}${t.progress != null ? ' · ' + t.progress + '%' : ''}）</li>`).join('')}</ul>` : '<p class="mt-2 text-xs text-stone-500">目前沒有指派給他的任務。</p>'}
             </div>
@@ -1924,7 +2041,7 @@
             </div>
 
             <div class="pt-2 border-t border-rose-200 flex flex-wrap gap-2 justify-end">
-              <button onclick="app.removeAgent('${agent.id}')" class="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold cursor-pointer">🗑️ 刪除員工</button>
+              <button onclick="app.removeAgent('${agent.id}')" class="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold cursor-pointer">刪除員工</button>
             </div>
           </div>
         `;
@@ -2858,6 +2975,7 @@
         toggleAgentPanel,
         setAgentFilter,
         openAgentDetail,
+        focusAgent,
         saveAgentAiSetting,
         handleChatSubmit,
         toggleChatStream,
