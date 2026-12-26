@@ -748,16 +748,17 @@
           }
           g.fillStyle = 'rgba(240,244,244,.35)'; g.fillRect(0, 0, w, h * .3);
         }, 1, 1);
-        TEX.sign = canvasTex(1024, 320, (g, w, h) => {
+        TEX.sign = canvasTex(1536, 384, (g, w, h) => {
           g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h);
-          g.strokeStyle = '#262626'; g.lineWidth = 7; g.beginPath(); g.arc(118, h / 2, 62, 0, 7); g.stroke();
-          g.fillStyle = '#262626'; g.font = '900 62px "Noto Sans TC", sans-serif'; g.textAlign = 'center';
-          g.fillText('美', 118, h / 2 + 23);
-          g.textAlign = 'left'; g.font = '900 104px "Noto Sans TC", sans-serif';
-          g.fillText('美瑀 spa 美學', 218, h / 2 + 8);
-          g.fillStyle = '#6f6f6a'; g.font = '700 46px "Noto Sans TC", sans-serif';
-          g.fillText('AI 虛擬辦公室', 222, h / 2 + 86);
+          g.strokeStyle = '#1c1917'; g.lineWidth = 10; g.beginPath(); g.arc(132, h / 2, 76, 0, 7); g.stroke();
+          g.fillStyle = '#1c1917'; g.font = '900 82px "Noto Sans TC", sans-serif'; g.textAlign = 'center';
+          g.fillText('美', 132, h / 2 + 30);
+          g.textAlign = 'left'; g.font = '900 168px "Noto Sans TC", sans-serif';
+          g.fillText('美瑀 spa 美學', 248, h / 2 + 22);
+          g.fillStyle = '#57534e'; g.font = '800 58px "Noto Sans TC", sans-serif';
+          g.fillText('AI 虛擬辦公室', 256, h / 2 + 116);
         }, 1, 1);
+        TEX.sign.anisotropy = 16;
         TEX.whiteboard = canvasTex(384, 256, (g, w, h) => {
           g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h);
           g.fillStyle = '#e88ca0'; g.font = '900 34px "Noto Sans TC", sans-serif'; g.fillText('本週企劃', 26, 52);
@@ -1295,13 +1296,13 @@
         plant(6.4, 4.4, 0.95); plant(0.1, 4.5, 0.85);
 
         // ----- 接待區：淺木櫃檯 + 白色招牌面板 -----
-        const rc = grp(12.5, 0, 1.9, S);
+        const rc = grp(12.5, 0, 1.65, S); rc.rotation.y = 0.38; // 招牌正面朝初始相機方向
         box(3.4, 1.08, 0.95, texMat(TEX.wood), 0, 0.54, 0, rc);
         for (let i = 0; i < 8; i++) box(0.14, 0.9, 0.05, mat(0xc7a87c), -1.45 + i * 0.42, 0.54, 0.5, rc);
         box(3.6, 0.09, 1.1, texMat(TEX.wood), 0, 1.13, 0, rc);
-        box(3.24, 1.02, 0.05, mat(0xffffff, { roughness: 0.45 }), 0, 0.56, 0.52, rc);
-        const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.16, 0.99), texMat(TEX.sign, { roughness: 0.45, bumpScale: 0 }));
-        sign.position.set(0, 0.56, 0.555); rc.add(sign);
+        box(3.56, 1.06, 0.05, mat(0xffffff, { roughness: 0.45 }), 0, 0.56, 0.52, rc);
+        const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.5, 1.02), texMat(TEX.sign, { roughness: 0.4, bumpScale: 0, emissive: 0xffffff, emissiveMap: TEX.sign, emissiveIntensity: 0.38 }));
+        sign.position.set(0, 0.56, 0.56); rc.add(sign);
         smallPlant(rc, -1.35, 1.18, 0.1); smallPlant(rc, 1.4, 1.18, 0.05);
         chair(rc, 0.4, -1.05, 0);
         const mon2 = grp(-0.7, 1.18, -0.15, rc);
@@ -1328,40 +1329,40 @@
       // ---------- characters ----------
       function buildMaomao(agent) {
         // 照現在頭像原圖、真人小模型比例：毛茸茸白、黑點眼橫線、紅雪花毛衣、麋鹿角髮箍
-        // 總高（不含角）約 1.95 ≈ 桌高 0.92 的 2.1 倍，身寬收窄不 Q 版
+        // 總高（不含角）約 1.99 ≈ 桌高 0.92 的 2.16 倍，身寬/頭寬再收窄、接近真人小模型不 Q 版
         const g = new THREE.Group();
         const fur = texMat(TEX.fur, { roughness: 0.98 });
         const knit = texMat(TEX.knit, { roughness: 0.95 });
         const creamKnit = texMat(TEX.fabric, { color: 0xf7ead2, roughness: 0.95 });
         const legL = new THREE.Group(), legR = new THREE.Group();
-        legL.position.set(-0.15, 0.5, 0); legR.position.set(0.15, 0.5, 0);
+        legL.position.set(-0.12, 0.5, 0); legR.position.set(0.12, 0.5, 0);
         [legL, legR].forEach(leg => {
-          capsule(0.105, 0.26, fur, 0, -0.2, 0, leg);
-          sph(0.125, fur, 0, -0.44, 0.05, leg, 0.95, 0.55, 1.35);
-          sph(0.105, mat(0xe9e2d6,{roughness:0.7}), 0, -0.48, 0.13, leg, 0.95, 0.4, 1);
+          capsule(0.09, 0.28, fur, 0, -0.2, 0, leg);
+          sph(0.11, fur, 0, -0.44, 0.05, leg, 0.9, 0.55, 1.35);
+          sph(0.095, mat(0xe9e2d6,{roughness:0.7}), 0, -0.48, 0.13, leg, 0.9, 0.4, 1);
           g.add(leg);
         });
         // 窄身：白毛身體 + 紅開襟毛衣 + 前方白肚
-        sph(0.46, fur, 0, 1.02, 0, g, 0.78, 1.12, 0.72);
-        sph(0.49, knit, 0, 1.04, -0.06, g, 0.8, 1.1, 0.74);
-        sph(0.36, fur, 0, 0.98, 0.2, g, 0.72, 1.15, 0.62);
+        sph(0.44, fur, 0, 1.02, 0, g, 0.68, 1.18, 0.66);
+        sph(0.47, knit, 0, 1.04, -0.06, g, 0.7, 1.16, 0.68);
+        sph(0.33, fur, 0, 0.98, 0.18, g, 0.64, 1.2, 0.58);
         [-1,1].forEach(sd=>{
-          const trim = box(0.08, 0.95, 0.05, creamKnit, sd*0.26, 1.0, 0.38, g);
+          const trim = box(0.07, 0.95, 0.05, creamKnit, sd*0.21, 1.0, 0.33, g);
           trim.rotation.y = -sd*0.38; trim.rotation.x = 0.06;
         });
-        [1.28,0.98,0.68].forEach(y=> sph(0.035, mat(C.brass,{metalness:0.85,roughness:0.25}), -0.28, y, 0.42, g, 1,1,0.55));
-        const hem = add(g, new THREE.Mesh(new THREE.TorusGeometry(0.4,0.045,10,36), creamKnit), 0, 0.52, -0.02);
-        hem.rotation.x = Math.PI/2; hem.scale.set(1,0.82,1);
+        [1.28,0.98,0.68].forEach(y=> sph(0.032, mat(C.brass,{metalness:0.85,roughness:0.25}), -0.225, y, 0.37, g, 1,1,0.55));
+        const hem = add(g, new THREE.Mesh(new THREE.TorusGeometry(0.34,0.042,10,36), creamKnit), 0, 0.52, -0.02);
+        hem.rotation.x = Math.PI/2; hem.scale.set(1,0.8,1);
         // 頭（頭身比接近真人小模型）
-        const head = new THREE.Group(); head.position.set(0, 1.68, 0.03); g.add(head);
-        sph(0.3, fur, 0, 0, 0, head, 1.05, 0.95, 0.92);
-        [-1,1].forEach(sd=> sph(0.042, mat(0x141210,{roughness:0.35}), sd*0.13, 0.01, 0.26, head, 1,1,0.45));
-        box(0.24, 0.016, 0.02, mat(0x141210), 0, 0.01, 0.275, head);
-        const band = add(head, new THREE.Mesh(new THREE.TorusGeometry(0.31,0.045,10,32,Math.PI), mat(0x2e6b34,{roughness:0.85})), 0, 0.06, 0);
-        band.scale.set(1.05,1,0.92);
+        const head = new THREE.Group(); head.position.set(0, 1.72, 0.03); g.add(head);
+        sph(0.26, fur, 0, 0, 0, head, 0.95, 1.02, 0.9);
+        [-1,1].forEach(sd=> sph(0.038, mat(0x141210,{roughness:0.35}), sd*0.105, 0.01, 0.225, head, 1,1,0.45));
+        box(0.19, 0.015, 0.02, mat(0x141210), 0, 0.01, 0.238, head);
+        const band = add(head, new THREE.Mesh(new THREE.TorusGeometry(0.26,0.04,10,32,Math.PI), mat(0x2e6b34,{roughness:0.85})), 0, 0.06, 0);
+        band.scale.set(0.95,1,0.9);
         const antlerM = mat(0xa96a3f,{roughness:0.7});
         [-1,1].forEach(sd=>{
-          const ant = new THREE.Group(); ant.position.set(sd*0.24,0.26,-0.01); ant.rotation.z=-sd*0.28; head.add(ant);
+          const ant = new THREE.Group(); ant.position.set(sd*0.2,0.24,-0.01); ant.rotation.z=-sd*0.28; head.add(ant);
           const main = cyl(0.026,0.036,0.42,antlerM,0,0.2,0,ant,10); main.rotation.z=-sd*0.18;
           [[0.09,0.2,0.5],[0.11,0.33,0.65],[-0.08,0.29,-0.55]].forEach(t=>{
             const tine=cyl(0.016,0.024,0.21,antlerM,sd*t[0],t[1],0,ant,8); tine.rotation.z=-sd*t[2];
@@ -1372,17 +1373,17 @@
             sph(0.012,mat(0x6b4a1e),bp[0],bp[1]-0.035,0.02,ant);
           });
         });
-        const holly=new THREE.Group(); holly.position.set(0.24,0.3,0.17); head.add(holly);
+        const holly=new THREE.Group(); holly.position.set(0.2,0.27,0.15); head.add(holly);
         [[-0.07,0.06,0.7],[0.06,0.08,-0.5],[0.08,-0.02,-1.1]].forEach(lf=>{
           const leaf=sph(0.075,mat(0x2e6b34,{roughness:0.8}),lf[0],lf[1],0,holly,1.5,0.55,0.35); leaf.rotation.z=lf[2];
         });
         [[0,0],[0.05,0.03],[0.02,-0.05]].forEach(b=>sph(0.026,mat(0xc1272d,{roughness:0.35}),b[0],b[1],0.03,holly));
         const armL = new THREE.Group(), armR = new THREE.Group();
-        armL.position.set(-0.4, 1.32, 0); armR.position.set(0.4, 1.32, 0);
+        armL.position.set(-0.33, 1.34, 0); armR.position.set(0.33, 1.34, 0);
         [armL, armR].forEach(arm => {
-          capsule(0.11, 0.34, knit, 0, -0.26, 0, arm);
-          cyl(0.105, 0.11, 0.1, creamKnit, 0, -0.5, 0, arm, 16);
-          sph(0.1, fur, 0, -0.64, 0.01, arm, 0.9, 1.1, 0.9);
+          capsule(0.09, 0.36, knit, 0, -0.27, 0, arm);
+          cyl(0.09, 0.095, 0.1, creamKnit, 0, -0.52, 0, arm, 16);
+          sph(0.085, fur, 0, -0.66, 0.01, arm, 0.9, 1.1, 0.9);
           g.add(arm);
         });
         g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.userData.agentId = agent.id; } });
@@ -1474,7 +1475,7 @@
               <button onclick="app.openAddAgentModal()" class="px-3 py-1.5 rounded-xl bg-rose-500 text-white text-[11px] font-bold shadow cursor-pointer">＋新增員工</button>
             </div>
             <div class="absolute bottom-[5.6rem] left-3 z-30 px-2.5 py-1 rounded-lg text-[10px] font-bold text-stone-600 shadow pointer-events-none" style="background:rgba(255,252,250,0.5);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,0.6)">拖曳旋轉 · 滾輪／雙指縮放 · 點人物看詳情</div>
-            <div class="absolute bottom-[5.6rem] right-3 z-30 px-2 py-0.5 rounded-lg text-[9px] font-bold text-stone-500 pointer-events-none" style="background:rgba(255,252,250,0.45);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,0.6)">v2026.12.27</div>
+            <div class="absolute top-3 left-1/2 -translate-x-1/2 z-30 px-2.5 py-1 rounded-lg text-[11px] font-extrabold text-stone-800 shadow pointer-events-none" style="background:rgba(255,252,250,0.72);backdrop-filter:blur(10px);border:1px solid rgba(120,113,108,0.35)">v2026.12.27</div>
             <div id="sceneLabels" class="absolute inset-0 z-20 pointer-events-none overflow-hidden"></div>
           </div>`;
         const wrap = document.getElementById('scene3dWrap');
@@ -1657,7 +1658,7 @@
               while (dr > Math.PI) dr -= Math.PI * 2;
               while (dr < -Math.PI) dr += Math.PI * 2;
               g.rotation.y += dr * Math.min(1, dt * 6);
-              g.position.y = a.id === 'maomao' ? -0.02 : -0.18;
+              g.position.y = a.id === 'maomao' ? -0.1 : -0.18;
               rec.fig.legL.rotation.x = -1.3; rec.fig.legR.rotation.x = -1.3;
               const type = Math.sin(t * 11 + rec.phase) * 0.15;
               rec.fig.armL.rotation.x = -1.02 + type; rec.fig.armR.rotation.x = -1.02 - type;
@@ -1682,12 +1683,12 @@
           }
           const face = scene3d.deskFaces && scene3d.deskFaces[a.id];
           if (face) face.material.emissiveIntensity = working && !walking ? 0.8 + Math.sin(t * 6 + rec.phase) * 0.18 : 0.42;
-          const v = new THREE.Vector3(g.position.x, g.position.y + (a.id === 'maomao' ? 2.48 : 2.16), g.position.z).project(camera);
+          const v = new THREE.Vector3(g.position.x, g.position.y + (a.id === 'maomao' ? 2.86 : 2.32), g.position.z).project(camera);
           const lx = (v.x * 0.5 + 0.5) * W, ly = (-v.y * 0.5 + 0.5) * H;
           const stl = stateLabels[st] || stateLabels.idle;
           const bubble = t < rec.bubbleUntil ? rec.bubble
             : st === 'thinking' ? '💭' : st === 'blocked' ? '❗需要批准' : st === 'completed' ? '🤍' : '';
-          const html = `${bubble ? `<span class="inline-block mb-1 px-1.5 py-0.5 rounded-lg shadow text-[9px] font-bold text-stone-700">${bubble}</span><br>` : ''}<span class="inline-block px-1.5 py-0.5 rounded-full bg-white/90 border border-rose-200 shadow text-[10px] font-black text-stone-800">${a.name}</span> <span class="inline-block px-1.5 py-0.5 rounded-full border shadow text-[9px] font-extrabold ${stl.badge}">${stl.icon} ${stl.text}</span>`;
+          const html = `${bubble ? `<span class="inline-block mb-1 px-1.5 py-0.5 rounded-lg shadow text-[9px] font-bold text-stone-700">${bubble}</span><br>` : ''}<span class="inline-block px-1.5 py-0.5 rounded-full bg-white/90 border border-rose-200 shadow text-[9px] font-black text-stone-800">${a.name}</span> <span class="inline-block px-1.5 py-0.5 rounded-full border shadow text-[8px] font-extrabold ${stl.badge}">${stl.icon} ${stl.text}</span>`;
           if (rec._html !== html) { rec.label.innerHTML = html; rec._html = html; }
           rec.label.style.left = lx + 'px'; rec.label.style.top = ly + 'px';
           rec.label.style.transform = 'translate(-50%,-100%)';
