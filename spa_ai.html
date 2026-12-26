@@ -466,6 +466,66 @@ body.no-anim-webp .profile[data-id="maomao"] .maoPoster{opacity:1!important}
 .avaFrame img,.avaFrame svg.customAva,.avaFrame .maoAnim,.avaFrame .maoPoster{-webkit-mask-image:none!important;mask-image:none!important;-webkit-mask-composite:source-over!important;mask-composite:add!important;filter:none!important;background:transparent!important;border-radius:0!important}
 body.no-anim-webp .maoAnim{display:none!important}
 body.no-anim-webp .profile[data-id="maomao"] .maoPoster{opacity:1!important}
+
+/* === iPhone 實測五點修正（2026-12-27）：去灰膠囊/頭像右側/鍵盤穩定/收放不重疊/iOS 手勢 === */
+:root{--kb:0px}
+/* 1 名稱+狀態：完全去灰底灰邊陰影，透明融合 */
+.profile,.profile:hover,.profile.sel{background:transparent!important;border:none!important;box-shadow:none!important;outline:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.profile>div:last-child{background:transparent!important;border:none!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;padding:3px 2px 2px!important}
+.profile .pName{color:#171717;text-shadow:0 1px 8px rgba(255,255,255,.95),0 0 2px rgba(255,255,255,.9)}
+.profile .pState{background:rgba(255,255,255,.42)!important;color:#333!important;border:none!important;box-shadow:none!important;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+/* 2 闆娘訊息靠右、頭像在泡泡右邊；AI 頭像左邊 */
+.msg{align-self:flex-start;flex-direction:row!important}
+.msg .ava{order:0}
+.msg>div:not(.ava){order:1;min-width:0}
+.msg.me{align-self:flex-end;flex-direction:row!important}
+.msg.me>div:not(.ava){order:1;text-align:right}
+.msg.me .ava{order:2}
+.msg.me .who{text-align:right}
+.msg.me .txt{text-align:left}
+/* 4 收放按鈕獨立上方留白區，不與聊天框/替身重疊 */
+#topBar{height:calc(58px + env(safe-area-inset-top));padding-top:calc(7px + env(safe-area-inset-top));padding-bottom:7px;align-items:center}
+#collapseBtn{width:44px;height:44px;border-radius:999px;background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.75);box-shadow:0 4px 18px rgba(0,0,0,.08);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6)}
+#collapseBtn:active{transform:scale(.94)}
+#centerChat{top:calc(62px + env(safe-area-inset-top))!important}
+#profileBar{top:calc(64px + env(safe-area-inset-top))!important}
+/* 3 鍵盤：版面高度固定，只把聊天框底部抬到鍵盤上方，替身縮小不被擠跑 */
+body{height:100vh!important;height:100dvh!important}
+#sidebar{height:100vh;height:100dvh}
+#centerChat{bottom:calc(10px + env(safe-area-inset-bottom) + var(--kb))!important;transition:bottom .28s cubic-bezier(.32,.72,.24,1)}
+#profileBar{transition:transform .28s cubic-bezier(.32,.72,.24,1),opacity .28s}
+#chatBarWrap{flex:0 0 auto}
+body.kb-open #chatNote,body.kb-open #gestureHint{display:none!important}
+body.kb-open #profileBar{transform:translateX(-50%) scale(.72);transform-origin:50% 0;opacity:.92}
+body.kb-open #centerChat #chatThread{padding-top:96px}
+@media (max-width:600px){
+ #centerChat{top:calc(60px + env(safe-area-inset-top))!important;bottom:calc(6px + env(safe-area-inset-bottom) + var(--kb))!important}
+ #profileBar{top:calc(62px + env(safe-area-inset-top))!important}
+ #centerChat #chatThread{padding-top:124px}
+ body.kb-open #centerChat #chatThread{padding-top:88px}
+}
+@media (max-height:500px){
+ #centerChat{top:calc(58px + env(safe-area-inset-top))!important}
+ #profileBar{top:calc(60px + env(safe-area-inset-top))!important}
+ body.kb-open #profileBar{transform:translateX(-50%) scale(.6)}
+ body.kb-open #centerChat #chatThread{padding-top:64px}
+}
+/* 5 iOS 直覺手勢與質感 */
+#profileBar{overflow-x:auto;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;scrollbar-width:none}
+.profile{scroll-snap-align:center;-webkit-tap-highlight-color:transparent}
+.profile:active{transform:scale(.97)}
+#sidebar{will-change:transform}
+#sidebar.dragging{transition:none!important}
+@media (max-width:900px){
+ #sidebar{border-radius:0 28px 28px 0;height:100vh!important;height:100dvh!important}
+ #scrim{-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+ .iconBtn,#chatSend,.navTab,#addEmpBtn,.mBtn{border-radius:999px}
+ #chatBar{border-radius:26px;background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.8);box-shadow:0 8px 28px rgba(0,0,0,.10);-webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7)}
+ button:active{transform:scale(.96)}
+}
+@media (min-width:601px) and (max-width:820px){body.kb-open #profileBar{transform:scale(.78);transform-origin:0 0}}
+#gestureHint{display:none;text-align:center;font-size:11px;font-weight:700;color:#8a8a8a;margin-top:5px;letter-spacing:.2px}
+@media (max-width:900px) and (pointer:coarse){#gestureHint{display:block}}
 </style></head><body>
 
 <aside id="sidebar">
@@ -855,18 +915,79 @@ document.getElementById('collapseBtn').addEventListener('click',()=>document.bod
  var scrim=document.getElementById('scrim'),closeBtn=document.getElementById('sideClose');
  if(scrim)scrim.addEventListener('click',()=>document.body.classList.add('collapsed'));
  if(closeBtn)closeBtn.addEventListener('click',()=>document.body.classList.add('collapsed'));
+ /* 鍵盤穩定：不縮 body 高度，只算鍵盤高度抬聊天框底部；rAF 節流、忽略小抖動 */
+ var baseH=window.innerHeight,lastKb=0,kbRaf=0;
  function fitViewport(){
-  var h=(window.visualViewport?window.visualViewport.height:window.innerHeight);
-  document.documentElement.style.setProperty('--appH',h+'px');
-  var inp=document.getElementById('chatInput'),box=document.getElementById('chatThread');
-  if(box&&inp&&document.activeElement===inp)box.scrollTop=box.scrollHeight;
+  if(kbRaf)return;
+  kbRaf=requestAnimationFrame(function(){
+   kbRaf=0;
+   var vv=window.visualViewport;
+   var layoutH=Math.max(window.innerHeight,document.documentElement.clientHeight||0);
+   if(!vv){document.documentElement.style.setProperty('--kb','0px');return;}
+   var visibleBottom=vv.offsetTop+vv.height;
+   var kb=Math.round(layoutH-visibleBottom);
+   if(kb<80){kb=0;baseH=Math.max(baseH,layoutH);}
+   else kb=Math.max(0,Math.round(baseH-visibleBottom));
+   if(Math.abs(kb-lastKb)<3)return;
+   var wasOpen=lastKb>80;lastKb=kb;
+   document.documentElement.style.setProperty('--kb',kb+'px');
+   document.body.classList.toggle('kb-open',kb>80);
+   if(kb>80&&!wasOpen){var b=document.getElementById('chatThread');if(b)setTimeout(function(){b.scrollTop=b.scrollHeight;},300);}
+   if(window.scrollY)window.scrollTo(0,0);
+  });
  }
  fitViewport();
  window.addEventListener('resize',fitViewport);
- window.addEventListener('orientationchange',()=>setTimeout(fitViewport,120));
- if(window.visualViewport){visualViewport.addEventListener('resize',fitViewport);visualViewport.addEventListener('scroll',fitViewport);}
+ window.addEventListener('orientationchange',function(){baseH=window.innerHeight;lastKb=-1;setTimeout(fitViewport,150);setTimeout(fitViewport,450);});
+ if(window.visualViewport)visualViewport.addEventListener('resize',fitViewport);
  var inp=document.getElementById('chatInput');
- if(inp)inp.addEventListener('focus',()=>setTimeout(()=>{fitViewport();var b=document.getElementById('chatThread');if(b)b.scrollTop=b.scrollHeight;},80));
+ if(inp){inp.addEventListener('focus',fitViewport);inp.addEventListener('blur',function(){setTimeout(fitViewport,60);setTimeout(fitViewport,350);});}
+ /* 手勢提示 */
+ var hint=document.createElement('div');hint.id='gestureHint';hint.textContent='左邊緣右滑開選單 · 左滑關閉 · 替身列可左右滑';
+ var note=document.getElementById('chatNote');if(note&&note.parentNode)note.parentNode.insertBefore(hint,note.nextSibling);
+ /* iOS 手勢：邊緣右滑開抽屜、開啟時左滑關閉，跟手拖曳 */
+ (function(){
+  var sidebar=document.getElementById('sidebar'),scrimEl=document.getElementById('scrim');
+  if(!sidebar)return;
+  var sx=0,sy=0,dx=0,dy=0,mode=0; /* 0未定 1水平拖抽屜 2放行捲動 */
+  function isMobile(){return window.matchMedia&&matchMedia('(max-width:900px)').matches;}
+  function drawerW(){return Math.min(window.innerWidth*0.86,360);}
+  document.addEventListener('touchstart',function(e){
+   if(!isMobile()||e.touches.length!==1){mode=2;return;}
+   var t=e.touches[0];sx=t.clientX;sy=t.clientY;dx=0;dy=0;
+   var open=!document.body.classList.contains('collapsed');
+   var inProfile=e.target.closest&&e.target.closest('#profileBar');
+   mode=(!inProfile&&(sx<=28||open))?0:2;
+  },{passive:true});
+  document.addEventListener('touchmove',function(e){
+   if(mode===2||e.touches.length!==1)return;
+   var t=e.touches[0];dx=t.clientX-sx;dy=t.clientY-sy;
+   if(mode===0){
+    if(Math.abs(dx)<12&&Math.abs(dy)<12)return;
+    if(Math.abs(dx)>Math.abs(dy)*1.4)mode=1;else{mode=2;return;}
+   }
+   if(mode===1){
+    e.preventDefault();
+    var open=!document.body.classList.contains('collapsed');
+    var w=drawerW(),x=open?Math.min(0,dx):Math.max(-w,dx-w);
+    sidebar.classList.add('dragging');
+    sidebar.style.transform='translateX('+x+'px)';
+    if(scrimEl){scrimEl.style.opacity=String(Math.max(0,Math.min(1,1+x/w)));scrimEl.style.pointerEvents='auto';}
+   }
+  },{passive:false});
+  function endTouch(){
+   if(mode!==1){mode=0;return;}
+   var open=!document.body.classList.contains('collapsed');
+   if(!open&&dx>56)document.body.classList.remove('collapsed');
+   else if(open&&dx<-56)document.body.classList.add('collapsed');
+   sidebar.classList.remove('dragging');
+   sidebar.style.transform='';
+   if(scrimEl){scrimEl.style.opacity='';scrimEl.style.pointerEvents='';}
+   mode=0;dx=0;dy=0;
+  }
+  document.addEventListener('touchend',endTouch,{passive:true});
+  document.addEventListener('touchcancel',endTouch,{passive:true});
+ })();
  var ua=navigator.userAgent||'';
  var isIOS=/iP(hone|ad|od)/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
  var m=ua.match(/OS (\d+)[_.]/);
