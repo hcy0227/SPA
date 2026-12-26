@@ -71,7 +71,6 @@ body.collapsed #autosaveBadge::before{content:"✓";font-size:15px}
 #clockTime{font-size:26px;font-weight:900;letter-spacing:1px}
 #clockDate{font-size:11.5px;color:var(--mut);font-weight:800}
 #statusLine{flex:1;text-align:center;font-size:14px;font-weight:800;color:var(--sageD);background:var(--panel);backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:999px;padding:9px 16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#versionTag{font-size:11px;font-weight:800;color:var(--mut)}
 /* 舞台 */
 @keyframes blinkDot{50%{opacity:.25}}
 @keyframes breathe{0%,100%{transform:translateY(0) scaleY(1)}50%{transform:translateY(-5px) scaleY(1.012)}}
@@ -593,10 +592,9 @@ body.kb-open #centerChat #chatThread{padding-top:96px}
 #ttsBtn.on{background:#171717;color:#fff;border-color:#171717}
 @media (prefers-reduced-motion:reduce){#recDot{animation:none}}
 
-/* AI 互聊開關 */
-#aiChatToggle{margin-left:auto;flex:0 0 auto;padding:8px 14px;border-radius:999px;border:1px solid rgba(0,0,0,.08);background:rgba(255,255,255,.72);color:#737373;font-size:12px;font-weight:900;cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-#aiChatToggle.on{background:#171717;color:#fff;border-color:#171717}
-#aiChatToggle:active{transform:scale(.95)}
+
+
+
 
 /* 替身區不被第一則泡泡遮住＋新增表單置於抽屜之上 */
 #profileBar{z-index:30}
@@ -656,9 +654,9 @@ body.kb-open #centerChat::before{height:150px}
 .msg{position:relative;touch-action:pan-y;will-change:transform}
 .msg.swiping{transition:none!important}
 .msg.snapback{transition:transform .28s cubic-bezier(.32,.72,.24,1)}
-.replyBtn{align-self:center;flex:0 0 auto;width:30px;height:30px;border-radius:999px;border:1px solid rgba(0,0,0,.08);background:rgba(255,255,255,.9);color:#525252;font-size:15px;cursor:pointer;opacity:0;transition:opacity .2s}
-.msg:hover .replyBtn,.replyBtn:focus-visible{opacity:1}
-@media(pointer:coarse){.replyBtn{opacity:.45}}
+
+
+
 .quoteBox{max-width:100%;margin:2px 0 5px;padding:7px 11px;border-left:3px solid #171717;border-radius:10px;background:rgba(0,0,0,.055);font-size:12.5px;line-height:1.45;color:#525252}
 .quoteBox b{display:block;color:#262626;font-size:12px}
 .quoteBox span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
@@ -709,6 +707,29 @@ body.kb-open #centerChat::before{height:150px}
 }
 body.kb-open #profileBar{transform:translateX(-50%) scale(.66)!important;transform-origin:50% 0}
 body.kb-open #centerChat #chatThread{padding-top:118px!important}
+
+/* === 2026-12-27 刪台詞泡泡框/回覆圖示/右上開關版本，替身列上移 === */
+.lifeBubble{display:none!important}
+.typingBubble{top:2px!important;bottom:auto!important;left:50%!important;z-index:40!important}
+#profileBar{top:calc(62px + env(safe-area-inset-top))!important}
+#centerChat::before{height:194px!important}
+#centerChat #chatThread{padding-top:162px!important;scroll-padding-top:162px}
+@media(max-width:900px){
+ #profileBar{top:calc(58px + env(safe-area-inset-top))!important}
+ #centerChat::before{height:172px!important}
+ #centerChat #chatThread{padding-top:142px!important;scroll-padding-top:142px}
+}
+@media(max-width:520px){
+ #profileBar{top:calc(56px + env(safe-area-inset-top))!important}
+ #centerChat::before{height:162px!important}
+ #centerChat #chatThread{padding-top:134px!important;scroll-padding-top:134px}
+}
+@media(max-height:500px){
+ #profileBar{top:calc(52px + env(safe-area-inset-top))!important}
+ #centerChat::before{height:122px!important}
+ #centerChat #chatThread{padding-top:96px!important;scroll-padding-top:96px}
+}
+body.kb-open #centerChat #chatThread{padding-top:92px!important}
 </style></head><body>
 
 <aside id="sidebar">
@@ -730,7 +751,6 @@ body.kb-open #centerChat #chatThread{padding-top:118px!important}
 <div id="main">
   <header id="topBar">
     <button class="iconBtn" id="collapseBtn" title="收合／展開側欄"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9.5 4v16"/></svg></button>
-    <div id="versionTag">v2026.12.27</div>
   </header>
 
   <div id="profileBar"></div>
@@ -1044,7 +1064,7 @@ function renderChat(){
   if(m.from==='me'&&m.type==='voice')return `<div class="msg me" data-mid="${esc(m.id||'')}"><div><div class="who">闆娘</div><button type="button" class="voiceBubble" data-mid="${esc(m.id||'')}" aria-label="播放語音訊息"><span class="vPlay">▶</span><span class="vWave">${voiceBars(m.id||'v')}</span><span class="vDur">${Math.max(1,Math.round(m.dur||1))}″</span><span class="vProg"></span></button></div><div class="ava">${avatarHTML('boss','')}</div></div>`;
   if(m.from==='me')return `<div class="msg me" data-mid="${esc(m.id||'')}"><div><div class="who">闆娘</div>${m.quote?`<div class="quoteBox"><b>${esc(m.quote.fromName)}</b><span>${esc(m.quote.text)}</span></div>`:''}<div class="txt">${esc(m.text)}</div></div><div class="ava">${avatarHTML('boss','')}</div></div>`;
   const a=agent(m.from);if(!a)return'';
-  return `<div class="msg" data-mid="${esc(m.id||'')}"><div class="ava">${avatarHTML(a.id,'')}</div><div><div class="who">${esc(a.name)}</div>${m.quote?`<div class="quoteBox"><b>${esc(m.quote.fromName)}</b><span>${esc(m.quote.text)}</span></div>`:''}<div class="txt">${esc(m.text)}</div></div><button type="button" class="replyBtn" aria-label="回覆這則">↩</button></div>`;
+  return `<div class="msg" data-mid="${esc(m.id||'')}"><div class="ava">${avatarHTML(a.id,'')}</div><div><div class="who">${esc(a.name)}</div>${m.quote?`<div class="quoteBox"><b>${esc(m.quote.fromName)}</b><span>${esc(m.quote.text)}</span></div>`:''}<div class="txt">${esc(m.text)}</div></div></div>`;
  }).join('');
  box.scrollTop=box.scrollHeight;
 }
@@ -1311,13 +1331,7 @@ renderActivityRow();renderStage();renderSide();renderChat();saveNow(true);
 
 /* === AI 們互相對話 === */
 (function(){
- var top=document.getElementById('topBar');
- var btn=document.createElement('button');btn.id='aiChatToggle';btn.type='button';
- if(top){var vt=document.getElementById('versionTag');top.insertBefore(btn,vt||null);}
- var on=true;try{on=localStorage.getItem('spa-ai-chat')!=='0';}catch(e){}
- function paint(){btn.textContent=on?'AI 互聊 開':'AI 互聊 關';btn.classList.toggle('on',on);}
- paint();
- btn.addEventListener('click',function(){on=!on;paint();try{localStorage.setItem('spa-ai-chat',on?'1':'0');}catch(e){}});
+ var on=true; /* AI 互聊預設開，無開關 UI（2026-12-27 使用者指示） */
  var lastUserAt=0,running=false;
  function markUser(){lastUserAt=Date.now();}
  var sendBtn=document.getElementById('chatSend'),inp=document.getElementById('chatInput');
@@ -1385,12 +1399,11 @@ renderActivityRow();renderStage();renderSide();renderChat();saveNow(true);
  var bubbleQueue=[],bubbleBusy=false,pendingProp={};
  function prop(id,emoji,steam,ms){pendingProp[id]=emoji+(steam?' ♨':'');}
  function bubble(id,text,ms){
-  var label=(pendingProp[id]?pendingProp[id]+' ':'')+text;delete pendingProp[id];
-  bubbleQueue.push({id:id,text:label,ms:ms||3800});
-  if(bubbleQueue.length>3)bubbleQueue=bubbleQueue.slice(-3);
-  pumpBubble();
+  /* 替身上方不顯示台詞泡泡框（2026-12-27 使用者指示）；智能動作/姿勢照常 */
+  delete pendingProp[id];
  }
  function pumpBubble(){
+  bubbleQueue.length=0;return;
   if(bubbleBusy||!bubbleQueue.length)return;
   var job=bubbleQueue.shift(),e=el(job.id);
   if(!e){pumpBubble();return;}
@@ -1494,11 +1507,10 @@ renderActivityRow();renderStage();renderSide();renderChat();saveNow(true);
   paintQuote();if(inp)inp.focus();
  }
  var thread=document.getElementById('chatThread');
- /* 右滑跟手（觸控＋滑鼠拖曳）、長按、回覆鈕 */
+ /* 右滑跟手（觸控＋滑鼠拖曳）、長按回覆 */
  var drag=null,longT=null;
  thread.addEventListener('pointerdown',function(e){
   var m=e.target.closest&&e.target.closest('.msg[data-mid]');if(!m||!m.dataset.mid)return;
-  if(e.target.closest('.replyBtn'))return;
   drag={el:m,sx:e.clientX,sy:e.clientY,dx:0,active:false};
   longT=setTimeout(function(){if(drag&&!drag.active){var msg=state.chat.find(function(x){return x.id===m.dataset.mid;});setQuote(msg);drag=null;}},560);
  });
@@ -1523,10 +1535,6 @@ renderActivityRow();renderStage();renderSide();renderChat();saveNow(true);
  }
  thread.addEventListener('pointerup',endDrag);
  thread.addEventListener('pointercancel',endDrag);
- thread.addEventListener('click',function(e){
-  var b=e.target.closest&&e.target.closest('.replyBtn');if(!b)return;
-  var m=b.closest('.msg[data-mid]');var msg=state.chat.find(function(x){return x.id===m.dataset.mid;});setQuote(msg);
- });
  /* 打字泡泡 */
  var timers={},prevState={};
  window.__showTyping=function(id,ms){
