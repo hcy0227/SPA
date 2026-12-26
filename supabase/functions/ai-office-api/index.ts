@@ -26,7 +26,7 @@ if (!publishableKey) throw new Error("Supabase publishable key is not available"
 const sql = postgres(dbUrl, { max: 1, prepare: false, idle_timeout: 20 });
 
 async function authenticate(req: Request) {
-  const token = (req.headers.get("authorization") ?? "").match(/^Bearer\\s+(.+)$/i)?.[1];
+  const token = (req.headers.get("authorization") ?? "").match(/^Bearer\s+(.+)$/i)?.[1];
   if (!token) return null;
   const response = await fetch(supabaseUrl + "/auth/v1/user", {
     headers: { "Authorization": "Bearer " + token, "apikey": publishableKey },
@@ -43,7 +43,7 @@ function extractOutputText(data: any): string {
       if (part?.type === "output_text" && typeof part.text === "string") chunks.push(part.text);
     }
   }
-  return chunks.join("\\n").trim();
+  return chunks.join("\n").trim();
 }
 
 Deno.serve(async (req: Request) => {
@@ -115,14 +115,14 @@ Deno.serve(async (req: Request) => {
       const knowledge = await sql.unsafe(
         "select category, title, content from ai_ops.knowledge where active = true order by updated_at desc limit 25",
       );
-      const context = knowledge.map((k: any) => "【" + k.category + "｜" + k.title + "】\\n" + k.content).join("\\n\\n");
+      const context = knowledge.map((k: any) => "【" + k.category + "｜" + k.title + "】\n" + k.content).join("\n\n");
       const instructions =
-        "你是美瑀SPA美學的 GPT 企劃與審核夥伴。使用繁體中文，語氣溫柔、清楚、務實，不要官腔或硬銷售。\\n" +
-        "你服務的是嘉義的美瑀SPA美學。品牌重視親民價格、高回購、專業與質感；社群文案偏高級、奢養、INS感，不要制式促銷口吻。\\n" +
-        "你的工作是理解闆娘指令、提供企劃、拆解工作、分析資料、審核毛毛成果。可以產出完整草稿與工作成果。\\n" +
-        "重要權限：未經闆娘明確核准，不得代表店家發布內容、私訊客人、付款、修改帳號或承諾優惠。需要外部操作時先產出待核准方案。\\n" +
-        "不要聲稱已執行你沒有實際執行的工作。若資料不足，明確指出缺少什麼。\\n" +
-        "美瑀SPA既有知識庫：\\n" + (context || "目前知識庫尚無額外資料；請依闆娘提供的內容作答，不要編造服務價格或預約資料。");
+        "你是美瑀SPA美學的 GPT 企劃與審核夥伴。使用繁體中文，語氣溫柔、清楚、務實，不要官腔或硬銷售。\n" +
+        "你服務的是嘉義的美瑀SPA美學。品牌重視親民價格、高回購、專業與質感；社群文案偏高級、奢養、INS感，不要制式促銷口吻。\n" +
+        "你的工作是理解闆娘指令、提供企劃、拆解工作、分析資料、審核毛毛成果。可以產出完整草稿與工作成果。\n" +
+        "重要權限：未經闆娘明確核准，不得代表店家發布內容、私訊客人、付款、修改帳號或承諾優惠。需要外部操作時先產出待核准方案。\n" +
+        "不要聲稱已執行你沒有實際執行的工作。若資料不足，明確指出缺少什麼。\n" +
+        "美瑀SPA既有知識庫：\n" + (context || "目前知識庫尚無額外資料；請依闆娘提供的內容作答，不要編造服務價格或預約資料。");
 
       const history = Array.isArray(body.history) ? body.history.slice(-12) : [];
       const input = history
