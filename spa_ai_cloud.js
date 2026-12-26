@@ -184,11 +184,11 @@
       const retry = await api({ action: 'sync_save', payload: safeSnapshot(), base_revision: revision });
       if (retry.conflict) throw new Error('其他裝置正在更新資料，請稍後再同步。');
       revision = Number(retry.snapshot.revision || 0);
-      lastSynced = JSON.stringify(retry.snapshot.payload || {});
+      lastSynced = snapshotText();
       return;
     }
     revision = Number(saved.snapshot.revision || 0);
-    lastSynced = JSON.stringify(saved.snapshot.payload || payload);
+    lastSynced = snapshotText();
   }
 
   async function refreshHealth() {
