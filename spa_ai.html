@@ -361,10 +361,107 @@ body.collapsed #navTabs .tabLabel{display:none}
  mask-image:radial-gradient(ellipse 78% 84% at 50% 44%,#000 60%,rgba(0,0,0,.72) 80%,transparent 97%),linear-gradient(to bottom,#000 78%,rgba(0,0,0,.45) 91%,transparent 99%);
  mask-composite:intersect}
 .profile>div:last-child{border-color:rgba(0,0,0,.04)}
+
+/* ===== iPad/iPhone 相容（2026-12-27）===== */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html,body{width:100%;max-width:100%;height:100vh;height:100dvh;overflow:hidden;overscroll-behavior:none}
+body{height:var(--appH,100dvh);-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{touch-action:manipulation}
+#sidebar,.iconBtn,#statusLine,.pill,#chatBar,#modal,#centerChat,.profile>div:last-child{-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+#main{min-width:0}
+#topBar{position:relative;z-index:30;padding-top:calc(10px + env(safe-area-inset-top));padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+#centerChat{inset:calc(52px + env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+#profileBar{top:calc(54px + env(safe-area-inset-top));max-width:calc(100% - env(safe-area-inset-left) - env(safe-area-inset-right));-webkit-overflow-scrolling:touch}
+#sideBody{overflow-x:hidden;-webkit-overflow-scrolling:touch}
+#chatThread{-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.orgNode,.dept,.logItem{min-width:0;overflow-wrap:anywhere}
+.orgNode>div{min-width:0}
+#scrim{display:none}
+#sideClose{display:none}
+@keyframes maoBreathe{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-4px) scale(1.015)}}
+.profile[data-id="maomao"] .maoPoster{animation:maoBreathe 3.2s ease-in-out infinite}
+body.no-anim-webp .maoAnim{display:none!important}
+body.no-anim-webp .profile[data-id="maomao"] .maoPoster{opacity:1!important}
+@media (prefers-reduced-motion:reduce){.profile[data-id="maomao"] .maoPoster{animation:none}}
+@media (pointer:coarse){
+ #chatInput,.modalCard input[type=text],.modalCard select,.modalCard textarea{font-size:16px}
+ .iconBtn{width:44px;height:44px}
+ #chatSend{width:46px;height:46px}
+ #navTabs .navTab,#navTabs #addEmpBtn{min-height:46px}
+ .delBtn{width:36px;height:36px}
+ .swatch{width:42px;height:42px}
+ .styleOpt{min-height:42px}
+ .mBtn{min-height:48px}
+}
+/* iPad 橫式 1024/1180、直式大平板：左欄收窄不擠聊天 */
+@media (max-width:1180px) and (min-width:901px){
+ #sidebar{width:300px}
+ body.collapsed #sidebar{width:64px}
+ .profile{width:96px}
+ .avaFrame{width:96px;height:88px;min-width:96px;min-height:88px}
+ #centerChat #chatThread{padding-top:142px}
+}
+/* iPad 直式 768/820 與手機：左欄改抽屜，聊天滿版 */
+@media (max-width:900px){
+ body{position:fixed;inset:0}
+ #sidebar{position:fixed;left:0;top:0;bottom:0;height:100vh;height:100dvh;height:var(--appH,100dvh);width:min(86vw,360px);z-index:70;transform:translateX(-105%);transition:transform .32s cubic-bezier(.4,0,.2,1);box-shadow:0 0 44px rgba(0,0,0,.22);padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);padding-left:env(safe-area-inset-left)}
+ body:not(.collapsed) #sidebar{transform:translateX(0)}
+ body.collapsed #sidebar{width:min(86vw,360px);border-right:1px solid var(--line)}
+ body.collapsed .hideC{display:block!important}
+ body.collapsed #navTabs{flex-direction:row;padding:4px 14px 10px;gap:6px}
+ body.collapsed .tabLabel,body.collapsed #navTabs .tabLabel,body.collapsed #addEmpBtn .tabLabel{display:inline}
+ body.collapsed #navTabs .navTab,body.collapsed #navTabs #addEmpBtn{flex:1;padding:8px 4px}
+ body.collapsed #sideHead{justify-content:flex-start;padding:16px 16px 12px}
+ #sideClose{display:grid;place-items:center;margin-left:auto;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.8);font-size:16px;font-weight:900;flex:0 0 auto}
+ #scrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.34);opacity:0;pointer-events:none;transition:opacity .3s;z-index:60}
+ body:not(.collapsed) #scrim{opacity:1;pointer-events:auto}
+ #main{width:100%}
+ .profile{width:88px}
+ .avaFrame{width:88px;height:80px;min-width:88px;min-height:80px}
+ #centerChat #chatThread{padding-top:138px}
+ .modalCard{max-width:min(460px,calc(100vw - 24px));max-height:calc(var(--appH,100dvh) - 24px)}
+}
+/* iPhone 直式 ~390px */
+@media (max-width:600px){
+ #topBar{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
+ #centerChat{inset:calc(50px + env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));border-radius:20px;padding:4px 10px 8px}
+ #profileBar{top:calc(52px + env(safe-area-inset-top));gap:8px;justify-content:flex-start;left:50%;transform:translateX(-50%)}
+ .profile{width:78px}
+ .avaFrame{width:78px;height:70px;min-width:78px;min-height:70px}
+ .profile .pName{font-size:12.5px}
+ .profile .pState{font-size:10px;padding:2px 8px}
+ .profile>div:last-child{padding:3px 8px 4px}
+ #centerChat #chatThread{padding:118px 2px 4px}
+ .msg{max-width:94%;gap:7px}
+ .msg .ava{width:32px;height:32px}
+ .msg .txt{font-size:15px;padding:9px 12px}
+ #chatBar{padding:6px 6px 6px 12px;border-radius:20px}
+ #chatNote{font-size:10.5px}
+ .kpiGrid{grid-template-columns:1fr 1fr}
+ .orgRow{grid-template-columns:1fr 1fr}
+ .modalBtns{flex-wrap:wrap}
+ .mBtn{flex:1 1 42%}
+ #modal{padding:12px}
+ .modalCard{padding:18px 16px;border-radius:20px}
+ .modalStage{height:160px}
+}
+/* 手機橫式（矮螢幕）：替身縮小不遮輸入框 */
+@media (max-height:500px){
+ #topBar{padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:4px}
+ #centerChat{inset:calc(46px + env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
+ #profileBar{top:calc(48px + env(safe-area-inset-top))}
+ .profile{width:64px}
+ .avaFrame{width:64px;height:56px;min-width:64px;min-height:56px}
+ .profile .pName{font-size:11.5px}
+ .profile .pState{display:none}
+ #centerChat #chatThread{padding-top:92px}
+ #chatNote{display:none}
+ .modalCard{max-height:calc(var(--appH,100dvh) - 16px)}
+}
 </style></head><body>
 
 <aside id="sidebar">
-  <div id="sideHead"><div id="logoDot">美</div><div class="hideC"><b>美瑀 spa 美學</b><small>AI 虛擬辦公室</small></div></div>
+  <div id="sideHead"><div id="logoDot">美</div><div class="hideC"><b>美瑀 spa 美學</b><small>AI 虛擬辦公室</small></div><button id="sideClose" aria-label="關閉側欄">✕</button></div>
 
   <nav id="navTabs">
     <button class="navTab active" data-tab="org" title="組織"><span class="tabIcon">🗂️</span><span class="tabLabel">組織</span></button>
@@ -377,6 +474,7 @@ body.collapsed #navTabs .tabLabel{display:none}
   </div>
 
 </aside>
+<div id="scrim"></div>
 
 <div id="main">
   <header id="topBar">
@@ -742,5 +840,29 @@ document.querySelectorAll('.navTab[data-tab]').forEach(t=>t.addEventListener('cl
 document.getElementById('collapseBtn').addEventListener('click',()=>document.body.classList.toggle('collapsed'));
 /* 時鐘 */
 
+
+/* ===== iPad/iPhone 相容：抽屜預設收合、鍵盤高度、舊 iOS 動態 WebP 備援 ===== */
+(function(){
+ if(window.matchMedia&&matchMedia('(max-width:900px)').matches)document.body.classList.add('collapsed');
+ var scrim=document.getElementById('scrim'),closeBtn=document.getElementById('sideClose');
+ if(scrim)scrim.addEventListener('click',()=>document.body.classList.add('collapsed'));
+ if(closeBtn)closeBtn.addEventListener('click',()=>document.body.classList.add('collapsed'));
+ function fitViewport(){
+  var h=(window.visualViewport?window.visualViewport.height:window.innerHeight);
+  document.documentElement.style.setProperty('--appH',h+'px');
+  var inp=document.getElementById('chatInput'),box=document.getElementById('chatThread');
+  if(box&&inp&&document.activeElement===inp)box.scrollTop=box.scrollHeight;
+ }
+ fitViewport();
+ window.addEventListener('resize',fitViewport);
+ window.addEventListener('orientationchange',()=>setTimeout(fitViewport,120));
+ if(window.visualViewport){visualViewport.addEventListener('resize',fitViewport);visualViewport.addEventListener('scroll',fitViewport);}
+ var inp=document.getElementById('chatInput');
+ if(inp)inp.addEventListener('focus',()=>setTimeout(()=>{fitViewport();var b=document.getElementById('chatThread');if(b)b.scrollTop=b.scrollHeight;},80));
+ var ua=navigator.userAgent||'';
+ var isIOS=/iP(hone|ad|od)/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ var m=ua.match(/OS (\d+)[_.]/);
+ if(isIOS&&m&&parseInt(m[1],10)<16)document.body.classList.add('no-anim-webp');
+})();
 renderActivityRow();renderStage();renderSide();renderChat();saveNow(true);
 </script></body></html>
