@@ -716,6 +716,7 @@
         const remotePayload = normalizeSnapshotPayload(remote.snapshot.payload);
         const merged = mergeState(remotePayload, state);
         state = merged;
+        normalizeOfficeChat();
         renderStage(); renderSide(); renderChat(); saveNow(true);
         const mergedText = snapshotText();
         const remoteText = JSON.stringify(remotePayload);
@@ -723,6 +724,7 @@
         if (mergedText !== remoteText) await saveCloud(mergedText);
       } else {
         revision = 0;
+        normalizeOfficeChat();
         await saveCloud(snapshotText());
       }
       await refreshHealth();
@@ -740,6 +742,7 @@
     if (saved.conflict && saved.snapshot) {
       revision = Number(saved.snapshot.revision || 0);
       state = mergeState(saved.snapshot.payload, state);
+      normalizeOfficeChat();
       renderStage(); renderSide(); renderChat(); saveNow(true);
       const retry = await api({ action: 'sync_save', payload: safeSnapshot(), base_revision: revision });
       if (retry.conflict) throw new Error('其他裝置正在更新資料，請稍後再同步。');
