@@ -66,6 +66,12 @@ Deno.serve(async (req: Request) => {
     const body = await req.json().catch(() => ({}));
     const action = String(body.action ?? "");
 
+
+    if (["memory_list", "memory_review_proposal", "task_list", "task_review"].includes(action)) {
+      const member = await officeMember(String(user.id));
+      if (!member) return json({ error: "此帳號尚未加入 AI 辦公室成員名單。" }, 403, origin);
+    }
+
     if (action === "health") {
       const rows = await sql.unsafe("select agent, active, last_used_at from ai_ops.agent_tokens order by agent");
       return json({
