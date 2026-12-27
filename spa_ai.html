@@ -1026,6 +1026,9 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 #chatBar select,#chatBar #chatTarget{flex:0 0 auto;align-self:center;margin:0}
 #chatInput{flex:1 1 auto;align-self:center;text-align:left;margin:0;padding:0;height:26px;line-height:26px;box-sizing:border-box;vertical-align:middle}
 #chatBar button{align-self:center;flex:0 0 auto}
+/* 左側分頁新變動紅點 */
+#navTabs .navTab{position:relative}
+#navTabs .navTab.has-new::after{content:"";position:absolute;top:5px;right:5px;width:9px;height:9px;border-radius:50%;background:#e11d48;border:1.5px solid #fff;z-index:2}
 /* 輸入框左緣對齊左側項目欄右緣同一垂直線 */
 #centerChat{left:0!important;padding-left:0!important}
 #centerChat #chatBarWrap{padding-left:0!important}
@@ -1149,7 +1152,9 @@ if(__needsSave)saveNow(true);
 setInterval(()=>{if(!document.hidden)saveNow(false);},6000);window.addEventListener('beforeunload',()=>saveNow(true));
 const agent=id=>state.agents.find(a=>a.id===id);
 const nowHM=()=>{const t=new Date();return String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0');};
-function addLog(actor,detail){if(typeof __logKeep==='function'&&!__logKeep({actor,detail}))return;state.logs.unshift({time:nowHM(),actor,detail});state.logs=state.logs.slice(0,30);const ls=document.getElementById('sec-log');if(ls&&ls.classList.contains('active'))renderLog();}
+function addLog(actor,detail){if(typeof __logKeep==='function'&&!__logKeep({actor,detail}))return;state.logs.unshift({time:nowHM(),actor,detail});state.logs=state.logs.slice(0,30);const ls=document.getElementById('sec-log');if(ls&&ls.classList.contains('active'))renderLog();else if(window.__markTabNew)__markTabNew('log');}
+window.__markTabNew=function(tab){var b=document.querySelector('#navTabs .navTab[data-tab="'+tab+'"]');if(b&&!b.classList.contains('active'))b.classList.add('has-new');};
+document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('#navTabs .navTab');if(t)t.classList.remove('has-new');},true);
 const STATE_LABEL={working:'工作中',reviewing:'審核中',tea:'喝茶中',music:'聽音樂中',water:'澆水中',rest:'休息一下',idle:'待命中',chat:'聽你說話',done:'完成 ✓',stretch:'伸懶腰中',talk:'閒聊中',wave:'揮手中'};
 let activity='work',night=false,focusId=null,chatTarget='both';
 const ACTS=[
@@ -1525,7 +1530,7 @@ document.getElementById('addEmpBtn').addEventListener('click',function(){
  this.classList.add('active');
  openAddAgent();
 });
-function closeModal(){document.getElementById('modal').classList.remove('open');}
+function closeModal(){document.getElementById('modal').classList.remove('open');var ab=document.getElementById('addEmpBtn');if(ab)ab.classList.remove('active');if(!document.querySelector('.navTab[data-tab].active')){var ob=document.querySelector('.navTab[data-tab="org"]');if(ob)ob.classList.add('active');}}
 document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal();});
 /* 聊天 */
 

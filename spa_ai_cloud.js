@@ -514,6 +514,7 @@
     addAgentSelector();
     interceptChat();
     syncTimer = setInterval(() => { if (!document.hidden) syncIfChanged(); }, 15000);
+    setInterval(() => { if (!document.hidden && session) syncFromCloud(); }, 30000);
   }
 
   let loginRequestBusy = false;
@@ -841,6 +842,7 @@
           }).join('\n');
           const output = result.task.output_payload || {};
           pushMessage('maomao', text || output.reply || output.text || '毛毛已完成任務，請查看工作紀錄。', 'cloud_task_' + item.id);
+          if (window.addLog) addLog('毛毛', '完成任務：' + ((result.task && result.task.title) || '雲端任務'));
           poseDone('maomao');
           status('毛毛：已回報 ✓');
           showToast('毛毛已回覆 ✓');
@@ -849,6 +851,7 @@
         } else if (st === 'needs_approval' || st === 'blocked') {
           const hasResult = (result.results || []).length > 0 || (result.task.output_payload && Object.keys(result.task.output_payload).length > 0);
           showTaskReview(item.id, st, hasResult);
+          if (window.addLog && !(state.logs||[]).some(l=>String(l.detail||'').includes(item.id))) addLog('毛毛', '任務待確認：' + ((result.task && result.task.title) || item.id));
         } else if (st === 'failed' || st === 'cancelled') {
           pushMessage('maomao', '這筆任務沒有完成（' + st + '），請再交辦一次或在 Muse 聊天跟我說。', 'cloud_task_' + item.id);
           removePending(item.id);
