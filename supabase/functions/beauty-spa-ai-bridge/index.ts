@@ -52,6 +52,7 @@ Deno.serve(async (req: Request) => {
       const content = String(body.content ?? "").trim();
       const source = String(body.source ?? agent).slice(0, 300);
       const requestKey = String(body.request_key ?? "").trim();
+      if (requestKey.length > 160) return reply({ error: "request_key 太長" }, 400);
       if (!/^[a-z0-9][a-z0-9._-]{2,119}$/.test(memoryKey)) return reply({ error: "memory_key 格式不正確" }, 400);
       if (!category || category.length > 80 || !title || title.length > 200 || !content || content.length > 12000) {
         return reply({ error: "category、title 或 content 格式不正確" }, 400);
@@ -100,6 +101,8 @@ Deno.serve(async (req: Request) => {
 
     if (action === "submit_for_review") {
       if (!body.task_id) return reply({ error: "task_id is required" }, 400);
+      const resultsExist = await sql`select id from ai_ops.results where task_id = ${body.task_id} limit 1`;
+      if (!resultsExist.length) return reply({ error: "Add a task result before submitting for review" }, 409);
       const rows = await sql`
         update ai_ops.tasks set status = 'needs_approval', updated_at = now(), last_heartbeat_at = now()
         where id = ${body.task_id} and assigned_agent = ${agent} and status in ('claimed', 'in_progress')
