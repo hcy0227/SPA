@@ -197,12 +197,11 @@ Deno.serve(async (req: Request) => {
       if (decision === "approve" && !task.has_result && (!task.output_payload || Object.keys(task.output_payload).length === 0)) {
         return json({ error: "目前沒有任務成果可核准，請選擇要求補做。" }, 409, origin);
       }
-        return json({ error: "此任務已達最大重試次數，請先人工調整任務。" }, 409, origin);
-      }
+      const expectedStatus = String(task.status);
       const nextStatus = decision === "approve" ? "completed" : "queued";
       const updated = await sql.unsafe(
-        "update ai_ops.tasks set status = $2, updated_at = now(), completed_at = case when $2 = 'completed' then now() else null end, reviewed_at = now(), reviewed_by = $3::uuid, review_note = $4, attempts = case when $2 = 'queued' then attempts + 1 else attempts end, last_heartbeat_at = null where id = $1::uuid and created_by = $3 returning *",
-        [taskId, nextStatus, String(user.id), note],
+        "update ai_ops.tasks set status = $2, updated_at = now(), completed_at = case when $2 = 'completed' then now() else null end, reviewed_at = now(), reviewed_by = $3::uuid, review_note = $4, attempts = case when $2 = 'queued' then attempts + 1 else attempts end, last_heartbeat_at = null where id = $1::uuid and created_by = $3 and status = $5 returning *",
+        [taskId, nextStatus, String(user.id), note, expectedStatus],
       );
       if (!updated.length) return json({ error: "任務狀態已變更，請重新整理後再審核。" }, 409, origin);
       await sql.unsafe(
