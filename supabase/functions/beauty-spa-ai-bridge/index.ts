@@ -156,7 +156,7 @@ async function callGptJsonModel(instructions: string, input: string, schemaName:
           { role: "user", content: input }
         ],
         response_format: { type: "json_schema", json_schema: { name: schemaName, strict: true, schema: GPT_JSON_SCHEMAS[schemaName] } },
-        max_completion_tokens: 4200,
+        max_completion_tokens: schemaName === "gpt_plan" ? 3500 : schemaName === "gpt_review" ? 1200 : 2400,
         reasoning_effort: "low",
         temperature: 0.2
       })
@@ -476,12 +476,27 @@ Deno.serve(async (req: Request) => {
               from ai_ops.task_logs l where l.task_id = t.id), '[]'::json) as logs
           from ai_ops.tasks t where t.id = any(${childIds}::uuid[]) order by t.created_at
         ` : [];
-        const evidence = JSON.stringify({ task: { id: task.id, title: task.title, description: task.description, task_type: task.task_type, input_payload: task.input_payload, created_at: task.created_at, started_at: task.started_at }, logs, results, specialist_children: childTasks }).slice(0, 24000);
-        const model = await callGptJsonModel(
-          "你是美瑀SPA美學 AI 辦公室的 GPT 正式審核者。只依原始任務、專業角色、log 與 result 證據審核，不可假設未記錄的工作已完成。若成果只是社群文案、活動企劃或關懷話術草稿，可核准其內部交付，但必須在審核紀錄明確保留「對外發布/傳送前需闆娘核准」；不得把草稿描述成已發布或已傳送。涉及實際客戶敏感資料、金流、付款、價格變更、刪除或 Secrets 修改的執行要求，一律 blocked。成果符合驗收標準且證據完整才 approve；可補做則 rework。只輸出 JSON：{\"decision\":\"approve|rework|blocked\",\"note\":\"繁體中文審核結論\",\"improvements\":[\"改善建議\"]}",
-          evidence,
-          "gpt_review",
-        );
+        const evidence = JSON.stringify({ task: { id: task.id, title: task.title, description: task.description, task_type: task.task_type, input_payload: task.input_payload, created_at: task.created_at, started_at: task.started_at }, logs, results, specialist_children: childTasks }).slice(0, 12000);
+        let model: any;
+        try {
+          model = await callGptJsonModel(
+            "你是美瑀SPA美學 AI 辦公室的 GPT 正式審核者。只依原始任務、專業角色、log 與 result 證據審核，不可假設未記錄的工作已完成。若成果只是社群文案、活動企劃或關懷話術草稿，可核准其內部交付，但必須在審核紀錄明確保留「對外發布/傳送前需闆娘核准」；不得把草稿描述成已發布或已傳送。涉及實際客戶敏感資料、金流、付款、價格變更、刪除或 Secrets 修改的執行要求，一律 blocked。成果符合驗收標準且證據完整才 approve；可補做則 rework。只輸出 JSON：{\"decision\":\"approve|rework|blocked\",\"note\":\"繁體中文審核結論\",\"improvements\":[\"改善建議\"]}",
+            evidence,
+            "gpt_review",
+          );
+        } catch (error) {
+          const message = error instanceof Error ? error.message : "GPT review model failed";
+          const prior = await `select count(*)::int as count from ai_ops.task_logs where task_id = ${task.id} and event_type = 'review_retry_scheduled'`;
+          const reviewAttempt = Number((prior[0] as any)?.count ?? 0) + 1;
+          const shouldRetryReview = reviewAttempt <= 3;
+          if (!shouldRetryReview) {
+            await `update ai_ops.tasks set status = 'blocked', updated_at = now(), last_heartbeat_at = null where id = ${task.id} and status = 'needs_approval'`;
+          }
+          await insertLog(task.id, "chatgpt", shouldRetryReview ? "review_retry_scheduled" : "blocked", message,
+            { review_attempt: reviewAttempt, max_review_attempts: 3, next_status: shouldRetryReview ? "needs_approval" : "blocked" });
+          return reply({ ok: false, action_taken: shouldRetryReview ? "gpt_review_retry_scheduled" : "gpt_review_blocked",
+            task_id: task.id, error: message, review_attempt: reviewAttempt, max_review_attempts: 3 });
+        }
         const parsed = model.parsed;
         const decision = ["approve", "rework", "blocked"].includes(parsed.decision) ? parsed.decision : "blocked";
         const note = String(parsed.note ?? "GPT 審核未提供完整說明").slice(0, 4000);
@@ -552,8 +567,7 @@ Deno.serve(async (req: Request) => {
                 work_scope: "internal_only",
                 source_context: {
                   parent_task_title: task.title,
-                  parent_task_description: String(task.description ?? "").slice(0, 8000),
-                  parent_input_payload: payload
+                  parent_task_description: String(task.description ?? "").slice(0, 5000)
                 },
                 output_contract: ["deliverable", "evidence", "limitations", "owner_approval_required", "next_steps"]
               };
@@ -615,19 +629,23 @@ Deno.serve(async (req: Request) => {
           const profile = specialistProfile(payload.specialist_role);
           if (!profile) throw new Error("Unsupported specialist role; task blocked to prevent unregistered execution");
           const approvedMemoryRows = await sql`select category, title, content from ai_ops.knowledge
-            where active = true and approval_status = 'approved' and visibility = 'shared'
-            order by updated_at desc limit 30`;
+            where active = true and approval_status = 'approved' and visibility = 'shared' and category <> 'system_test'
+            order by updated_at desc limit 8`;
           const approvedSharedContext = approvedMemoryRows.map((row: any) => ({
             category: row.category, title: row.title, content: String(row.content ?? "").slice(0, 1200)
           }));
+          const sourceContext = payload.source_context && typeof payload.source_context === "object" ? payload.source_context : {};
+          const compactSourceContext = {
+            parent_task_title: String(sourceContext.parent_task_title ?? "").slice(0, 200),
+            parent_task_description: String(sourceContext.parent_task_description ?? "").slice(0, 5000)
+          };
           const model = await callGptJsonModel(
             profile.instructions + " 你必須只產出完整、具體、可直接內部審閱的交付成果，deliverable 至少 300 個中文字，不可用「完整可交付成果」等佔位文字。只可使用 source_context、任務標題/說明及 approved_shared_context 中明確提供的事實；不得自行推測品牌定位、預算、價格、產品功效、折扣、庫存或客戶案例。若資料不足，明確列為待闆娘補充，不可編造。美瑀SPA美學目前定位為親切、價格合理、重視高 CP 值與回購；月行銷預算約 NT$1,000–3,000（若 source_context 有不同明確值，以 source_context 為準）。evidence 只能引用輸入中的原文依據。不得聲稱已發布或已聯絡客戶。對外內容只能標示為草稿。輸出純 JSON：{\"deliverable\":\"至少 300 字的具體交付成果\",\"evidence\":[\"從來源脈絡逐字引用的依據\"],\"limitations\":[\"限制或未查證事項\"],\"owner_approval_required\":true,\"next_steps\":[\"下一步\"]}",
-            JSON.stringify({ specialist: profile.name, title: task.title, description: task.description, input_payload: payload, source_context: payload.source_context ?? {}, approved_shared_context: approvedSharedContext }).slice(0, 18000),
+            JSON.stringify({ specialist: profile.name, title: task.title, description: task.description, source_context: compactSourceContext, approved_shared_context: approvedSharedContext }).slice(0, 8000),
             "specialist_deliverable",
           );
           const parsed = model.parsed;
           const deliverable = String(parsed.deliverable ?? "").trim();
-          const sourceContext = payload.source_context && typeof payload.source_context === "object" ? payload.source_context : {};
           if (deliverable.length < 300 || !sourceContext.parent_task_description) {
             throw new Error("Specialist deliverable quality invalid: missing source context or deliverable shorter than 300 characters");
           }
@@ -671,7 +689,7 @@ Deno.serve(async (req: Request) => {
       } catch (error) {
         const message = error instanceof Error ? error.message : "GPT worker failed";
         const nextAttempt = Number(task.attempts || 0) + 1;
-        const retryable = /JSON output invalid|JSON model request failed: 400|Specialist deliverable quality invalid|JSON model request failed: 400 Failed to generate JSON|model request failed: (408|409|425|429|5\d\d)|returned no text|network|timeout|fetch failed/i.test(message);
+        const retryable = /JSON output invalid|JSON model request failed: 400|JSON model request failed: 413|Specialist deliverable quality invalid|JSON model request failed: 400 Failed to generate JSON|model request failed: (408|409|425|429|5\d\d)|returned no text|network|timeout|fetch failed/i.test(message);
         const shouldRetry = retryable && nextAttempt < 6;
         const nextStatus = shouldRetry ? "queued" : "blocked";
         await insertLog(task.id, "chatgpt", shouldRetry ? "retry_scheduled" : "blocked", message,

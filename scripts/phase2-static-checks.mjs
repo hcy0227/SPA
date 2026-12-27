@@ -157,7 +157,7 @@ test("Phase 3 model JSON parsing tolerates fenced/explanatory output and retries
   assert.match(bridge, /async function callGptJsonModel/);
   assert.match(bridge, /attempt <= 2/);
   assert.match(bridge, /JSON output invalid after 2 model attempts/);
-  assert.match(bridge, /max_completion_tokens: 4200/);
+  assert.match(bridge, /max_completion_tokens: schemaName === "gpt_plan" \? 3500 : schemaName === "gpt_review" \? 1200 : 2400/);
 });
 
 test("Phase 3 transient model/format failures are requeued with a finite retry ceiling", async () => {
@@ -175,7 +175,7 @@ test("Phase 3 structured JSON calls use provider JSON mode", async () => {
   const helper = bridge.match(/async function callGptJsonModel\([\s\S]*?\n\}/)?.[0] ?? "";
   assert.match(helper, /\/chat\/completions/);
   assert.match(helper, /response_format: \{ type: "json_schema"/);
-  assert.match(helper, /max_completion_tokens: 4200/);
+  assert.match(helper, /max_completion_tokens: schemaName === "gpt_plan" \? 3500 : schemaName === "gpt_review" \? 1200 : 2400/);
   assert.match(helper, /choices\?\.\[0\]\?\.message\?\.content/);
 });
 
@@ -241,7 +241,7 @@ test("Specialist tasks inherit parent business context and enforce substantive g
   const bridge = await read("../supabase/functions/beauty-spa-ai-bridge/index.ts");
   assert.match(bridge, /source_context: \{/);
   assert.match(bridge, /parent_task_description: String\(task\.description/);
-  assert.match(bridge, /source_context: payload\.source_context/);
+  assert.match(bridge, /const sourceContext = payload\.source_context/);
   assert.match(bridge, /deliverable\.length < 300/);
   assert.match(bridge, /minLength: 300/);
   assert.match(bridge, /Specialist deliverable quality invalid/);
@@ -270,4 +270,21 @@ test("Strict JSON schema HTTP 400 responses receive one in-call repair retry", a
   assert.match(bridge, /failedGeneration = typeof data\?\.error\?\.failed_generation/);
   assert.match(bridge, /response\.status === 400 && attempt < 2/);
   assert.match(bridge, /lastError = String\(detail\)/);
+});
+
+
+test("Specialist model inputs are compact and do not duplicate parent payload", async () => {
+  const bridge = await read("../supabase/functions/beauty-spa-ai-bridge/index.ts");
+  assert.match(bridge, /parent_task_description: String\(task\.description \?\? ""\)\.slice\(0, 5000\)/);
+  assert.match(bridge, /source_context: compactSourceContext/);
+  assert.match(bridge, /approved_shared_context: approvedSharedContext \}\)\.slice\(0, 8000\)/);
+  assert.match(bridge, /max_completion_tokens: schemaName === "gpt_plan" \? 3500 : schemaName === "gpt_review" \? 1200 : 2400/);
+});
+
+test("GPT review token-limit errors are logged and retried without escaping as Bridge 500", async () => {
+  const bridge = await read("../supabase/functions/beauty-spa-ai-bridge/index.ts");
+  assert.match(bridge, /review_retry_scheduled/);
+  assert.match(bridge, /max_review_attempts: 3/);
+  assert.match(bridge, /gpt_review_retry_scheduled/);
+  assert.match(bridge, /JSON model request failed: 413/);
 });
