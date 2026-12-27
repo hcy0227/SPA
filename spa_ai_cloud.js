@@ -1224,10 +1224,10 @@
     input.value = '';
     sendBusy = true;
     pushMessage('me', message);
-    const clientMessageId = 'owner_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 9);
-    try { await api({ action: 'chat_send', message, client_message_id: clientMessageId }); }
-    catch (e) { showToast('訊息已顯示，但雲端訊息保存失敗：' + e.message, 6500); }
     const target = $('aiOfficeTarget') ? $('aiOfficeTarget').value : selectedAgent;
+    const clientMessageId = 'owner_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 9);
+    try { await api({ action: 'chat_send', message, client_message_id: clientMessageId, target }); }
+    catch (e) { showToast('訊息已顯示，但雲端訊息保存失敗：' + e.message, 6500); }
     selectedAgent = target;
     try { localStorage.setItem('aiOfficeChatTarget', target); } catch (_) {}
     const history = historyForApi();
