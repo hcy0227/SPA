@@ -18,6 +18,7 @@
     '#aiCloudCard{width:min(420px,100%);max-height:calc(100dvh - 92px);overflow-y:auto;box-sizing:border-box;background:#fffdf8;border:1px solid #eadfce;border-radius:20px;padding:22px;color:#4a3f35;box-shadow:0 20px 60px #0003;font-family:system-ui}' +
     '#aiCloudCard h3{font-size:18px;margin:0 0 8px}' +
     '#aiCloudCard p{font-size:13px;line-height:1.65;color:#8c7c6c;margin:0 0 14px}' +
+    '#aiCloudCode{width:100%;box-sizing:border-box;border:1.5px solid #b8a88f;border-radius:12px;padding:13px 12px;min-height:50px;font-size:16px;background:#fff;color:#171717;margin-top:10px}' +
     '#aiCloudEmail{width:100%;box-sizing:border-box;border:1.5px solid #b8a88f;border-radius:12px;padding:13px 12px;min-height:50px;font-size:16px;background:#fff;color:#171717}' +
     '#aiCloudActions{display:flex;gap:8px;margin-top:12px}' +
     '#aiCloudActions button{flex:1;border:0;border-radius:12px;padding:13px 8px;min-height:50px;background:#171717;color:white;font-weight:800;font-size:14px}' +
@@ -51,9 +52,11 @@
   overlay.innerHTML =
     '<div id="aiCloudCard" role="dialog" aria-modal="true" aria-labelledby="aiCloudTitle">' +
     '<h3 id="aiCloudTitle">美瑀SPA｜雲端辦公室</h3>' +
-    '<p>使用已建立的美瑀SPA管理帳號登入。寄出登入信後，直接在手機信箱點連結，就會回到辦公室完成登入。系統會保留本機資料，首次同步時合併既有聊天、員工與任務，不會清空舊紀錄。</p>' +
+    '<p>使用已建立的美瑀SPA管理帳號登入。手機桌面圖示版請這樣登入：輸入信箱寄送登入信後，不要點信裡的連結（點了會開瀏覽器，桌面圖示版還是沒登入）；請長按複製信裡的登入連結，回到桌面圖示版貼到下方欄位，按「在這裡完成驗證」。信裡若有驗證碼，也可以直接輸入驗證碼。</p>' +
     '<input id="aiCloudEmail" type="email" autocomplete="email" placeholder="管理帳號 Email">' +
-    '<div id="aiCloudActions"><button id="aiCloudSendLink" type="button">寄送安全登入連結</button><button id="aiCloudClose" class="secondary" type="button">稍後</button></div>' +
+    '<div id="aiCloudActions"><button id="aiCloudSendLink" type="button">寄送登入信</button><button id="aiCloudClose" class="secondary" type="button">稍後</button></div>' +
+    '<input id="aiCloudCode" type="text" autocomplete="one-time-code" placeholder="貼上登入連結，或輸入信裡的驗證碼">' +
+    '<div id="aiCloudActions"><button id="aiCloudVerify" type="button">在這裡完成驗證</button></div>' +
     '<div id="aiCloudHint"></div></div>';
   document.body.appendChild(overlay);
 
@@ -537,7 +540,7 @@
         clearInterval(loginCooldownTimer);
         button.disabled = false;
         button.style.opacity = '';
-        button.textContent = '寄送安全登入連結';
+        button.textContent = '寄送登入信';
       } else {
         button.textContent = '請稍候 ' + left + ' 秒';
       }
@@ -576,18 +579,58 @@
           startLoginCooldown(300, '登入信寄送已達頻率限制。請停止重寄，至少等候 5 分鐘後再試；若仍受限，請再延後。');
         } else {
           button.disabled = false;
-          button.textContent = '寄送安全登入連結';
+          button.textContent = '寄送登入信';
           hint('寄送失敗：' + message);
         }
       } else {
-        startLoginCooldown(60, '已寄出安全登入連結。直接在手機信箱點連結，就會回到辦公室完成登入；暫時不要再次寄送。');
+        startLoginCooldown(60, '已寄出登入信。桌面圖示版請長按複製信裡的登入連結，回到這裡貼上下方欄位按「在這裡完成驗證」，不要直接點連結；暫時不要再次寄送。'); setTimeout(()=>{const c=$('aiCloudCode'); if(c) c.focus();},300);
       }
     } catch (error) {
       button.disabled = false;
-      button.textContent = '寄送安全登入連結';
+      button.textContent = '寄送登入信';
       hint('寄送時發生問題：' + (error && error.message ? error.message : '請稍後再試。'));
     } finally {
       loginRequestBusy = false;
+    }
+  });
+
+  $('aiCloudCode').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); $('aiCloudVerify').click(); }
+  });
+  $('aiCloudVerify').addEventListener('click', async () => {
+    const raw = $('aiCloudCode').value.trim();
+    const email = $('aiCloudEmail').value.trim();
+    if (!raw) return hint('請貼上登入信裡的連結，或輸入信裡的驗證碼。');
+    if (!sb) return hint('登入服務仍在初始化，請稍後再試。');
+    const btn = $('aiCloudVerify');
+    btn.disabled = true; btn.textContent = '驗證中…';
+    try {
+      let result;
+      const hashMatch = raw.match(/[?&#]token_hash=([^&\s]+)/);
+      if (hashMatch) {
+        const typeMatch = raw.match(/[?&#]type=([^&\s]+)/);
+        result = await sb.auth.verifyOtp({ token_hash: decodeURIComponent(hashMatch[1]), type: typeMatch ? decodeURIComponent(typeMatch[1]) : 'email' });
+      } else if (/^\d{6,8}$/.test(raw.replace(/\s/g, ''))) {
+        if (!email) { btn.disabled=false; btn.textContent='在這裡完成驗證'; return hint('輸入驗證碼時，請先在上方填管理帳號 Email。'); }
+        result = await sb.auth.verifyOtp({ email, token: raw.replace(/\s/g, ''), type: 'email' });
+      } else {
+        btn.disabled=false; btn.textContent='在這裡完成驗證';
+        return hint('看不懂這個內容。請完整複製登入信裡的連結貼上，或輸入信裡的數字驗證碼。');
+      }
+      if (result.error) throw result.error;
+      session = result.data && result.data.session;
+      if (!session) throw new Error('驗證未建立登入狀態，請重新寄送登入信再試。');
+      $('aiCloudCode').value = '';
+      closeLogin();
+      $('aiCloudLogin').textContent = '登出';
+      status('雲端：登入成功 ✓');
+      showToast('登入成功 ✓ 正在同步雲端辦公室…');
+      await syncFromCloud();
+      resumePendingMuseTasks();
+    } catch (e) {
+      hint('驗證失敗：' + (e && e.message ? e.message : '連結或驗證碼可能已使用過或過期，請重新寄送登入信。'));
+    } finally {
+      btn.disabled = false; btn.textContent = '在這裡完成驗證';
     }
   });
 

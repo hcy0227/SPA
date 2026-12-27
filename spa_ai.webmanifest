@@ -1,0 +1,12 @@
+{
+  "name": "美瑀SPA美學｜AI 虛擬辦公室",
+  "short_name": "美瑀AI辦公室",
+  "start_url": "spa_ai.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fffdf8",
+  "theme_color": "#fffdf8",
+  "icons": [
+    { "src": "spa_ai_icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
