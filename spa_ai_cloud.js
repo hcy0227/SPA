@@ -14,15 +14,15 @@
     '#aiCloudStatus{max-width:160px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
     '#aiBridgeVerify{border:1px solid #66866c;background:#66866c;color:#fff;border-radius:999px;padding:8px 11px;font:700 12px/1.2 system-ui;cursor:pointer}' +
     '#aiBridgeVerify:disabled{opacity:.55;cursor:wait}' +
-    '#aiCloudOverlay{position:fixed;inset:0;z-index:300;background:#34291f88;display:none;align-items:center;justify-content:center;padding:18px}' +
-    '#aiCloudCard{width:min(420px,100%);background:#fffdf8;border:1px solid #eadfce;border-radius:20px;padding:22px;color:#4a3f35;box-shadow:0 20px 60px #0003;font-family:system-ui}' +
+    '#aiCloudOverlay{position:fixed;inset:0;z-index:300;background:#34291f88;display:none;align-items:flex-start;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 64px) 14px 14px;overflow-y:auto;-webkit-overflow-scrolling:touch}' +
+    '#aiCloudCard{width:min(420px,100%);max-height:calc(100dvh - 92px);overflow-y:auto;box-sizing:border-box;background:#fffdf8;border:1px solid #eadfce;border-radius:20px;padding:22px;color:#4a3f35;box-shadow:0 20px 60px #0003;font-family:system-ui}' +
     '#aiCloudCard h3{font-size:18px;margin:0 0 8px}' +
     '#aiCloudCard p{font-size:13px;line-height:1.65;color:#8c7c6c;margin:0 0 14px}' +
-    '#aiCloudEmail{width:100%;box-sizing:border-box;border:1px solid #d9cbb8;border-radius:12px;padding:12px;font-size:16px;background:#fff}' +
+    '#aiCloudEmail{width:100%;box-sizing:border-box;border:1.5px solid #b8a88f;border-radius:12px;padding:13px 12px;min-height:50px;font-size:16px;background:#fff;color:#171717}' +
     '#aiCloudActions{display:flex;gap:8px;margin-top:12px}' +
-    '#aiCloudActions button{flex:1;border:0;border-radius:12px;padding:11px;background:#66866c;color:white;font-weight:700}' +
+    '#aiCloudActions button{flex:1;border:0;border-radius:12px;padding:13px 8px;min-height:50px;background:#171717;color:white;font-weight:800;font-size:14px}' +
     '#aiCloudActions button.secondary{background:#f0e7da;color:#5b4d40}' +
-    '#aiCloudHint{font-size:12px;color:#8c7c6c;margin-top:12px;min-height:18px}' +
+    '#aiCloudHint{font-size:13.5px;line-height:1.6;color:#7c2d12;font-weight:700;margin-top:12px;min-height:22px}' +
     '#aiOfficeTarget{max-width:86px;min-width:74px;border:1px solid #dfd2c2;border-radius:12px;background:#fffdf8;color:#4a3f35;padding:8px 5px;font-size:12px}' +
     '@media(max-width:520px){#aiCloudDock{right:8px;top:calc(env(safe-area-inset-top,0px) + 10px);gap:5px}#aiCloudStatus{max-width:104px;padding:7px 9px;font-size:11px}#aiCloudLogin{padding:7px 9px;font-size:11px}}' +
     '.schedRow{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"title title" "cadence btn";align-items:center;column-gap:10px;row-gap:3px;padding:10px 4px;border-bottom:1px solid #eee3d3;font-size:13px;text-align:left}' +
@@ -60,7 +60,7 @@
   const $ = id => document.getElementById(id);
   function status(text) { $('aiCloudStatus').textContent = text; }
   function hint(text) { $('aiCloudHint').textContent = text; }
-  function openLogin() { overlay.style.display = 'flex'; $('aiCloudEmail').focus(); }
+  function openLogin() { overlay.style.display = 'flex'; }
   function closeLogin() { overlay.style.display = 'none'; }
   const toast = document.createElement('div');
   toast.id = 'aiCloudToast';
@@ -269,7 +269,7 @@
     btn.className = 'navTab';
     btn.dataset.tab = 'schedule';
     btn.title = '排程';
-    btn.innerHTML = '<span class="tabIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M7.5 14h3M7.5 17h6"/></svg></span><span class="tabLabel">排程</span>';
+    btn.innerHTML = '<span class="tabLabel">排程</span>';
     if (addBtn) nav.insertBefore(btn, addBtn); else nav.appendChild(btn);
     const sec = document.createElement('div');
     sec.className = 'sideSec';
@@ -360,7 +360,7 @@
     btn.className = 'navTab';
     btn.dataset.tab = 'memory';
     btn.title = '共同記憶';
-    btn.innerHTML = '<span class="tabIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="4.5" r="1.6"/><circle cx="19" cy="16.5" r="1.6"/><circle cx="5" cy="16.5" r="1.6"/><path d="M12 6.1v2.9M14.6 13.8l2.8 1.6M9.4 13.8l-2.8 1.6"/></svg></span><span class="tabLabel">共同記憶</span>';
+    btn.innerHTML = '<span class="tabLabel">共同記憶</span>';
     const scheduleBtn = nav.querySelector('.navTab[data-tab="schedule"]');
     if (scheduleBtn && scheduleBtn.nextSibling) nav.insertBefore(btn, scheduleBtn.nextSibling);
     else if (addBtn) nav.insertBefore(btn, addBtn);
@@ -385,11 +385,17 @@
 
   function waitForSdk() {
     return new Promise((resolve, reject) => {
-      let tries = 0;
+      let tries = 0, fallbackTried = false;
       const timer = setInterval(() => {
         if (window.supabase && window.supabase.createClient) {
           clearInterval(timer); resolve();
-        } else if (++tries > 80) {
+        } else if (++tries === 30 && !fallbackTried) {
+          // 主 CDN 載不到（手機網路/信箱內建瀏覽器常見）時，換備援 CDN 再試。
+          fallbackTried = true;
+          const sc = document.createElement('script');
+          sc.src = 'https://unpkg.com/@supabase/supabase-js@2.121.0/dist/umd/supabase.min.js';
+          document.head.appendChild(sc);
+        } else if (tries > 150) {
           clearInterval(timer); reject(new Error('Supabase SDK 載入失敗，請檢查網路連線。'));
         }
       }, 100);
@@ -461,7 +467,20 @@
         callbackError = callbackError || (e && e.message) || '驗證碼交換失敗';
       }
     }
-    // implicit 連結的憑證處理是非同步的，稍等 SIGNED_IN 事件。
+    // implicit 連結：先手動用 hash 憑證建立 session（信箱內建瀏覽器常讓自動偵測失效）。
+    if (!session && callback.hasToken && !callbackError) {
+      try {
+        const hash = new URLSearchParams((location.hash || '').replace(/^#/, ''));
+        const at = hash.get('access_token'), rt = hash.get('refresh_token');
+        if (at && rt) {
+          const set = await sb.auth.setSession({ access_token: at, refresh_token: rt });
+          if (set.error) throw set.error;
+          session = set.data && set.data.session;
+        }
+      } catch (e) {
+        callbackError = callbackError || (e && e.message) || '登入憑證驗證失敗';
+      }
+    }
     if (!session && callback.hasToken && !callbackError) {
       session = await Promise.race([
         signedIn,
@@ -523,10 +542,14 @@
     loginCooldownTimer = setInterval(tick, 1000);
   }
 
+  $('aiCloudEmail').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); $('aiCloudSendLink').click(); }
+  });
   $('aiCloudSendLink').addEventListener('click', async () => {
     if (loginRequestBusy || Date.now() < loginCooldownUntil) return;
     const email = $('aiCloudEmail').value.trim();
     if (!email) return hint('請輸入管理帳號 Email。');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return hint('Email 格式不正確，請檢查後再寄送。');
     if (!sb) return hint('登入服務仍在初始化，請稍後再試。');
 
     loginRequestBusy = true;
@@ -1041,5 +1064,7 @@
   init().catch(e => {
     status('雲端：載入失敗');
     console.error('[美瑀SPA cloud init]', e);
+    openLogin();
+    hint('登入服務載入失敗：' + (e && e.message ? e.message : '請檢查網路後重新整理頁面。') + ' 若一直失敗，請重新整理後再寄送登入連結。');
   });
 })();
