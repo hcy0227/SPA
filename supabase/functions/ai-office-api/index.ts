@@ -171,6 +171,10 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "task_review") {
+      const member = await officeMember(String(user.id));
+      if (!member || !["owner", "admin"].includes(member.role)) {
+        return json({ error: "只有辦公室管理者可以審核任務。" }, 403, origin);
+      }
       const taskId = String(body.task_id ?? "");
       const decision = String(body.decision ?? "");
       const note = String(body.note ?? "").slice(0, 2000);
