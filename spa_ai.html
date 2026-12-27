@@ -1326,15 +1326,18 @@ function __hasPayload(t){return Object.keys(__payloadObject(t.output_payload)).l
 function __ownerReviewed(t){return Array.isArray(state.ownerReviewedTasks)&&state.ownerReviewedTasks.includes(t.id);}
 function __ownerCancelled(t){return Array.isArray(state.ownerCancelledTasks)&&state.ownerCancelledTasks.includes(t.id);}
 function __isPendingOwner(t){const st=__taskStatus(t);if(__ownerCancelled(t))return false;return (__ownerApprovalRequired(t)&&['completed','done','needs_approval'].includes(st)&&!__ownerReviewed(t))||st==='blocked';}
+function __isCompletedTask(t){return ['completed','done'].includes(__taskStatus(t));}
+function __completedAtMs(t){const v=t.completed_at||t.completedAt||t.updated_at||t.created_at||t.createdAt;const ms=v?new Date(v).getTime():NaN;return isNaN(ms)?null:ms;}
 function kpiData(){
  const tasks=(__cloudTasks||[]).filter(t=>t&&typeof t==='object'&&!__ownerCancelled(t));
  const today=__taipeiDate(new Date());
- /* 今日任務：今天建立或今天有更新的任務。 */
- const todayTasks=tasks.filter(t=>__taipeiDate(t.updated_at||t.created_at||t.createdAt)===today);
+ /* 今日任務：今天建立或今天有更新、且尚未完成的任務；已完成只出現在已完成欄位。 */
+ const todayTasks=tasks.filter(t=>!__isCompletedTask(t)&&(__taipeiDate(t.created_at||t.createdAt)===today||__taipeiDate(t.updated_at)===today));
  /* 待確認只放真的等闆娘確認的已交付成果；等 GPT 審核不算待闆娘確認。 */
  const pending=tasks.filter(__isPendingOwner);
- /* 已完成：完成且不再等待闆娘確認。 */
- const done=tasks.filter(t=>['completed','done'].includes(__taskStatus(t))&&!pending.includes(t));
+ /* 已完成：完成且不再等待闆娘確認，只算最近 24 小時內完成的（滾動窗口，超過自動歸零重算）；數字與明細同一口徑。 */
+ const doneCutoff=Date.now()-24*60*60*1000;
+ const done=tasks.filter(t=>{if(!__isCompletedTask(t)||pending.includes(t))return false;const ms=__completedAtMs(t);return ms!==null&&ms>=doneCutoff;});
  /* 運作中：排隊、執行、等 GPT 審核、暫停待處理都不消失。 */
  const activeTasks=tasks.filter(t=>['queued','claimed','in_progress','needs_approval','failed'].includes(__taskStatus(t))&&!pending.includes(t));
  return {tasks,todayTasks,pending,done,activeTasks,people:[],loaded:__cloudTasks!==null};
@@ -1536,8 +1539,8 @@ function openKpi(kind){
   title='待闆娘確認';
   body=__kpi.pending.length?__kpi.pending.map(taskItem).join(''):empty('目前沒有等闆娘確認的項目');
  }else{
-  title='已完成';
-  body=__kpi.done.length?__kpi.done.map(taskItem).join(''):empty('目前還沒有已完成任務');
+  title='已完成（最近24小時）';
+  body=__kpi.done.length?__kpi.done.map(taskItem).join(''):empty('最近24小時還沒有已完成任務');
  }
  document.getElementById('modalCard').innerHTML=`
   <h3>${title}</h3><div class="sub">點外面或按關閉即可回到辦公室</div>
@@ -2396,6 +2399,6 @@ renderActivityRow();renderStage();renderSide();renderChat();saveNow(true);
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.min.js"></script>
 <script src="spa_ai_life.js?v=20261227-memnoadd1"></script>
-<script src="spa_ai_cloud.js?v=20261228-msgmenu-right1"></script>
+<script src="spa_ai_cloud.js?v=20261228-kpi24-msgfix1"></script>
 <script src="spa_ai_sprite.js?v=20261227-memnoadd1"></script>
 </body></html>
