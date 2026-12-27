@@ -666,7 +666,7 @@ Deno.serve(async (req: Request) => {
           if (profile.key === "content_editor" && (/(進行|完成|安排|提供|包含|會做).{0,6}(肌膚|皮膚)?(評估|檢測|問診|診斷)/.test(deliverable) || /(小林|某位顧客|真實顧客故事|顧客見證|前後對比|抽獎|贈品|挑戰獎勵)/.test(deliverable))) {
             throw new Error("Specialist deliverable quality invalid: content editor output contains unsupported medical/customer-case/promotion claims");
           }
-          if (profile.key === "customer_experience" && (/(?:^|[。；\\n])\\s*(?:請|要求|安排|建立|設定|採用|提供|使用|收集|記錄|填寫|我們會|建議|請顧客).{0,20}(個資|姓名|電話|健康|過敏|病史|用藥|營業時間|預約平台|客服人員|折扣|優惠|贈品|付款|表單)/.test(deliverable) || /(NT\\$?\\s*\\d+|\\b\\d{1,2}[:：]\\d{2}\\b|每週[一二三四五六日]|每月\\d+次|每季度)/.test(deliverable))) {
+          if (profile.key === "customer_experience" && (/(?:^|[。；\n])\s*(?:請|要求|安排|建立|設定|採用|提供|使用|收集|記錄|填寫|我們會|建議|請顧客).{0,20}(個資|姓名|電話|健康|過敏|病史|用藥|營業時間|預約平台|客服人員|折扣|優惠|贈品|付款|表單)/.test(deliverable) || /(NT\$?\s*\d+|\b\d{1,2}[:：]\d{2}\b|每週[一二三四五六日]|每月\d+次|每季度)/.test(deliverable))) {
             throw new Error("Specialist deliverable quality invalid: customer experience SOP contains unsupported operational instructions or personal-data collection");
           }
           if (profile.key === "content_editor") {
