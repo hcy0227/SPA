@@ -480,7 +480,9 @@
       }
       await refreshHealth();
     } catch (e) {
+      const errorMessage = String(e && e.message || e || '未知錯誤').slice(0, 180);
       status('雲端：同步失敗');
+      showToast('雲端同步失敗：' + errorMessage, 7000);
       console.error('[美瑀SPA cloud sync]', e);
     } finally {
       syncBusy = false;
