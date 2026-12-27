@@ -288,3 +288,12 @@ test("GPT review token-limit errors are logged and retried without escaping as B
   assert.match(bridge, /gpt_review_retry_scheduled/);
   assert.match(bridge, /JSON model request failed: 413/);
 });
+
+
+test("Muse 5-minute prep poll triggers GPT worker tick even when Muse has no queued work", async () => {
+  const bridge = await read("../supabase/functions/beauty-spa-ai-bridge/index.ts");
+  assert.match(bridge, /agent === "muse" && body\.status === "queued" && Number\(body\.limit \?\? 20\) >= 50 && rows\.length === 0/);
+  assert.match(bridge, /functions\/v1\/beauty-spa-ai-bridge/);
+  assert.match(bridge, /body: JSON\.stringify\(\{ action: "gpt_worker_tick" \}\)/);
+  assert.match(bridge, /gpt_worker_tick: gptWorkerTick/);
+});

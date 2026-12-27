@@ -743,7 +743,31 @@ Deno.serve(async (req: Request) => {
           and (${body.task_type ?? null}::text is null or task_type = ${body.task_type ?? null})
           and (${body.created_by ?? null}::text is null or created_by = ${body.created_by ?? null})
         order by priority desc, created_at asc limit ${limit}`;
-      return reply({ ok: true, tasks: rows });
+      let gptWorkerTick: any = null;
+      if (agent === "muse" && body.status === "queued" && Number(body.limit ?? 20) >= 50 && rows.length === 0) {
+        const supabaseUrl = (Deno.env.get("SUPABASE_URL") ?? "").replace(/\/+$/, "");
+        if (supabaseUrl) {
+          try {
+            const headers: Record<string, string> = { "Content-Type": "application/json" };
+            if (bearer) headers.Authorization = "Bearer " + bearer;
+            else if (serviceKey) {
+              headers.apikey = serviceKey;
+              headers["x-office-agent"] = "muse";
+            }
+            const tickResponse = await fetch(supabaseUrl + "/functions/v1/beauty-spa-ai-bridge", {
+              method: "POST",
+              headers,
+              body: JSON.stringify({ action: "gpt_worker_tick" })
+            });
+            gptWorkerTick = await tickResponse.json().catch(() => ({ error: "GPT worker tick returned non-JSON" }));
+            if (!tickResponse.ok) console.error("Muse prep-triggered GPT worker tick failed", tickResponse.status, gptWorkerTick);
+          } catch (tickError) {
+            gptWorkerTick = { error: tickError instanceof Error ? tickError.message : "GPT worker tick request failed" };
+            console.error("Muse prep-triggered GPT worker tick exception", gptWorkerTick);
+          }
+        }
+      }
+      return reply({ ok: true, tasks: rows, gpt_worker_tick: gptWorkerTick });
     }
 
     if (action === "get_task") {
