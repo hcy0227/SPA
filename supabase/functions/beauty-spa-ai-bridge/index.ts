@@ -14,7 +14,7 @@ const hex = (bytes: Uint8Array) =>
 const dbUrl = Deno.env.get("SUPABASE_DB_URL");
 if (!dbUrl) throw new Error("SUPABASE_DB_URL is not configured");
 const sql = postgres(dbUrl, { max: 1, prepare: false });
-const BRIDGE_VERSION = "2026-12-27-office-phase3-specialists-1";
+const BRIDGE_VERSION = "2026-12-27-office-phase3-json-mode-1";
 
 const SPECIALIST_PROFILES: Record<string, { name: string; instructions: string }> = {
   marketing_strategy: {
@@ -82,16 +82,42 @@ function parseModelJson(text: string): any {
   }
 }
 async function callGptJsonModel(instructions: string, input: string) {
+  const apiKey = Deno.env.get("GROQ_API_KEY") ?? Deno.env.get("AI_API_KEY") ?? Deno.env.get("OPENAI_API_KEY");
+  if (!apiKey) throw new Error("GPT model API key is not configured");
+  const apiBaseUrl = (Deno.env.get("AI_API_BASE_URL") ?? "https://api.groq.com/openai/v1").replace(/\/+$/, "");
+  const modelName = Deno.env.get("AI_MODEL") ?? "openai/gpt-oss-20b";
   let lastError = "unknown JSON parse error";
   for (let attempt = 1; attempt <= 2; attempt++) {
     const repairInstruction = attempt === 1 ? "" :
-      "\n\n格式修正重試：上一輪輸出無法解析（" + lastError.slice(0, 300) +
-      "）。請重新完成相同工作，只輸出一個完整、合法的 JSON 物件；字串內換行必須跳脫，不要 Markdown、不要前後說明、不要省略必要欄位。";
-    const model = await callGptModel(instructions + repairInstruction, input);
+      "\n\nJSON 格式修正重試：上一輪輸出無法解析（" + lastError.slice(0, 300) +
+      "）。請重新完成相同工作，只輸出一個完整合法的 JSON 物件，不要 Markdown 或前後說明，確保所有字串正確跳脫且欄位完整。";
+    const response = await fetch(apiBaseUrl + "/chat/completions", {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + apiKey, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: modelName,
+        messages: [
+          { role: "system", content: instructions + repairInstruction + "\n請只輸出合法 JSON。" },
+          { role: "user", content: input }
+        ],
+        response_format: { type: "json_object" },
+        max_completion_tokens: 4200,
+        reasoning_effort: "low",
+        temperature: 0.2
+      })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const detail = data?.error?.message ?? data?.error?.code ?? "unknown";
+      throw new Error("JSON model request failed: " + response.status + " " + detail);
+    }
+    const text = typeof data?.choices?.[0]?.message?.content === "string"
+      ? data.choices[0].message.content.trim() : "";
+    if (!text) throw new Error("JSON model returned no text");
     try {
-      const parsed = parseModelJson(model.text);
+      const parsed = parseModelJson(text);
       if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("JSON root must be an object");
-      return { ...model, parsed, format_attempts: attempt };
+      return { text, parsed, model: data.model ?? modelName, response_id: data.id ?? null, format_attempts: attempt };
     } catch (error) {
       lastError = error instanceof Error ? error.message : String(error);
       if (attempt === 2) break;
@@ -99,22 +125,7 @@ async function callGptJsonModel(instructions: string, input: string) {
   }
   throw new Error("JSON output invalid after 2 model attempts: " + lastError);
 }
-async function callGptModel(instructions: string, input: string) {
-  const apiKey = Deno.env.get("GROQ_API_KEY") ?? Deno.env.get("AI_API_KEY") ?? Deno.env.get("OPENAI_API_KEY");
-  if (!apiKey) throw new Error("GPT model API key is not configured");
-  const apiBaseUrl = (Deno.env.get("AI_API_BASE_URL") ?? "https://api.groq.com/openai/v1").replace(/\/+$/, "");
-  const model = Deno.env.get("AI_MODEL") ?? "openai/gpt-oss-20b";
-  const response = await fetch(apiBaseUrl + "/responses", {
-    method: "POST",
-    headers: { "Authorization": "Bearer " + apiKey, "Content-Type": "application/json" },
-    body: JSON.stringify({ model, instructions, input, max_output_tokens: 4200, reasoning: { effort: "low" }, store: false }),
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error("GPT model request failed: " + response.status + " " + (data?.error?.code ?? "unknown"));
-  const text = extractOutputText(data);
-  if (!text) throw new Error("GPT model returned no text");
-  return { text, model: data.model ?? model, response_id: data.id ?? null };
-}
+
 async function insertLog(taskId: string, actor: string, eventType: string, message: string, details: unknown = {}) {
   const rows = await sql`insert into ai_ops.task_logs (task_id, actor, event_type, message, details)
     values (${taskId}, ${actor}, ${eventType}, ${String(message).slice(0, 4000)}, ${JSON.stringify(details ?? {})}::jsonb) returning *`;
