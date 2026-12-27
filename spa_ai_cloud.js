@@ -984,7 +984,7 @@
       const boundedMessage = message.slice(0, 6500);
       const boundedPlan = plan.slice(0, 3500);
       const handoff = '【闆娘原始需求】\n' + boundedMessage + '\n\n【GPT 工作規劃／交接單】\n' + boundedPlan + '\n\n請依照規劃執行你有權限處理的部分，逐項回報實際操作、結果與證據。涉及公開發布、客戶聯繫、價格／金流、刪除或敏感資料時先停下等待核准。若無法完成，清楚回報阻礙，不可只回覆收到。';
-      const task = await api({ action: 'muse_task', message: handoff, history: history.concat([{ role: 'assistant', content: 'GPT 工作規劃：\n' + boundedPlan }]) });
+      const task = await api({ action: 'muse_task', message: handoff, plan: boundedPlan, history: history.concat([{ role: 'assistant', content: 'GPT 工作規劃：\n' + boundedPlan }]) });
       taskId = task.task.id;
       addPending(taskId);
       pushMessage('maomao', 'GPT 已完成規劃並交接給毛毛。任務已進入雲端佇列，等待實際執行與成果回報。', 'cloud_team_handoff_' + taskId);
