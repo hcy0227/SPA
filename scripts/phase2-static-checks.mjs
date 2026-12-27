@@ -40,11 +40,11 @@ test("shared-memory migration is additive and approval-gated", async () => {
   assert.match(sql, /revoke all on ai_ops\.knowledge from public, anon, authenticated/);
 });
 
-test("recurring schedule remains planned and disabled", async () => {
+test("office schedule display preserves the latest configured task-poll entry", async () => {
   const schedules = JSON.parse(await read("../spa_schedules.json"));
-  const text = JSON.stringify(schedules);
-  assert.match(text, /planned|not active|未啟用|規劃/i);
-  assert.match(text, /"enabled":false/);
+  const poll = schedules.schedules.find(item => item.id === "beauty-u-spa-office-task-poll");
+  assert.ok(poll, "five-minute office task poll entry must be present");
+  assert.equal(poll.cadence, "每 5 分鐘");
 });
 
 test("browser bundle contains no provider secret values or service-role key literals", async () => {
