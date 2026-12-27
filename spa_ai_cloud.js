@@ -990,23 +990,30 @@
       pushMessage('maomao', 'GPT 已完成規劃並交接給毛毛。任務已進入雲端佇列，等待實際執行與成果回報。', 'cloud_team_handoff_' + taskId);
       if (onStatus) onStatus('executing');
       const result = await waitMuseResult(taskId);
-      if (result && result.hasResult && ['completed','needs_approval','blocked'].includes(result.status)) {
+      const terminalStatuses = ['completed','failed','cancelled','needs_approval','blocked'];
+      if (result && terminalStatuses.includes(result.status)) {
         const evidence = result.reply || JSON.stringify(result.output || {}, null, 2);
-        pushMessage('maomao', '【Muse 執行回報｜' + result.status + '】\n' + (evidence || '已收到結果紀錄，但沒有可讀取的文字內容。'), 'cloud_team_result_' + taskId);
-        if (result.status === 'completed') removePending(taskId);
-        showTyping('gpt');
-        try {
-          if (onStatus) onStatus('reviewing');
-          const review = await askGptForTeam(
-            '請獨立驗收，對照原始需求、GPT規劃與Muse實際回報，逐項判斷已完成／部分完成／未完成；引用回報證據，列出缺漏、風險及下一步。不得把沒有證據的項目判定完成。若狀態是 needs_approval 或 blocked，保留待核准／暫停狀態，不得宣稱結案。\n\n原始需求：' + message + '\n\nGPT規劃：\n' + boundedPlan + '\n\nMuse任務狀態：' + result.status + '\nMuse實際成果：\n' + evidence,
-            history.concat([{ role: 'assistant', content: 'GPT工作規劃：\n' + boundedPlan }, { role: 'assistant', content: 'Muse實際成果：\n' + evidence }])
-          );
-          pushMessage('gpt', '【GPT 成果驗收】\n' + review, 'cloud_team_review_' + taskId);
-          poseDone('gpt');
-        } catch (e) {
-          pushMessage('gpt', '成果已取得，但 GPT 自動驗收失敗：' + e.message + '。目前不視為已完成驗收。');
-        } finally { hideTyping('gpt'); }
-        if (['needs_approval','blocked'].includes(result.status)) showTaskReview(taskId, result.status, result.status === 'needs_approval' && result.hasResult);
+        if (result.hasResult) {
+          pushMessage('maomao', '【Muse 執行回報｜' + result.status + '】\\n' + (evidence || '已收到結果紀錄，但沒有可讀取的文字內容。'), 'cloud_team_result_' + taskId);
+        } else {
+          pushMessage('maomao', '【Muse 任務終止｜' + result.status + '】目前沒有可供驗收的成果紀錄。', 'cloud_team_result_' + taskId);
+        }
+        removePending(taskId);
+        if (result.hasResult) {
+          showTyping('gpt');
+          try {
+            if (onStatus) onStatus('reviewing');
+            const review = await askGptForTeam(
+              '請獨立驗收，對照原始需求、GPT規劃與Muse實際回報，逐項判斷已完成／部分完成／未完成；引用回報證據，列出缺漏、風險及下一步。只有狀態 completed 且證據支持的項目才可標示完成。若狀態是 failed、cancelled、needs_approval 或 blocked，必須保留失敗／取消／待核准／暫停狀態，不得宣稱結案。\\n\\n原始需求：' + message + '\\n\\nGPT規劃：\\n' + boundedPlan + '\\n\\nMuse任務狀態：' + result.status + '\\nMuse實際成果：\\n' + evidence,
+              history.concat([{ role: 'assistant', content: 'GPT工作規劃：\\n' + boundedPlan }, { role: 'assistant', content: 'Muse實際成果：\\n' + evidence }])
+            );
+            pushMessage('gpt', '【GPT 成果驗收】\\n' + review, 'cloud_team_review_' + taskId);
+            poseDone('gpt');
+          } catch (e) {
+            pushMessage('gpt', '成果已取得，但 GPT 自動驗收失敗：' + e.message + '。目前不視為已完成驗收。');
+          } finally { hideTyping('gpt'); }
+        }
+        if (result.status === 'needs_approval') showTaskReview(taskId, result.status, result.hasResult);
         if (onStatus) onStatus(result.status === 'completed' ? 'done' : 'pending');
       } else {
         resumePendingMuseTasks();
