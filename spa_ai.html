@@ -1030,6 +1030,9 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 /* 左側分頁新變動紅點 */
 #navTabs .navTab{position:relative}
 #navTabs .navTab.has-new::after{content:"";position:absolute;top:5px;right:5px;width:9px;height:9px;border-radius:50%;background:#e11d48;border:1.5px solid #fff;z-index:2}
+#navTabs .navTab{touch-action:manipulation;-webkit-tap-highlight-color:transparent;pointer-events:auto;position:relative}
+#navTabs .navTab *{pointer-events:none!important}
+#navTabs .navTab.has-new::after{pointer-events:none}
 /* 輸入框左緣對齊左側項目欄右緣同一垂直線 */
 #centerChat{left:0!important;padding-left:0!important}
 #centerChat #chatBarWrap{padding-left:0!important}
@@ -1639,6 +1642,17 @@ document.querySelectorAll('.navTab[data-tab]').forEach(t=>t.addEventListener('cl
  document.getElementById('addEmpBtn').classList.remove('active');
  document.querySelectorAll('.sideSec').forEach(s=>s.classList.toggle('active',s.id==='sec-'+t.dataset.tab));if(t.dataset.tab==='log'&&typeof renderLog==='function')renderLog();
 }));
+/* 收合點分頁保險：委派處理，雲端分頁即使吃到舊快取也能展開開啟 */
+document.addEventListener('click',function(e){
+ var t=e.target&&e.target.closest?e.target.closest('#navTabs .navTab[data-tab]'):null;
+ if(!t)return;
+ document.body.classList.remove('collapsed');
+ document.querySelectorAll('.navTab[data-tab]').forEach(function(x){x.classList.toggle('active',x===t);});
+ var ab=document.getElementById('addEmpBtn');if(ab)ab.classList.remove('active');
+ document.querySelectorAll('.sideSec').forEach(function(sec){sec.classList.toggle('active',sec.id==='sec-'+t.dataset.tab);});
+ var sb=document.getElementById('sidebar');if(sb){sb.style.transform='';}
+ var sc=document.getElementById('scrim');if(sc){sc.style.opacity='';sc.style.pointerEvents='';}
+});
 document.getElementById('collapseBtn').addEventListener('click',()=>document.body.classList.toggle('collapsed'));
 /* 時鐘 */
 
@@ -2244,7 +2258,7 @@ renderActivityRow();renderStage();renderSide();renderChat();saveNow(true);
    不再用含 working 的固定輪替蓋掉生活狀態（2026-12-27 闆娘指示）。 */
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.min.js"></script>
-<script src="spa_ai_life.js?v=20261227-perf1"></script>
-<script src="spa_ai_cloud.js?v=20261227-logedge1"></script>
-<script src="spa_ai_sprite.js?v=sprite2"></script>
+<script src="spa_ai_life.js?v=20261227-tabs2"></script>
+<script src="spa_ai_cloud.js?v=20261227-tabs2"></script>
+<script src="spa_ai_sprite.js?v=20261227-tabs2"></script>
 </body></html>
