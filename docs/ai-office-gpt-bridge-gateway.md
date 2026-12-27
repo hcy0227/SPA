@@ -26,7 +26,7 @@ Call the existing `ai-office-api` function with:
 
 Allowed `bridge_action` values: `health`, `memory_list`, `propose_memory`, `claim_task`, `start_task`, `heartbeat`, `add_log`, `add_result`, `submit_for_review`.
 
-The frontend adds a **GPT驗收** control that runs the fixed Phase 2 acceptance sequence for task `dd00fbc2-3331-4862-8cfc-2d007d5a5b11`, using the fixed idempotency key `phase2-acceptance-20261227`. It records the result with `add_result` and intentionally does not call `complete_task` or approve the memory proposal.
+The frontend adds a **GPT驗收** control. This is a deterministic, owner-triggered acceptance runner (not an LLM-initiated function-call loop); it runs the fixed Phase 2 acceptance sequence for task `dd00fbc2-3331-4862-8cfc-2d007d5a5b11`, using the fixed idempotency key `phase2-acceptance-20261227`. It records the result with `add_result` and intentionally does not call `complete_task` or approve the memory proposal.
 
 ## Security boundaries
 
