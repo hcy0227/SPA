@@ -190,7 +190,9 @@ Deno.serve(async (req: Request) => {
       if (!["needs_approval", "blocked"].includes(task.status) && !(task.status === "in_progress" && task.has_result)) {
         return json({ error: "此任務目前不是可審核狀態。" }, 409, origin);
       }
-      if (decision === "approve" && !task.has_result && (!task.output_payload || Object.keys(task.output_payload).length === 0)) {\n        return json({ error: "目前沒有任務成果可核准，請選擇要求補做。" }, 409, origin);\n      }\n      if (decision === "rework" && Number(task.attempts) >= Number(task.max_attempts)) {
+      if (decision === "approve" && !task.has_result && (!task.output_payload || Object.keys(task.output_payload).length === 0)) {
+        return json({ error: "目前沒有任務成果可核准，請選擇要求補做。" }, 409, origin);
+      }
         return json({ error: "此任務已達最大重試次數，請先人工調整任務。" }, 409, origin);
       }
       const nextStatus = decision === "approve" ? "completed" : "queued";
