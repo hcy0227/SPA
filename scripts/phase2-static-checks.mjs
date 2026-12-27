@@ -130,7 +130,7 @@ test("Phase 3 planner creates idempotent specialist work packages and a Muse coo
 test("specialist work receives a separate evidence-based GPT review", async () => {
   const bridge = await read("../supabase/functions/beauty-spa-ai-bridge/index.ts");
   assert.match(bridge, /t\.assigned_agent = 'chatgpt' and t\.input_payload->>'workflow' = 'specialist_work'/);
-  assert.match(bridge, /result_type: "gpt_review"/);
+  assert.match(bridge, /insertResult\(task\.id, "chatgpt", review, "gpt_review"\)/);
   assert.match(bridge, /decision === "approve"/);
 });
 
