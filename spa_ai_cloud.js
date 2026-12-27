@@ -947,10 +947,10 @@
     refreshOfficeMessages();
     officeMessagePoll = setInterval(() => { if (!document.hidden) refreshOfficeMessages(); }, 5000);
   }
-  function pushMessage(from, text, fixedId) {
+  function pushMessage(from, text, fixedId, quote) {
     const id = fixedId || ('cloud_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,7));
     if ((state.chat || []).some(m => m && (m.id === id || (m.from === from && String(m.text || '') === String(text || '') && Math.abs(new Date(m.created_at || Date.now()).getTime() - Date.now()) < 20000)))) return;
-    state.chat.push({ id, from, text: normalizeOfficeText(text), created_at: new Date().toISOString() });
+    state.chat.push({ id, from, text: normalizeOfficeText(text), quote: quote || undefined, created_at: new Date().toISOString() });
     state.chat = state.chat.slice(-1000);
     renderChat(); saveNow(true);
   }
@@ -1109,7 +1109,7 @@
   }
 
   // 全AI採協作交接：GPT先規劃、Muse執行、GPT依實際成果驗收。
-  async function sendCollaborativeTeam(message, history, onStatus) {
+  async function sendCollaborativeTeam(messageForAi, history, onStatus) {
     showTyping('gpt');
     let plan = '';
     try {
@@ -1182,7 +1182,7 @@
       return false;
     } finally { hideTyping('maomao'); }
   }
-  async function sendToMaomao(message, history, onStatus) {
+  async function sendToMaomao(messageForAi, history, onStatus) {
     showTyping('maomao');
     try {
       if (onStatus) onStatus('working');
@@ -1223,10 +1223,12 @@
     if (!session) { openLogin(); hint('請先登入，登入後即可使用真正的 AI 與雲端同步。'); return; }
     input.value = '';
     sendBusy = true;
-    pushMessage('me', message);
+    const quote = window.__takeQuote ? window.__takeQuote() : undefined;
+    pushMessage('me', message, undefined, quote);
     const target = $('aiOfficeTarget') ? $('aiOfficeTarget').value : selectedAgent;
     const clientMessageId = 'owner_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 9);
-    try { await api({ action: 'chat_send', message, client_message_id: clientMessageId, target }); }
+    const messageForAi = quote ? ('闆娘回覆' + quote.fromName + '的這則：「' + quote.text + '」\n闆娘說：' + message) : message;
+    try { await api({ action: 'chat_send', message: messageForAi, client_message_id: clientMessageId, target, quote }); }
     catch (e) { showToast('訊息已顯示，但雲端訊息保存失敗：' + e.message, 6500); }
     selectedAgent = target;
     try { localStorage.setItem('aiOfficeChatTarget', target); } catch (_) {}
@@ -1234,15 +1236,15 @@
     if (target === 'all') {
       const labels = { planning: 'GPT 規劃中…', dispatching: '交接 Muse 中…', executing: 'Muse 執行中…', reviewing: 'GPT 驗收中…', done: '協作完成 ✓', unverified: '成果缺少證據，未通過驗收', pending: '任務仍在追蹤中', failed: '協作流程中斷' };
       status('全AI：' + labels.planning);
-      const ok = await sendCollaborativeTeam(message, history, stage => status('全AI：' + (labels[stage] || '協作處理中…')));
+      const ok = await sendCollaborativeTeam(messageForAi, history, stage => status('全AI：' + (labels[stage] || '協作處理中…')));
       if (!ok) status('全AI：協作流程未完成');
     } else if (target === 'gpt') {
       status('GPT：思考中…');
-      const ok = await sendToGpt(message, history, null);
+      const ok = await sendToGpt(messageForAi, history, null);
       status(ok ? 'GPT：已連線 ✓' : 'GPT：待設定');
     } else {
       status('毛毛：任務派送中…');
-      const ok = await sendToMaomao(message, history, s2 => {
+      const ok = await sendToMaomao(messageForAi, history, s2 => {
         if (s2 === 'queued') status('毛毛：處理中…');
         else if (s2 === 'done') status('毛毛：已回報 ✓');
         else if (s2 === 'pending') status('毛毛：排隊處理中…');
