@@ -2,21 +2,20 @@ name: AI Office Phase 2 checks
 
 on:
   pull_request:
-    branches: [main]
+    branches:
+      - main
   push:
-    branches: [feat/ai-office-phase2-shared-memory-20261227]
+    branches:
+      - feat/ai-office-phase2-shared-memory-20261227
 
 permissions:
   contents: read
-
-concurrency:
-  group: ai-office-phase2-${{ github.ref }}
-  cancel-in-progress: true
 
 jobs:
   validate:
     name: Static regression checks and type checks
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -38,7 +37,8 @@ jobs:
         run: node --test scripts/phase2-static-checks.mjs
 
       - name: Validate schedule JSON
-        run: node -e "JSON.parse(require('node:fs').readFileSync('spa_schedules.json', 'utf8')); console.log('spa_schedules.json: valid')"
+        run: |
+          node -e 'JSON.parse(require("node:fs").readFileSync("spa_schedules.json", "utf8")); console.log("spa_schedules.json: valid")'
 
       - name: Type-check ai-office-api
         run: deno check --no-lock supabase/functions/ai-office-api/index.ts
