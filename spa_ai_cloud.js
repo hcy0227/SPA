@@ -4,7 +4,7 @@
   const SUPABASE_URL = 'https://vvsiridpvaovcafmfbvd.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_X1grp4ZPnv4YesF9oYv97Q_JBqBDJAM';
   const API_FUNCTION = 'ai-office-api';
-  let sb = null, session = null, revision = 0, syncBusy = false;
+  let sb = null, session = null, revision = 0, syncBusy = false, sendBusy = false;
   let lastSynced = '', syncTimer = null, selectedAgent = 'maomao';
 
   const css = document.createElement('style');
@@ -23,6 +23,14 @@
     '#aiCloudHint{font-size:12px;color:#8c7c6c;margin-top:12px;min-height:18px}' +
     '#aiOfficeTarget{max-width:86px;min-width:74px;border:1px solid #dfd2c2;border-radius:12px;background:#fffdf8;color:#4a3f35;padding:8px 5px;font-size:12px}' +
     '@media(max-width:520px){#aiCloudDock{right:8px;top:calc(env(safe-area-inset-top,0px) + 10px);gap:5px}#aiCloudStatus{max-width:104px;padding:7px 9px;font-size:11px}#aiCloudLogin{padding:7px 9px;font-size:11px}}' +
+    '.schedRow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 4px;border-bottom:1px solid #eee3d3;font-size:13px}' +
+    '.schedBtn{flex:0 0 auto;border:1px solid #d8c9b5;background:#fff;color:#4a3f35;border-radius:999px;padding:5px 12px;font:700 12px system-ui;cursor:pointer}' +
+    '.schedBtn.primary{background:#171717;color:#fff;border-color:#171717}' +
+    '.schedForm{display:flex;flex-direction:column;gap:9px;padding:8px 4px;font-size:13px;color:#4a3f35}' +
+    '.schedForm label{font-weight:800;font-size:12px;color:#8c7c6c}' +
+    '.schedForm input,.schedForm select,.schedForm textarea{width:100%;box-sizing:border-box;border:1px solid #d9cbb8;border-radius:12px;padding:10px;font-size:15px;background:#fffdf8;color:#4a3f35}' +
+    '.schedForm .row{display:flex;gap:8px}.schedForm .row>*{flex:1;min-width:0}' +
+    '.schedPending{color:#b45309;font-weight:800;font-size:11.5px}' +
     'body.kb-open #aiCloudDock{display:none}' +
     '#aiCloudToast{position:fixed;z-index:320;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 56px);max-width:min(92vw,420px);background:#66866c;color:#fff;border-radius:999px;padding:10px 18px;font:700 14px/1.4 system-ui;box-shadow:0 8px 24px #0003;text-align:center;display:none}';
   document.head.appendChild(css);
@@ -65,11 +73,19 @@
   function escHtml(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   }
+  let lastSchedules = [];
+  const SCHED_PENDING_KEY = 'aiOfficePendingScheduleEdits';
+  function loadSchedPending() {
+    try { return JSON.parse(localStorage.getItem(SCHED_PENDING_KEY) || '[]'); } catch (_) { return []; }
+  }
+  function saveSchedPending(list) {
+    try { localStorage.setItem(SCHED_PENDING_KEY, JSON.stringify(list.slice(-10))); } catch (_) {}
+  }
   async function renderSchedules() {
     const sec = $('sec-schedule');
     if (!sec) return;
     if (!session) {
-      sec.innerHTML = '<div class="orgBox"><div class="orgTitle">毛毛的排程</div><div style="padding:10px 4px;font-size:13px;color:#8c7c6c">登入雲端辦公室後，這裡會同步顯示毛毛的排程。</div></div>';
+      sec.innerHTML = '<div class="orgBox"><div class="orgTitle">毛毛的排程</div><div style="padding:10px 4px;font-size:13px;color:#8c7c6c">登入雲端辦公室後，這裡會同步顯示毛毛的排程，也可以編輯修改。</div></div>';
       return;
     }
     sec.innerHTML = '<div class="orgBox"><div class="orgTitle">毛毛的排程</div><div style="padding:10px 4px;font-size:13px;color:#8c7c6c">同步中…</div></div>';
@@ -77,15 +93,167 @@
       const res = await fetch('spa_schedules.json?ts=' + Date.now(), { cache: 'no-store' });
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const data = await res.json();
-      const items = (data.schedules || []).map(s =>
-        '<div style="display:flex;justify-content:space-between;gap:10px;padding:9px 4px;border-bottom:1px solid #eee3d3;font-size:13px">' +
-        '<span>' + escHtml(s.title) + '</span>' +
-        '<span style="white-space:nowrap;color:#66866c;font-weight:700">' + escHtml(s.cadence) + (s.status_label ? escHtml(s.status_label) : (s.enabled === false ? '（暫停）' : '')) + '</span></div>'
-      ).join('');
+      lastSchedules = data.schedules || [];
+      // 已同步完成（名稱/頻率/狀態與請求相同）的待處理標記自動清除
+      let pending = loadSchedPending();
+      pending = pending.filter(p => {
+        const cur = lastSchedules.find(s => s.id === p.id);
+        return !(cur && cur.title === p.title && cur.cadence === p.cadence && (cur.enabled !== false) === p.enabled);
+      });
+      saveSchedPending(pending);
+      const items = lastSchedules.map((s, i) => {
+        const isPending = pending.some(p => p.id === s.id);
+        return '<div class="schedRow"><span>' + escHtml(s.title) +
+          (isPending ? '<br><span class="schedPending">已送出，等待毛毛同步</span>' : '') + '</span>' +
+          '<span style="white-space:nowrap;color:#66866c;font-weight:700">' + escHtml(s.cadence) + (s.enabled === false ? '（暫停）' : '') + '</span>' +
+          '<button type="button" class="schedBtn" data-sched-edit="' + i + '">編輯</button></div>';
+      }).join('');
       sec.innerHTML = '<div class="orgBox"><div class="orgTitle">毛毛的排程</div>' + items +
-        '<div style="padding:9px 4px 2px;font-size:11px;color:#a08b74">同步更新：' + escHtml(data.updated_at || '') + '，只列名稱與頻率。</div></div>';
+        '<div style="padding:10px 4px 4px"><button type="button" class="schedBtn primary" id="schedAdd">＋ 新增排程</button></div>' +
+        '<div style="padding:6px 4px 2px;font-size:11px;color:#a08b74;line-height:1.6">同步更新：' + escHtml(data.updated_at || '') +
+        '。在這裡改完送出後，毛毛約每 5 分鐘檢查一次並同步到真排程，完成會在聊天窗回覆，不是即時秒改。</div></div>';
+      sec.querySelectorAll('[data-sched-edit]').forEach(btn => {
+        btn.addEventListener('click', () => openScheduleForm(lastSchedules[Number(btn.dataset.schedEdit)]));
+      });
+      const addBtn = $('schedAdd');
+      if (addBtn) addBtn.addEventListener('click', () => openScheduleForm(null));
     } catch (e) {
       sec.innerHTML = '<div class="orgBox"><div class="orgTitle">毛毛的排程</div><div style="padding:10px 4px;font-size:13px;color:#b0552f">排程同步載入失敗，請重新整理再試。</div></div>';
+    }
+  }
+
+  function parseCadence(cadence) {
+    const c = String(cadence || '');
+    let m = c.match(/每\s*(\d+)\s*分鐘/);
+    if (m) return { type: 'interval', minutes: Number(m[1]), time: '09:00', dow: '一', once: '' };
+    m = c.match(/每\s*(\d+)\s*小時/);
+    if (m) return { type: 'interval', minutes: Number(m[1]) * 60, time: '09:00', dow: '一', once: '' };
+    m = c.match(/每週([一二三四五六日天])\s*(\d{1,2}:\d{2})?/);
+    if (m) return { type: 'weekly', minutes: 30, time: m[2] || '09:00', dow: m[1] === '天' ? '日' : m[1], once: '' };
+    m = c.match(/(\d{1,2})\/(\d{1,2})\s*(\d{1,2}:\d{2})\s*一次性/);
+    if (m) {
+      const y = new Date().getFullYear();
+      const pad = n => String(n).padStart(2, '0');
+      return { type: 'once', minutes: 30, time: '09:00', dow: '一', once: y + '-' + pad(m[1]) + '-' + pad(m[2]) + 'T' + m[3] };
+    }
+    m = c.match(/每天\s*(\d{1,2}:\d{2})/);
+    if (m) return { type: 'daily', minutes: 30, time: m[1], dow: '一', once: '' };
+    return { type: 'daily', minutes: 30, time: '09:00', dow: '一', once: '' };
+  }
+  function buildCadence(type, time, dow, minutes, once) {
+    if (type === 'interval') {
+      const n = Math.max(1, Number(minutes) || 30);
+      return n >= 60 && n % 60 === 0 ? '每 ' + (n / 60) + ' 小時' : '每 ' + n + ' 分鐘';
+    }
+    if (type === 'weekly') return '每週' + dow + ' ' + time;
+    if (type === 'once') {
+      const d = new Date(once);
+      if (isNaN(d)) return '';
+      const pad = n => String(n).padStart(2, '0');
+      return d.getFullYear() + '/' + pad(d.getMonth() + 1) + '/' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ' 一次性';
+    }
+    return '每天 ' + time;
+  }
+
+  function openScheduleForm(item) {
+    const sec = $('sec-schedule');
+    if (!sec) return;
+    if (!session) { openLogin(); hint('請先登入，登入後即可編輯排程並同步給毛毛。'); return; }
+    const isNew = !item;
+    const p = parseCadence(item ? item.cadence : '每天 09:00');
+    sec.innerHTML = '<div class="orgBox"><div class="orgTitle">' + (isNew ? '新增排程' : '編輯排程') + '</div>' +
+      '<div class="schedForm">' +
+      '<label>名稱</label><input id="sfTitle" type="text" maxlength="60" value="' + escHtml(item ? item.title : '') + '" placeholder="例如：每天提醒檢查庫存">' +
+      '<label>頻率類型</label><select id="sfType">' +
+      '<option value="daily">每天</option><option value="weekly">每週幾</option>' +
+      '<option value="interval">每隔幾分鐘</option><option value="once">一次性日期時間</option></select>' +
+      '<div class="row" id="sfTimeRow"><div><label>時間</label><input id="sfTime" type="time" value="' + p.time + '"></div>' +
+      '<div id="sfDowWrap"><label>星期</label><select id="sfDow">' +
+      ['一','二','三','四','五','六','日'].map(d => '<option' + (d === p.dow ? ' selected' : '') + '>' + d + '</option>').join('') +
+      '</select></div></div>' +
+      '<div id="sfMinWrap"><label>每隔幾分鐘</label><input id="sfMinutes" type="number" min="1" max="10080" value="' + p.minutes + '"></div>' +
+      '<div id="sfOnceWrap"><label>日期時間</label><input id="sfOnce" type="datetime-local" value="' + p.once + '"></div>' +
+      '<label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#4a3f35">' +
+      '<input id="sfEnabled" type="checkbox" style="width:auto" ' + (!item || item.enabled !== false ? 'checked' : '') + '> 啟用這個排程</label>' +
+      (isNew ? '<label>要做什麼（說明）</label><textarea id="sfDesc" rows="3" placeholder="例如：提醒我檢查明天預約，整理成清單給我看"></textarea>' : '') +
+      '<div class="row"><button type="button" class="schedBtn" id="sfCancel">取消</button>' +
+      '<button type="button" class="schedBtn primary" id="sfSave">儲存</button></div>' +
+      '</div></div>';
+    const typeSel = $('sfType');
+    typeSel.value = p.type;
+    const paint = () => {
+      const t = typeSel.value;
+      $('sfTimeRow').style.display = (t === 'daily' || t === 'weekly') ? 'flex' : 'none';
+      $('sfDowWrap').style.display = t === 'weekly' ? 'block' : 'none';
+      $('sfMinWrap').style.display = t === 'interval' ? 'block' : 'none';
+      $('sfOnceWrap').style.display = t === 'once' ? 'block' : 'none';
+    };
+    typeSel.addEventListener('change', paint);
+    paint();
+    $('sfCancel').addEventListener('click', renderSchedules);
+    $('sfSave').addEventListener('click', () => {
+      const title = $('sfTitle').value.trim();
+      if (!title) { showToast('請先填排程名稱 🤍'); return; }
+      const cadence = buildCadence(typeSel.value, $('sfTime').value || '09:00', $('sfDow').value, $('sfMinutes').value, $('sfOnce').value);
+      if (!cadence) { showToast('請選好日期時間 🤍'); return; }
+      const enabled = $('sfEnabled').checked;
+      const desc = isNew ? $('sfDesc').value.trim() : '';
+      if (isNew && !desc) { showToast('請寫一下這個排程要做什麼 🤍'); return; }
+      confirmScheduleEdit(item, { title, cadence, enabled, desc });
+    });
+  }
+
+  function confirmScheduleEdit(item, next) {
+    const isNew = !item;
+    const before = isNew ? '（新增）' :
+      item.title + '／' + item.cadence + '／' + (item.enabled === false ? '停用' : '啟用');
+    const after = next.title + '／' + next.cadence + '／' + (next.enabled ? '啟用' : '停用') +
+      (next.desc ? '／說明：' + next.desc : '');
+    const card = $('modalCard'), modal = $('modal');
+    if (!card || !modal) return;
+    card.innerHTML = '<h3>確認排程修改</h3><div class="sub">確認後送給毛毛，約每 5 分鐘檢查並同步到真排程，完成會在聊天窗回覆。</div>' +
+      '<div class="kpiList"><div class="kpiItem"><b>原設定</b><small>' + escHtml(before) + '</small></div>' +
+      '<div class="kpiItem"><b>新設定</b><small>' + escHtml(after) + '</small></div></div>' +
+      '<div class="modalBtns"><button class="mBtn ghost" id="schedConfirmCancel">取消</button>' +
+      '<button class="mBtn primary" id="schedConfirmOk">確認送出</button></div>';
+    modal.classList.add('open');
+    $('schedConfirmCancel').onclick = () => modal.classList.remove('open');
+    $('schedConfirmOk').onclick = async () => {
+      modal.classList.remove('open');
+      await sendScheduleRequest(item, next);
+    };
+  }
+
+  async function sendScheduleRequest(item, next) {
+    if (!session) { openLogin(); hint('請先登入，登入後即可編輯排程並同步給毛毛。'); return; }
+    const isNew = !item;
+    const message = '【辦公室排程修改】\n' +
+      '動作：' + (isNew ? '新增' : '修改') + '\n' +
+      '排程ID：' + (isNew ? 'new' : (item.id || '')) + '\n' +
+      (isNew ? '' : '原名稱：' + item.title + '\n原頻率：' + item.cadence + '\n原狀態：' + (item.enabled === false ? '停用' : '啟用') + '\n') +
+      '新名稱：' + next.title + '\n' +
+      '新頻率：' + next.cadence + '\n' +
+      '新狀態：' + (next.enabled ? '啟用' : '停用') +
+      (next.desc ? '\n說明：' + next.desc : '') +
+      '\n請毛毛套用到真排程，驗證後更新辦公室排程顯示並回覆同步結果。';
+    try {
+      status('排程修改：送出中…');
+      const task = await api({ action: 'muse_task', message, history: [] });
+      if (task && task.task && task.task.id) addPending(task.task.id);
+      if (!isNew && item.id) {
+        const pending = loadSchedPending().filter(p => p.id !== item.id);
+        pending.push({ id: item.id, title: next.title, cadence: next.cadence, enabled: next.enabled, at: Date.now() });
+        saveSchedPending(pending);
+      }
+      pushMessage('maomao', '收到闆娘 🤍 排程修改已送出，等待毛毛同步到真排程，完成會在這裡回覆。');
+      showToast('已送出，等待毛毛同步 🤍');
+      renderSchedules();
+      saveNow(true);
+      await syncIfChanged();
+      status('排程修改：已送出，等待毛毛同步');
+    } catch (e) {
+      status('排程修改：送出失敗');
+      showToast('排程修改送出失敗：' + e.message, 6000);
     }
   }
   function addScheduleTab() {
@@ -108,7 +276,6 @@
     });
     renderSchedules();
   }
-
   async function renderMemory() {
     const sec = $('sec-memory');
     if (!sec) return;
@@ -204,6 +371,7 @@
     renderMemory();
   }
 
+  addMemoryTab();
   addScheduleTab();
   addMemoryTab();
   $('aiCloudClose').addEventListener('click', closeLogin);
@@ -480,9 +648,7 @@
       }
       await refreshHealth();
     } catch (e) {
-      const errorMessage = String(e && e.message || e || '未知錯誤').slice(0, 180);
       status('雲端：同步失敗');
-      showToast('雲端同步失敗：' + errorMessage, 7000);
       console.error('[美瑀SPA cloud sync]', e);
     } finally {
       syncBusy = false;
@@ -522,9 +688,11 @@
     syncBusy = true;
     try {
       await saveCloud(now);
-      status('雲端：已同步 ✓');
+      if (!sendBusy) status('雲端：已同步 ✓');
     } catch (e) {
-      status('雲端：待重試');
+      const errorMessage = String(e && e.message || e || '未知錯誤').slice(0, 180);
+      if (!sendBusy) status('雲端：待重試');
+      showToast('雲端同步失敗：' + errorMessage, 7000);
       console.warn('[美瑀SPA cloud sync]', e);
     } finally {
       syncBusy = false;
@@ -538,7 +706,7 @@
     const select = document.createElement('select');
     select.id = 'aiOfficeTarget';
     select.setAttribute('aria-label', '選擇聊天 AI 員工');
-    select.innerHTML = '<option value="maomao">毛毛</option><option value="gpt">GPT</option>';
+    select.innerHTML = '<option value="maomao">毛毛</option><option value="gpt">GPT</option><option value="all">全AI</option>';
     select.value = selectedAgent;
     select.addEventListener('change', () => { selectedAgent = select.value; });
     bar.insertBefore(select, input);
@@ -572,7 +740,6 @@
     savePending(list);
   }
   function removePending(id) { savePending(loadPending().filter(x => x.id !== id)); }
-
 
   function attachTaskReviewControls(taskId, canApprove) {
     const messageId = 'cloud_task_review_' + taskId;
@@ -628,6 +795,7 @@
     attachTaskReviewControls(taskId, !!hasResult);
   }
 
+
   async function checkPendingOnce() {
     if (!session) return;
     for (const item of loadPending()) {
@@ -672,50 +840,100 @@
       .map(m => ({ role: m.from === 'me' ? 'user' : 'assistant', content: m.text.slice(0,4000) }));
   }
 
+  function showTyping(id) { try { if (window.__showTyping) window.__showTyping(id, 0); } catch (_) {} }
+  function hideTyping(id) { try { if (window.__hideTyping) window.__hideTyping(id); } catch (_) {} }
+
+  // 單一 AI 送出（全AI 時兩邊並行呼叫，互不等待、互不擋住）
+  async function sendToGpt(message, history, onStatus) {
+    showTyping('gpt');
+    try {
+      if (onStatus) onStatus('working');
+      const result = await api({ action: 'gpt_chat', message, history });
+      pushMessage('gpt', result.reply || 'GPT 沒有回傳文字，請再試一次。');
+      if (onStatus) onStatus('done');
+      return true;
+    } catch (e) {
+      pushMessage('gpt', 'GPT 連線暫時沒有完成：' + e.message);
+      if (onStatus) onStatus('failed');
+      return false;
+    } finally {
+      hideTyping('gpt');
+    }
+  }
+
+  async function sendToMaomao(message, history, onStatus) {
+    showTyping('maomao');
+    try {
+      if (onStatus) onStatus('working');
+      const task = await api({ action: 'muse_task', message, history });
+      addPending(task.task.id);
+      pushMessage('maomao', '收到闆娘 🤍 任務已送到毛毛這邊排隊，處理好會直接回覆在這裡。');
+      if (onStatus) onStatus('queued');
+      const result = await waitMuseResult(task.task.id);
+      if (result && result.completed) {
+        removePending(task.task.id);
+        const content = result.reply || JSON.stringify(result.output || {}, null, 2);
+        pushMessage('maomao', content || '毛毛已完成任務，請查看工作紀錄。', 'cloud_task_' + task.task.id);
+        if (onStatus) onStatus('done');
+      } else if (result && ['needs_approval', 'blocked'].includes(result.status)) {
+        showTaskReview(task.task.id, result.status, result.hasResult);
+        resumePendingMuseTasks();
+        if (onStatus) onStatus('pending');
+      } else {
+        // 還沒完成就交給背景檢查，完成後自動顯示，不用重新整理。
+        resumePendingMuseTasks();
+        if (onStatus) onStatus('pending');
+      }
+      return true;
+    } catch (e) {
+      pushMessage('maomao', '毛毛連線暫時沒有完成：' + e.message);
+      if (onStatus) onStatus('failed');
+      return false;
+    } finally {
+      hideTyping('maomao');
+    }
+  }
+
   async function sendMessage() {
     const input = $('chatInput');
     const message = input && input.value.trim();
     if (!message) return;
     if (!session) { openLogin(); hint('請先登入，登入後即可使用真正的 AI 與雲端同步。'); return; }
     input.value = '';
+    sendBusy = true;
     pushMessage('me', message);
     const target = $('aiOfficeTarget') ? $('aiOfficeTarget').value : selectedAgent;
     selectedAgent = target;
-    const agentId = target === 'gpt' ? 'gpt' : 'maomao';
-    try {
-      if (agentId === 'gpt') {
-        status('GPT：思考中…');
-        const result = await api({ action: 'gpt_chat', message, history: historyForApi() });
-        pushMessage('gpt', result.reply || 'GPT 沒有回傳文字，請再試一次。');
-        status('GPT：已連線 ✓');
-      } else {
-        status('毛毛：任務派送中…');
-        const task = await api({ action: 'muse_task', message, history: historyForApi() });
-        addPending(task.task.id);
-        pushMessage('maomao', '收到闆娘 🤍 任務已送到毛毛這邊排隊，處理好會直接回覆在這裡。');
-        status('毛毛：處理中…');
-        const result = await waitMuseResult(task.task.id);
-        if (result && result.completed) {
-          removePending(task.task.id);
-          const content = result.reply || JSON.stringify(result.output || {}, null, 2);
-          pushMessage('maomao', content || '毛毛已完成任務，請查看工作紀錄。', 'cloud_task_' + task.task.id);
-          status('毛毛：已回報 ✓');
-        } else if (result && ['needs_approval', 'blocked'].includes(result.status)) {
-          showTaskReview(task.task.id, result.status, result.hasResult);
-          resumePendingMuseTasks();
-          status(result.status === 'needs_approval' ? '毛毛：等待闆娘審核' : '毛毛：任務暫停');
-        } else {
-          // 還沒完成就交給背景檢查，完成後自動顯示，不用重新整理。
-          resumePendingMuseTasks();
-          status('毛毛：排隊處理中…');
-        }
-      }
-    } catch (e) {
-      pushMessage(agentId, '連線暫時沒有完成：' + e.message);
-      status(agentId === 'gpt' ? 'GPT：待設定' : '毛毛：待確認');
+    const history = historyForApi();
+    if (target === 'all') {
+      // 全AI：同一則同時送毛毛與 GPT（闆娘是使用者本人，不送給闆娘替身），
+      // 使用者訊息只出現一次，兩邊各自回覆、一邊失敗不擋另一邊。
+      const state2 = { maomao: 'working', gpt: 'working' };
+      const paintStatus = () => {
+        const label = { working: '處理中…', queued: '處理中…', pending: '排隊處理中…', done: '已回覆 ✓', failed: '連線未完成' };
+        status('全AI：毛毛' + label[state2.maomao] + '／GPT' + label[state2.gpt]);
+      };
+      paintStatus();
+      await Promise.all([
+        sendToMaomao(message, history, s2 => { state2.maomao = s2; paintStatus(); }),
+        sendToGpt(message, history, s2 => { state2.gpt = s2; paintStatus(); })
+      ]);
+    } else if (target === 'gpt') {
+      status('GPT：思考中…');
+      const ok = await sendToGpt(message, history, null);
+      status(ok ? 'GPT：已連線 ✓' : 'GPT：待設定');
+    } else {
+      status('毛毛：任務派送中…');
+      const ok = await sendToMaomao(message, history, s2 => {
+        if (s2 === 'queued') status('毛毛：處理中…');
+        else if (s2 === 'done') status('毛毛：已回報 ✓');
+        else if (s2 === 'pending') status('毛毛：排隊處理中…');
+      });
+      if (!ok) status('毛毛：待確認');
     }
     saveNow(true);
-    syncIfChanged();
+    await syncIfChanged();
+    sendBusy = false;
   }
 
   async function waitMuseResult(taskId) {
