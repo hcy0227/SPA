@@ -487,7 +487,7 @@ Deno.serve(async (req: Request) => {
         } catch (error) {
           const message = error instanceof Error ? error.message : "GPT review model failed";
           const prior = await `select count(*)::int as count from ai_ops.task_logs where task_id = ${task.id} and event_type = 'review_retry_scheduled'`;
-          const reviewAttempt = Number(prior[0]?.count ?? 0) + 1;
+          const reviewAttempt = Number((prior[0] as any)?.count ?? 0) + 1;
           const shouldRetryReview = reviewAttempt <= 3;
           if (!shouldRetryReview) {
             await `update ai_ops.tasks set status = 'blocked', updated_at = now(), last_heartbeat_at = null where id = ${task.id} and status = 'needs_approval'`;
