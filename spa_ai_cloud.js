@@ -316,31 +316,8 @@
           '</div></div>'
       ).join('') || '<div style="padding:8px 4px;font-size:12px;color:#8c7c6c">目前沒有待審核提案。</div>';
       sec.innerHTML =
-        '<div class="orgBox"><div class="orgTitle">新增共同記憶</div>' +
-          '<div style="display:grid;gap:7px;padding:8px 2px">' +
-            '<input id="memoryKey" placeholder="記憶代碼，例如 brand.voice" maxlength="120" style="width:100%;box-sizing:border-box;border:1px solid #dfd2c2;border-radius:9px;padding:9px;background:#fffdf8">' +
-            '<input id="memoryCategory" placeholder="分類，例如 品牌偏好" maxlength="80" style="width:100%;box-sizing:border-box;border:1px solid #dfd2c2;border-radius:9px;padding:9px;background:#fffdf8">' +
-            '<input id="memoryTitle" placeholder="記憶標題" maxlength="200" style="width:100%;box-sizing:border-box;border:1px solid #dfd2c2;border-radius:9px;padding:9px;background:#fffdf8">' +
-            '<div style="font-size:11px;color:#a08b74;line-height:1.5">只存品牌、流程與決策；不要存顧客姓名、電話、健康資料、密碼或其他敏感資訊。</div><textarea id="memoryContent" placeholder="輸入要讓 GPT、Muse 共用的內容" maxlength="12000" rows="4" style="width:100%;box-sizing:border-box;border:1px solid #dfd2c2;border-radius:9px;padding:9px;background:#fffdf8;resize:vertical"></textarea>' +
-            '<button id="memorySave" type="button" style="border:0;border-radius:10px;padding:10px;background:#66866c;color:white;font-weight:700">儲存為已核准記憶</button>' +
-          '</div></div>' +
         '<div class="orgBox"><div class="orgTitle">AI 員工待審核提案</div>' + proposals + '</div>' +
         '<div class="orgBox"><div class="orgTitle">已核准共同記憶</div>' + memories + '</div>';
-      $('memorySave').addEventListener('click', async () => {
-        const payload = {
-          action: 'memory_add',
-          memory_key: $('memoryKey').value.trim(),
-          category: $('memoryCategory').value.trim(),
-          title: $('memoryTitle').value.trim(),
-          content: $('memoryContent').value.trim(),
-          source: 'AI 辦公室／闆娘手動同步'
-        };
-        try {
-          await api(payload);
-          showToast('共同記憶已儲存 ✓');
-          renderMemory();
-        } catch (e) { showToast('儲存失敗：' + e.message); }
-      });
       sec.querySelectorAll('[data-memory-review]').forEach(button => {
         button.addEventListener('click', async () => {
           const decision = button.dataset.memoryReview;
