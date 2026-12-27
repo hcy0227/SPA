@@ -366,15 +366,17 @@
       } else {
         status('毛毛：任務派送中…');
         const task = await api({ action: 'muse_task', message, history: historyForApi() });
-        pushMessage('maomao', '收到闆娘 🤍 我已透過 Muse 工作中樞接到任務，正在整理與執行。');
+        pushMessage('maomao', '雲端任務已建立，正在等待 Muse 領取。這代表已送達工作佇列，尚未確認 Muse 開始執行。');
         const result = await waitMuseResult(task.task.id);
         if (result && result.completed) {
           const content = result.reply || JSON.stringify(result.output || {}, null, 2);
           pushMessage('maomao', content || '毛毛已完成任務，請查看工作紀錄。');
           status('毛毛：已回報 ✓');
         } else {
-          pushMessage('maomao', '任務已送進雲端工作佇列，目前仍在處理中。稍後會同步回報，不會因為離開頁面而遺失。');
-          status('毛毛：雲端執行中…');
+          const taskStatus = result && result.status ? result.status : 'queued';
+          const statusText = taskStatus === 'queued' ? '尚未被 Muse 領取' : taskStatus === 'claimed' ? 'Muse 已領取，尚未回報開始' : taskStatus === 'in_progress' ? 'Muse 已開始執行' : '目前狀態：' + taskStatus;
+          pushMessage('maomao', '雲端任務仍未完成：' + statusText + '。我不會把排隊狀態當成已執行；請確認 Muse 的排程／工作中樞輪詢是否啟用。');
+          status(taskStatus === 'queued' ? '毛毛：等待領取' : '毛毛：等待回報');
         }
       }
     } catch (e) {
@@ -400,7 +402,12 @@
         }
       } catch (e) { console.warn('[Muse task poll]', e); }
     }
-    return null;
+    try {
+      const latest = await api({ action: 'muse_task_status', task_id: taskId });
+      return { completed: false, status: latest && latest.task ? latest.task.status : 'unknown' };
+    } catch (_) {
+      return { completed: false, status: 'unknown' };
+    }
   }
 
   function interceptChat() {
