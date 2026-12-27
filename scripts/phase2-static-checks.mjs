@@ -112,7 +112,7 @@ test("Phase 3 registers real model-backed specialist roles with bounded scopes",
     assert.ok(bridge.includes(role), "missing role " + role);
   }
   assert.match(bridge, /function specialistProfile\(role: unknown\)/);
-  assert.match(bridge, /callGptModel\([\s\S]*?profile\.instructions/);
+  assert.match(bridge, /callGptJsonModel\([\s\S]*?profile\.instructions/);
   assert.match(bridge, /specialist_deliverable/);
   assert.match(bridge, /status = 'needs_approval'/);
 });
@@ -157,7 +157,7 @@ test("Phase 3 model JSON parsing tolerates fenced/explanatory output and retries
   assert.match(bridge, /async function callGptJsonModel/);
   assert.match(bridge, /attempt <= 2/);
   assert.match(bridge, /JSON output invalid after 2 model attempts/);
-  assert.match(bridge, /max_output_tokens: 4200/);
+  assert.match(bridge, /max_completion_tokens: 4200/);
 });
 
 test("Phase 3 transient model/format failures are requeued with a finite retry ceiling", async () => {
@@ -167,4 +167,21 @@ test("Phase 3 transient model/format failures are requeued with a finite retry c
   assert.match(bridge, /shouldRetry \? "queued" : "blocked"/);
   assert.match(bridge, /"retry_scheduled"/);
   assert.match(bridge, /max_attempts: 4/);
+});
+
+
+test("Phase 3 structured JSON calls use provider JSON mode", async () => {
+  const bridge = await read("../supabase/functions/beauty-spa-ai-bridge/index.ts");
+  const helper = bridge.match(/async function callGptJsonModel\([\s\S]*?\n\}/)?.[0] ?? "";
+  assert.match(helper, /\/chat\/completions/);
+  assert.match(helper, /response_format: \{ type: "json_object" \}/);
+  assert.match(helper, /max_completion_tokens: 4200/);
+  assert.match(helper, /choices\?\.\[0\]\?\.message\?\.content/);
+});
+
+
+test("Non-JSON GPT worker path retains Responses API helper", async () => {
+  const bridge = await read("../supabase/functions/beauty-spa-ai-bridge/index.ts");
+  assert.match(bridge, /async function callGptModel\(instructions: string, input: string\)/);
+  assert.match(bridge, /apiBaseUrl \+ "\/responses"/);
 });
