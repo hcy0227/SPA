@@ -215,6 +215,19 @@ test("Specialist JSON payloads remain JSON objects and Muse can read internal sp
   assert.match(bridge, /workflow":"specialist_work/);
 });
 
+test("Blocked Muse coordinators automatically resume after all specialist children become terminal", async () => {
+  const bridge = await read("../supabase/functions/beauty-spa-ai-bridge/index.ts");
+  assert.ok(bridge.includes("const readyCoordinators = await sql"));
+  assert.ok(bridge.includes("t.input_payload->>'workflow' = 'coordinate_specialists'"));
+  assert.ok(bridge.includes("coordination_resumed"));
+  assert.ok(bridge.includes("status = 'queued', updated_at = now(), completed_at = null"));
+});
+
+test("Muse may read only the parent task linked to its own specialist coordinator", async () => {
+  const bridge = await read("../supabase/functions/beauty-spa-ai-bridge/index.ts");
+  assert.ok(bridge.includes("museMayReadLinkedParent"));
+  assert.ok(bridge.includes("coordinator.input_payload->>'parent_task_id' = ${task.id}"));
+});
 test("GPT waits to review Muse coordinator until specialist children are terminal and includes child evidence", async () => {
   const bridge = await read("../supabase/functions/beauty-spa-ai-bridge/index.ts");
   assert.match(bridge, /t\.input_payload->>'workflow' is distinct from 'coordinate_specialists'/);
