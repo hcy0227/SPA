@@ -1431,17 +1431,14 @@ function renderSide(){
 
 /* 紀錄過濾（2026-12-27）：只留工作紀錄，情境/回覆/測試雜訊不顯示（不刪後端資料） */
 function __logKeep(l){
- if(!l||!l.detail)return false;
- const d=String(l.detail);
- /* 白名單：只留闆娘看得懂的工作紀錄，其餘（情境/回覆/互聊/測試/同步/登入/舊示範）不顯示 */
- return /^(新增 AI 員工|刪除員工|更新了獨立 AI 設定|排程修改已同步|排程修改同步完成|完成任務[:：]|派發任務[:：]|任務已完成[:：]|任務待確認[:：])/.test(d);
+ /* 工作紀錄以後端真實事件為準；不再用文字白名單隱藏領取、執行、交付、審核及重試事件。 */
+ return !!(l && (l.detail || l.message));
 }
 window.__logKeep=__logKeep;
 let __logShowAll=false;
 function renderLog(){
  const sec=document.getElementById('sec-log');if(!sec)return;
- const kept=[];const __seen=new Set();for(const l of (state.logs||[])){if(!__logKeep(l))continue;const k=String(l.actor||'')+'|'+String(l.detail||'');if(__seen.has(k))continue;__seen.add(k);kept.push(l);}
- if((state.logs||[]).length!==kept.length)state.logs=kept;
+ const kept=[];const __seen=new Set();for(const l of (state.logs||[])){if(!__logKeep(l))continue;const k=String(l.id||'')+'|'+String(l.actor||'')+'|'+String(l.detail||'');if(__seen.has(k))continue;__seen.add(k);kept.push(l);}
  const shown=__logShowAll?kept:kept.slice(0,12);
  sec.innerHTML='<div class="orgBox"><div class="orgTitle">工作紀錄</div>'
   +(shown.length?shown.map(l=>`<div class="logItem"><time>${esc(l.time)}</time><div><b>${esc(l.actor)}</b> ${esc(l.detail)}</div></div>`).join('')
