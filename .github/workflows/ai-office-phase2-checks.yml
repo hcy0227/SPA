@@ -1,6 +1,6 @@
 name: AI Office Phase 2 checks
 
-on:
+"on":
   pull_request:
     branches: [main]
   push:
