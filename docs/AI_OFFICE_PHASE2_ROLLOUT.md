@@ -47,26 +47,21 @@ Use the existing supported states: `queued`, `claimed`, `in_progress`, `blocked`
 
 ## Scheduling: important distinction
 
-`spa_schedules.json` is a display/configuration file for the office UI. It is not a scheduler and does not execute jobs.
-
-The live project audit found no `cron.job` or `net.http_request_queue` relation at the time of inspection. Therefore the displayed five-minute schedule must remain marked as planned, not enabled.
-
-The actual five-minute execution loop must be owned by Muse's own recurring automation (poll, claim, execute, report). A Supabase Cron job can supplement this with health/stale-task checks, but cannot wake an external Muse agent unless Muse exposes a supported trigger endpoint.
+`spa_schedules.json` mirrors the latest owner-managed schedule entries in the office UI. An `enabled` flag records the configured setting, but by itself does not prove that an external Muse poller is running. The five-minute task-poll entry is present in the latest main-branch schedule configuration; its actual recurring execution must still be confirmed from Muse's own automation history or a live task-claim/heartbeat test. A Supabase Cron job can supplement health checks, but cannot wake an external Muse agent unless Muse exposes a supported trigger endpoint.
 
 
 ## Cloud snapshot size-limit incident (2026-12-27)
 
 - Production function logs showed repeated HTTP 413 responses for `ai-office-api` sync requests. The request bodies were approximately 4.24–4.25 MB, while the previous API guard rejected snapshot payloads above 1.5 MB.
 - This explains the repeated cloud-sync failures without requiring an authentication or database outage; the same function also returned successful 200 responses.
-- This branch raises the snapshot payload guard to 5 MiB so the observed payload fits without deleting or truncating existing chat/history data.
-- The browser now displays the actual sync error text in a toast instead of only showing a generic failure state.
-- The live Edge Function has not been redeployed under this PR's safety boundary. The 5 MiB fix takes effect only after a separately approved deployment. No existing snapshot rows were modified during diagnosis.
+- The Phase 2 API raises the snapshot payload guard to 5 MiB so the observed payload fits without deleting or truncating existing chat/history data.
+- The browser displays the actual sync error text in a toast instead of only showing a generic failure state.
+- Production migration and Edge Function deployment were performed separately after explicit owner authorization; `ai-office-api` Version 8 and `beauty-spa-ai-bridge` Version 7 are ACTIVE. No existing snapshot rows were modified during diagnosis.
 
 ## Verification checklist
 
-- [ ] Apply the schema proposal in a non-production/test project first.
-- [ ] Verify that the seeded initial owner UUID matches the existing administrator-only RLS identity in `constitution_setup.sql`; do not infer ownership from snapshot age or row order.
-- [ ] Verify that owner/admin can list and review agent-created tasks, while staff/non-members receive 403.
+- [x] Apply the additive schema migration to production after verifying that the seeded initial owner UUID matches the existing administrator-only RLS identity in `constitution_setup.sql`; do not infer ownership from snapshot age or row order.
+- [ ] Verify live owner/admin vs staff/non-member authorization with authenticated accounts.
 - [ ] Add a human memory entry in the office tab; verify it appears in GPT's approved knowledge context.
 - [ ] Submit a Muse memory proposal; verify it remains pending until owner approval.
 - [ ] Approve a proposal; verify the version and audit event are written.
