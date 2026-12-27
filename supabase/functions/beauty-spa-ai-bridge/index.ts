@@ -562,9 +562,12 @@ Deno.serve(async (req: Request) => {
 
     if (action === "complete_task") {
       if (!body.task_id || body.output_payload === undefined) return reply({ error: "task_id and output_payload are required" }, 400);
-      const rows = await sql`select id, assigned_agent from ai_ops.tasks where id = ${body.task_id} limit 1`;
+      const rows = await sql`select id, assigned_agent, input_payload from ai_ops.tasks where id = ${body.task_id} limit 1`;
       if (!rows.length) return reply({ error: "Task not found" }, 404);
       if (rows[0].assigned_agent !== agent) return reply({ error: "Forbidden" }, 403);
+      if (rows[0].input_payload?.requires_gpt_review === true) {
+        return reply({ error: "This task requires GPT review; use submit_for_review instead of complete_task" }, 409);
+      }
       const output = JSON.stringify(body.output_payload);
       const updated = await sql`
         update ai_ops.tasks set status = 'completed', output_payload = ${output}::jsonb,
