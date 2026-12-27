@@ -39,6 +39,60 @@ const SPECIALIST_PROFILES: Record<string, { name: string; instructions: string }
   }
 };
 
+
+const GPT_JSON_SCHEMAS: Record<string, any> = {
+  gpt_review: {
+    type: "object",
+    properties: {
+      decision: { type: "string", enum: ["approve", "rework", "blocked"] },
+      note: { type: "string" },
+      improvements: { type: "array", items: { type: "string" } }
+    },
+    required: ["decision", "note", "improvements"],
+    additionalProperties: false
+  },
+  gpt_plan: {
+    type: "object",
+    properties: {
+      plan: { type: "string" },
+      specialist_tasks: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            role: { type: "string", enum: ["marketing_strategy", "content_editor", "customer_experience", "operations_analyst", "brand_guardian"] },
+            title: { type: "string" },
+            description: { type: "string" },
+            requires_owner_approval: { type: "boolean" }
+          },
+          required: ["role", "title", "description", "requires_owner_approval"],
+          additionalProperties: false
+        }
+      },
+      muse_task: {
+        type: "object",
+        properties: { title: { type: "string" }, description: { type: "string" } },
+        required: ["title", "description"],
+        additionalProperties: false
+      }
+    },
+    required: ["plan", "specialist_tasks", "muse_task"],
+    additionalProperties: false
+  },
+  specialist_deliverable: {
+    type: "object",
+    properties: {
+      deliverable: { type: "string" },
+      evidence: { type: "array", items: { type: "string" } },
+      limitations: { type: "array", items: { type: "string" } },
+      owner_approval_required: { type: "boolean" },
+      next_steps: { type: "array", items: { type: "string" } }
+    },
+    required: ["deliverable", "evidence", "limitations", "owner_approval_required", "next_steps"],
+    additionalProperties: false
+  }
+};
+
 function specialistProfile(role: unknown) {
   const key = String(role ?? "");
   return Object.prototype.hasOwnProperty.call(SPECIALIST_PROFILES, key)
@@ -81,7 +135,7 @@ function parseModelJson(text: string): any {
     throw new Error("JSON object is incomplete or malformed: " + (directError instanceof Error ? directError.message : "parse error"));
   }
 }
-async function callGptJsonModel(instructions: string, input: string) {
+async function callGptJsonModel(instructions: string, input: string, schemaName: string) {
   const apiKey = Deno.env.get("GROQ_API_KEY") ?? Deno.env.get("AI_API_KEY") ?? Deno.env.get("OPENAI_API_KEY");
   if (!apiKey) throw new Error("GPT model API key is not configured");
   const apiBaseUrl = (Deno.env.get("AI_API_BASE_URL") ?? "https://api.groq.com/openai/v1").replace(/\/+$/, "");
@@ -100,7 +154,7 @@ async function callGptJsonModel(instructions: string, input: string) {
           { role: "system", content: instructions + repairInstruction + "\n請只輸出合法 JSON。" },
           { role: "user", content: input }
         ],
-        response_format: { type: "json_object" },
+        response_format: { type: "json_schema", json_schema: { name: schemaName, strict: true, schema: GPT_JSON_SCHEMAS[schemaName] } },
         max_completion_tokens: 4200,
         reasoning_effort: "low",
         temperature: 0.2
@@ -383,6 +437,7 @@ Deno.serve(async (req: Request) => {
         const model = await callGptJsonModel(
           "你是美瑀SPA美學 AI 辦公室的 GPT 正式審核者。只依原始任務、專業角色、log 與 result 證據審核，不可假設未記錄的工作已完成。若成果只是社群文案、活動企劃或關懷話術草稿，可核准其內部交付，但必須在審核紀錄明確保留「對外發布/傳送前需闆娘核准」；不得把草稿描述成已發布或已傳送。涉及實際客戶敏感資料、金流、付款、價格變更、刪除或 Secrets 修改的執行要求，一律 blocked。成果符合驗收標準且證據完整才 approve；可補做則 rework。只輸出 JSON：{\"decision\":\"approve|rework|blocked\",\"note\":\"繁體中文審核結論\",\"improvements\":[\"改善建議\"]}",
           evidence,
+          "gpt_review",
         );
         const parsed = model.parsed;
         const decision = ["approve", "rework", "blocked"].includes(parsed.decision) ? parsed.decision : "blocked";
@@ -426,6 +481,7 @@ Deno.serve(async (req: Request) => {
           const model = await callGptJsonModel(
             "你是美瑀SPA美學 AI 辦公室的 GPT 總規劃師。將清楚的營運執行需求拆成 1 至 4 個可驗收的專業工作包，並安排 Muse 擔任營運協調者。可用專業角色只有：marketing_strategy、content_editor、customer_experience、operations_analyst、brand_guardian。每個工作包都必須有明確交付物、完成標準與限制。所有工作僅限內部研究、分析、SOP、企劃與草稿；不得執行公開發布、廣告投放、客戶聯繫/私訊/回覆、金流、價格變更、刪除資料或讀取敏感客戶資料。若需求涉及上述事項，只能產出待闆娘核准的草稿或風險說明，並在 requires_owner_approval=true 標記。輸出純 JSON：{\"plan\":\"總體目標與分工\",\"specialist_tasks\":[{\"role\":\"五種角色之一\",\"title\":\"工作標題\",\"description\":\"工作說明、輸入、交付物、驗收標準與禁止事項\",\"requires_owner_approval\":false}],\"muse_task\":{\"title\":\"營運協調任務標題\",\"description\":\"Muse 如何追蹤各專業工作包、彙整成果與回報\"}}",
             JSON.stringify({ title: task.title, description: task.description, input_payload: payload }).slice(0, 12000),
+            "gpt_plan",
           );
           const parsed = model.parsed;
           const rawSpecialists = Array.isArray(parsed.specialist_tasks) ? parsed.specialist_tasks.slice(0, 4) : [];
@@ -518,6 +574,7 @@ Deno.serve(async (req: Request) => {
           const model = await callGptJsonModel(
             profile.instructions + " 你必須只產出內部交付成果，不得聲稱已使用未提供的外部工具、查詢未提供的即時資料、已發布內容或已聯絡客戶。對外內容只能標示為草稿。輸出純 JSON：{\"deliverable\":\"完整可交付成果\",\"evidence\":[\"本次實際使用的任務輸入或資料依據\"],\"limitations\":[\"限制或未查證事項\"],\"owner_approval_required\":true,\"next_steps\":[\"下一步\"]}",
             JSON.stringify({ specialist: profile.name, title: task.title, description: task.description, input_payload: payload, approved_shared_context: approvedSharedContext }).slice(0, 14000),
+            "specialist_deliverable",
           );
           const parsed = model.parsed;
           const deliverable = String(parsed.deliverable ?? "").trim();
@@ -557,15 +614,15 @@ Deno.serve(async (req: Request) => {
         const message = error instanceof Error ? error.message : "GPT worker failed";
         const nextAttempt = Number(task.attempts || 0) + 1;
         const retryable = /JSON output invalid|model request failed: (408|409|425|429|5\d\d)|returned no text|network|timeout|fetch failed/i.test(message);
-        const shouldRetry = retryable && nextAttempt < 4;
+        const shouldRetry = retryable && nextAttempt < 6;
         const nextStatus = shouldRetry ? "queued" : "blocked";
         await insertLog(task.id, "chatgpt", shouldRetry ? "retry_scheduled" : "blocked", message,
-          { attempt: nextAttempt, max_attempts: 4, retryable, next_status: nextStatus });
+          { attempt: nextAttempt, max_attempts: 6, retryable, next_status: nextStatus });
         const failed = await sql`update ai_ops.tasks set status = ${nextStatus}, updated_at = now(), last_heartbeat_at = null,
           attempts = ${nextAttempt}, completed_at = null
           where id = ${task.id} and status = 'in_progress' returning *`;
         return reply({ ok: false, action_taken: shouldRetry ? "gpt_task_retry_scheduled" : "gpt_task_blocked",
-          task: failed.length ? failed[0] : started[0], error: message, retry_attempt: nextAttempt, max_attempts: 4, tick_started_at: tickStartedAt });
+          task: failed.length ? failed[0] : started[0], error: message, retry_attempt: nextAttempt, max_attempts: 6, tick_started_at: tickStartedAt });
       }
     }
 
