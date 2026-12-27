@@ -74,7 +74,7 @@ Deno.serve(async (req: Request) => {
       }
       const bridgeAction = String(body.bridge_action ?? "");
       const allowedBridgeActions = new Set([
-        "health", "memory_list", "propose_memory", "claim_task", "start_task",
+        "health", "memory_list", "propose_memory", "create_task", "list_tasks", "get_task", "claim_task", "start_task",
         "heartbeat", "add_log", "add_result", "submit_for_review",
       ]);
       if (!allowedBridgeActions.has(bridgeAction)) {
@@ -332,6 +332,7 @@ Deno.serve(async (req: Request) => {
       const toolDefs = [
         { type: "function", name: "bridge_memory_list", description: "讀取已核准的 GPT/Muse 共同記憶。", parameters: { type: "object", properties: {}, additionalProperties: false } },
         { type: "function", name: "bridge_propose_memory", description: "建立共同記憶新增或更新提案；只會進入待審核，不會直接寫入已核准記憶。", parameters: { type: "object", properties: { memory_key: { type: "string" }, category: { type: "string" }, title: { type: "string" }, content: { type: "string" }, request_key: { type: "string" }, proposal_action: { type: "string", enum: ["create", "update"] }, target_knowledge_id: { type: "string" }, expected_version: { type: "integer" } }, required: ["memory_key", "category", "title", "content", "request_key"], additionalProperties: false } },
+        { type: "function", name: "bridge_create_task", description: "建立內部工作並指派給 GPT 或 Muse；不會執行對外發布、客戶聯繫或金流操作。", parameters: { type: "object", properties: { title: { type: "string" }, description: { type: "string" }, task_type: { type: "string" }, assigned_agent: { type: "string", enum: ["chatgpt", "muse"] }, priority: { type: "integer" }, input_payload: { type: "object" }, idempotency_key: { type: "string" } }, required: ["title", "idempotency_key"], additionalProperties: false } },
         { type: "function", name: "bridge_list_tasks", description: "讀取 GPT 工作端目前可處理的任務清單。", parameters: { type: "object", properties: { status: { type: "string" }, limit: { type: "integer" } }, additionalProperties: false } },
         { type: "function", name: "bridge_get_task", description: "讀取指定任務、執行紀錄及成果。", parameters: { type: "object", properties: { task_id: { type: "string" } }, required: ["task_id"], additionalProperties: false } },
         { type: "function", name: "bridge_claim_task", description: "領取指派給 GPT 的 queued 任務。", parameters: { type: "object", properties: { task_id: { type: "string" } }, required: ["task_id"], additionalProperties: false } },
@@ -343,7 +344,7 @@ Deno.serve(async (req: Request) => {
       ];
       const toolAction: Record<string, string> = {
         bridge_memory_list: "memory_list",
-        bridge_propose_memory: "propose_memory",
+        bridge_propose_memory: "propose_memory",\n        bridge_create_task: "create_task",
         bridge_list_tasks: "list_tasks",
         bridge_get_task: "get_task",
         bridge_claim_task: "claim_task",
