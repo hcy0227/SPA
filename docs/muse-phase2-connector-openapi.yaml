@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: 美瑀SPA美學 AI Bridge
-  version: 2.0.0
+  version: 2.1.0
   description: >
     Muse/ChatGPT agent bridge for shared memory and task lifecycle.
     Configure the existing agent token as an HTTP Bearer credential in the connector.
@@ -47,6 +47,11 @@ paths:
                     - complete_task
                     - add_log
                     - add_result
+                    - block_task
+                    - fail_task
+                    - review_task
+                    - reopen_task
+                    - gpt_worker_tick
                 task_id:
                   type: string
                   format: uuid
@@ -119,6 +124,20 @@ paths:
                 result_type:
                   type: string
                   default: text
+                decision:
+                  type: string
+                  enum: [approve, rework, blocked]
+                note:
+                  type: string
+                  maxLength: 4000
+                improvements:
+                  type: array
+                  items: { type: string }
+                target_status:
+                  type: string
+                  enum: [queued, blocked, needs_approval]
+                record_result:
+                  type: boolean
                 artifact_url:
                   type: string
                   format: uri
