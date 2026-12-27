@@ -15,6 +15,7 @@ test("owner task queue includes tasks created by agent identities", async () => 
   const api = await read("../supabase/functions/ai-office-api/index.ts");
   const list = api.match(/if \(action === "task_list"\) \{([\s\S]*?)\n    \}/)?.[1] ?? "";
   const review = api.match(/if \(action === "task_review"\) \{([\s\S]*?)\n    \}\n\n    if \(action === "sync_load"/)?.[1] ?? "";
+  assert.match(list, /只有辦公室管理者可以查看完整任務清單/);
   assert.match(list, /from ai_ops\.tasks t order by t\.updated_at desc limit 100/);
   assert.doesNotMatch(list, /created_by\s*=/);
   assert.match(review, /where t\.id = \$1::uuid limit 1/);
