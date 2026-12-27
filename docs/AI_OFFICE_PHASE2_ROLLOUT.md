@@ -74,6 +74,11 @@ The actual five-minute execution loop must be owned by Muse's own recurring auto
 6. Verify Muse heartbeat → submit-for-review → owner approval/rework.
 7. Only then configure the five-minute Muse recurring poll. Do not claim it is active before a live end-to-end test.
 
-## Known deployment blocker to verify
+## AI provider configuration
 
-The current `ai-office-api` source calls the OpenAI Responses endpoint and checks `OPENAI_API_KEY`. Previous setup notes mention using a Groq key in that Secret. Do not change the Secret blindly. Before deployment, confirm which provider/key is actually configured and make the endpoint/model configuration consistent in a separately reviewed change.
+- `ai-office-api` now defaults to Groq's OpenAI-compatible Responses endpoint: `https://api.groq.com/openai/v1/responses`.
+- API key lookup order: `GROQ_API_KEY`, `AI_API_KEY`, then the existing `OPENAI_API_KEY` (the last supports the prior setup where a Groq key was stored under that name).
+- Default model: `openai/gpt-oss-20b`; override with `AI_MODEL`.
+- Override the provider base URL with `AI_API_BASE_URL` when using another OpenAI-compatible provider. The configured base URL must expose a compatible `/responses` endpoint and support the selected model.
+- No Secret was read or modified. A successful live request still requires a deployment-time health/API smoke test with the already-configured key.
+- Groq's Responses API is documented as beta; check its current model compatibility before changing the default.
