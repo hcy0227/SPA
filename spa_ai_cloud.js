@@ -670,7 +670,7 @@
     chats.forEach(x => chatMap.set(x.id ? 'id:'+x.id : [x.from,x.text].join('|'), x));
     out.chat = [...chatMap.values()]
       .filter(m => !(window.__isOldInterChatLine && window.__isOldInterChatLine(m)))
-      .slice(-200);
+      .slice(-1000);
     out.deletedIds = [...new Set([...(remote && remote.deletedIds || []), ...(local && local.deletedIds || [])])];
     out.agents = out.agents.filter(a => a.id === 'boss' || !out.deletedIds.includes(a.id));
     return out;
@@ -877,7 +877,7 @@
         state.chat.push({ id, from, text: body, created_at: row.created_at, thread_key: row.thread_key, task_id: row.task_id, message_type: row.message_type });
         changed = true;
       }
-      if (changed) { state.chat = state.chat.slice(-200); renderChat(); saveNow(true); }
+      if (changed) { state.chat = state.chat.slice(-1000); renderChat(); saveNow(true); }
       window.__officeMessageCenter = { ok: true, count: data.messages.length, checked_at: new Date().toISOString() };
     } catch (e) {
       window.__officeMessageCenter = { ok: false, error: String(e && e.message || e), checked_at: new Date().toISOString() };
@@ -893,7 +893,7 @@
     const id = fixedId || ('cloud_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,7));
     if ((state.chat || []).some(m => m && (m.id === id || (m.from === from && String(m.text || '') === String(text || '') && Math.abs(new Date(m.created_at || Date.now()).getTime() - Date.now()) < 20000)))) return;
     state.chat.push({ id, from, text, created_at: new Date().toISOString() });
-    state.chat = state.chat.slice(-200);
+    state.chat = state.chat.slice(-1000);
     renderChat(); saveNow(true);
   }
 
