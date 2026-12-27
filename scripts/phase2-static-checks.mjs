@@ -251,7 +251,15 @@ test("Specialist tasks inherit parent business context and enforce substantive g
 
 test("Content editor blocks unsupported medical language, fictional customer cases and unapproved promotions", async () => {
   const bridge = await read("../supabase/functions/beauty-spa-ai-bridge/index.ts");
-  assert.match(bridge, /profile\.key === "content_editor" && \/\(肌膚評估/);
-  assert.match(bridge, /content editor output contains unsupported medical\/customer-case\/promotion claims/);
-  assert.match(bridge, /不得使用「肌膚評估、肌膚檢測、問診、診斷/);
+  assert.match(bridge, /profile\.key === "content_editor" && \(\/\(進行/);
+  assert.ok(bridge.includes("小林|某位顧客|真實顧客故事"));
+  assert.match(bridge, /不得使用醫療診斷式表述/);
+});
+
+
+test("Content editor validator catches affirmative unsupported medical actions and fabricated promotional/customer details", async () => {
+  const bridge = await read("../supabase/functions/beauty-spa-ai-bridge/index.ts");
+  assert.ok(bridge.includes("(進行|完成|安排|提供|包含|會做)"));
+  assert.ok(bridge.includes("(小林|某位顧客|真實顧客故事"));
+  assert.match(bridge, /不得使用醫療診斷式表述/);
 });

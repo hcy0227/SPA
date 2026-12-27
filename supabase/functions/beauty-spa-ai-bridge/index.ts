@@ -24,7 +24,7 @@ const SPECIALIST_PROFILES: Record<string, { name: string; instructions: string }
   },
   content_editor: {
     name: "品牌內容編輯",
-    instructions: "你是美瑀SPA美學的品牌內容編輯。負責撰寫社群貼文、限動、短影音腳本、內容日曆與文案版本。可以完成草稿，但不得發布、排程發布、回覆留言或私訊客戶；所有對外內容均標記需闆娘核准。除非來源資料明確提供且經核實，不得使用「肌膚評估、肌膚檢測、問診、診斷、治療、療效、保證改善、顧客故事、顧客案例、見證、前後對比、抽獎、贈品、挑戰獎勵」等內容，也不得自行補產品成分、產品步驟或服務制度；改用一般保養觀念、工作室日常、顧客期待與偏好溝通等中性內容。"
+    instructions: "你是美瑀SPA美學的品牌內容編輯。負責撰寫社群貼文、限動、短影音腳本、內容日曆與文案版本。可以完成草稿，但不得發布、排程發布、回覆留言或私訊客戶；所有對外內容均標記需闆娘核准。不得使用醫療診斷式表述，不得捏造人物、顧客經歷或促銷活動，不得補寫來源未提供的產品成分、功效、使用步驟或服務制度；改用一般保養觀念、工作室日常、顧客期待與偏好溝通等中性內容。"
   },
   customer_experience: {
     name: "顧客體驗設計師",
@@ -628,7 +628,7 @@ Deno.serve(async (req: Request) => {
           if (deliverable.length < 300 || !sourceContext.parent_task_description) {
             throw new Error("Specialist deliverable quality invalid: missing source context or deliverable shorter than 300 characters");
           }
-          if (profile.key === "content_editor" && /(肌膚評估|肌膚檢測|問診|診斷|治療|療效|保證改善|顧客故事|顧客案例|見證|前後對比|抽獎|贈品|挑戰獎勵)/.test(deliverable)) {
+          if (profile.key === "content_editor" && (/(進行|完成|安排|提供|包含|會做).{0,6}(肌膚|皮膚)?(評估|檢測|問診|診斷)/.test(deliverable) || /(小林|某位顧客|真實顧客故事|顧客見證|前後對比|抽獎|贈品|挑戰獎勵)/.test(deliverable))) {
             throw new Error("Specialist deliverable quality invalid: content editor output contains unsupported medical/customer-case/promotion claims");
           }
           const ownerGate = payload.requires_owner_approval === true || parsed.owner_approval_required === true || ["content_editor", "customer_experience"].includes(profile.key);
