@@ -169,8 +169,11 @@ Deno.serve(async (req: Request) => {
 
 
     if (action === "task_list") {
+      const member = await officeMember(String(user.id));
+      if (!member || !["owner", "admin"].includes(member.role)) {
+        return json({ error: "只有辦公室管理者可以查看完整任務清單。" }, 403, origin);
+      }
       // Tasks are created by agent identities (chatgpt/muse), not auth user UUIDs.
-      // The authenticated office-member gate above scopes this management view.
       const rows = await sql.unsafe(
         "select t.*, case when t.status = 'in_progress' and coalesce(t.last_heartbeat_at, t.started_at, t.updated_at) < now() - interval '30 minutes' then 'stale' else t.status end as display_status, exists(select 1 from ai_ops.results r where r.task_id = t.id) as has_result from ai_ops.tasks t order by t.updated_at desc limit 100",
       );
