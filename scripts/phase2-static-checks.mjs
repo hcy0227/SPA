@@ -247,3 +247,11 @@ test("Specialist tasks inherit parent business context and enforce substantive g
   assert.match(bridge, /Specialist deliverable quality invalid/);
   assert.match(bridge, /evidence: \[/);
 });
+
+
+test("Content editor blocks unsupported medical language, fictional customer cases and unapproved promotions", async () => {
+  const bridge = await read("../supabase/functions/beauty-spa-ai-bridge/index.ts");
+  assert.match(bridge, /profile\.key === "content_editor" && \/\(肌膚評估/);
+  assert.match(bridge, /content editor output contains unsupported medical\/customer-case\/promotion claims/);
+  assert.match(bridge, /不得使用「肌膚評估、肌膚檢測、問診、診斷/);
+});
