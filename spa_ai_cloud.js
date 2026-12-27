@@ -643,7 +643,10 @@
           showToast('毛毛已回覆 ✓');
           removePending(item.id);
           syncIfChanged();
-        } else if (st === 'needs_approval' || st === 'blocked') {\n          const hasResult = (result.results || []).length > 0 || (result.task.output_payload && Object.keys(result.task.output_payload).length > 0);\n          showTaskReview(item.id, st, hasResult);\n        } else if (st === 'failed' || st === 'cancelled') {
+        } else if (st === 'needs_approval' || st === 'blocked') {
+          const hasResult = (result.results || []).length > 0 || (result.task.output_payload && Object.keys(result.task.output_payload).length > 0);
+          showTaskReview(item.id, st, hasResult);
+        } else if (st === 'failed' || st === 'cancelled') {
           pushMessage('maomao', '這筆任務沒有完成（' + st + '），請再交辦一次或在 Muse 聊天跟我說。', 'cloud_task_' + item.id);
           removePending(item.id);
           syncIfChanged();
