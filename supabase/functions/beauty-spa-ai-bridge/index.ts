@@ -199,12 +199,12 @@ async function callGptModel(instructions: string, input: string) {
 
 async function insertLog(taskId: string, actor: string, eventType: string, message: string, details: unknown = {}) {
   const rows = await sql`insert into ai_ops.task_logs (task_id, actor, event_type, message, details)
-    values (${taskId}, ${actor}, ${eventType}, ${String(message).slice(0, 4000)}, ${JSON.stringify(details ?? {})}::jsonb) returning *`;
+    values (${taskId}, ${actor}, ${eventType}, ${String(message).slice(0, 4000)}, ${sql.json(details ?? {})}) returning *`;
   return rows[0];
 }
 async function insertResult(taskId: string, agent: string, content: unknown, resultType = "text") {
   const rows = await sql`insert into ai_ops.results (task_id, agent, result_type, content)
-    values (${taskId}, ${agent}, ${resultType}, ${JSON.stringify(content)}::jsonb) returning *`;
+    values (${taskId}, ${agent}, ${resultType}, ${sql.json(content)}) returning *`;
   return rows[0];
 }
 
@@ -350,7 +350,7 @@ Deno.serve(async (req: Request) => {
         if (updated.length) {
           await sql`
             insert into ai_ops.task_logs (task_id, actor, event_type, message, details)
-            values (${item.id}, 'system', 'stale_sweep', 'No agent heartbeat for 30 minutes; task moved to a reviewable state.', ${JSON.stringify({previous_status:item.status, next_status:nextStatus})}::jsonb)
+            values (${item.id}, 'system', 'stale_sweep', 'No agent heartbeat for 30 minutes; task moved to a reviewable state.', ${sql.json({previous_status:item.status, next_status:nextStatus})})
           `;
           changed.push(updated[0]);
         }
@@ -426,6 +426,15 @@ Deno.serve(async (req: Request) => {
             or (t.assigned_agent = 'chatgpt' and t.input_payload->>'workflow' = 'specialist_work')
           )
           and exists(select 1 from ai_ops.results r where r.task_id = t.id)
+          and (
+            t.input_payload->>'workflow' is distinct from 'coordinate_specialists'
+            or not exists (
+              select 1
+              from jsonb_array_elements_text(coalesce(t.input_payload->'specialist_task_ids', '[]'::jsonb)) as ids(child_id)
+              join ai_ops.tasks child on child.id = ids.child_id::uuid
+              where child.status not in ('completed', 'blocked', 'failed', 'cancelled')
+            )
+          )
         order by t.updated_at asc limit 1`;
       if (reviewable.length) {
         const task = reviewable[0];
@@ -433,7 +442,17 @@ Deno.serve(async (req: Request) => {
           sql`select actor, event_type, message, details, created_at from ai_ops.task_logs where task_id = ${task.id} order by created_at`,
           sql`select agent, result_type, content, created_at from ai_ops.results where task_id = ${task.id} order by created_at`,
         ]);
-        const evidence = JSON.stringify({ task: { id: task.id, title: task.title, description: task.description, task_type: task.task_type, input_payload: task.input_payload, created_at: task.created_at, started_at: task.started_at }, logs, results }).slice(0, 16000);
+        const childIds = task.input_payload?.workflow === "coordinate_specialists" && Array.isArray(task.input_payload?.specialist_task_ids)
+          ? task.input_payload.specialist_task_ids.slice(0, 4) : [];
+        const childTasks = childIds.length ? await `
+          select t.id, t.title, t.status, t.assigned_agent, t.output_payload,
+            coalesce((select json_agg(json_build_object('agent', r.agent, 'result_type', r.result_type, 'content', r.content, 'created_at', r.created_at) order by r.created_at)
+              from ai_ops.results r where r.task_id = t.id), '[]'::json) as results,
+            coalesce((select json_agg(json_build_object('actor', l.actor, 'event_type', l.event_type, 'message', l.message, 'created_at', l.created_at) order by l.created_at)
+              from ai_ops.task_logs l where l.task_id = t.id), '[]'::json) as logs
+          from ai_ops.tasks t where t.id = any(${childIds}::uuid[]) order by t.created_at
+        ` : [];
+        const evidence = JSON.stringify({ task: { id: task.id, title: task.title, description: task.description, task_type: task.task_type, input_payload: task.input_payload, created_at: task.created_at, started_at: task.started_at }, logs, results, specialist_children: childTasks }).slice(0, 24000);
         const model = await callGptJsonModel(
           "你是美瑀SPA美學 AI 辦公室的 GPT 正式審核者。只依原始任務、專業角色、log 與 result 證據審核，不可假設未記錄的工作已完成。若成果只是社群文案、活動企劃或關懷話術草稿，可核准其內部交付，但必須在審核紀錄明確保留「對外發布/傳送前需闆娘核准」；不得把草稿描述成已發布或已傳送。涉及實際客戶敏感資料、金流、付款、價格變更、刪除或 Secrets 修改的執行要求，一律 blocked。成果符合驗收標準且證據完整才 approve；可補做則 rework。只輸出 JSON：{\"decision\":\"approve|rework|blocked\",\"note\":\"繁體中文審核結論\",\"improvements\":[\"改善建議\"]}",
           evidence,
@@ -463,6 +482,7 @@ Deno.serve(async (req: Request) => {
             or input_payload->>'workflow' in ('plan_task', 'acceptance_plan', 'specialist_work')
             or (jsonb_typeof(input_payload) = 'string' and (input_payload#>>'{}') like '%"auto_worker":true%')
             or (jsonb_typeof(input_payload) = 'string' and (input_payload#>>'{}') like '%"workflow":"acceptance_plan"%')
+            or (jsonb_typeof(input_payload) = 'string' and (input_payload#>>'{}') like '%"workflow":"specialist_work"%')
           )
         order by priority desc, created_at asc limit 1`;
       if (!queued.length) return reply({ ok: true, action_taken: "no_work", tick_started_at: tickStartedAt });
@@ -511,7 +531,7 @@ Deno.serve(async (req: Request) => {
               childRows = await sql`insert into ai_ops.tasks
                 (title, description, task_type, assigned_agent, status, priority, input_payload, created_by, idempotency_key)
                 values (${spec.title}, ${spec.description}, 'specialist_work', 'chatgpt', 'queued', ${task.priority},
-                  ${JSON.stringify(childPayload)}::jsonb, 'chatgpt', ${childKey}) returning *`;
+                  ${sql.json(childPayload)}, 'chatgpt', ${childKey}) returning *`;
               await insertLog(childRows[0].id, "chatgpt", "task_created", "GPT delegated a real model execution to a specialist role", { parent_task_id: task.id, specialist_role: spec.role, specialist_name: specialistProfile(spec.role)?.name });
             }
             createdChildren.push({ id: childRows[0].id, title: childRows[0].title, specialist_role: spec.role, duplicate });
@@ -534,7 +554,7 @@ Deno.serve(async (req: Request) => {
                 values (
                   ${String(parsed.muse_task?.title ?? "Muse 專業員工協作追蹤").slice(0, 200)},
                   ${(String(parsed.muse_task?.description ?? "請追蹤下列專業工作包；逐筆使用 get_task 讀取狀態、log 與 result，直到所有子任務完成審核或明確 blocked/failed。彙整已核准成果、阻塞原因及待闆娘核准項目，再提交正式審核。不得提前完成協調任務，不得偽造結果，也不得執行對外發布、客戶聯繫、價格或金流操作。") + "\\n專業工作包 ID：" + createdChildren.map((child: any) => child.id).join(", ")).slice(0, 8000)},
-                  'general', 'muse', 'queued', ${task.priority}, ${JSON.stringify(coordinatorPayload)}::jsonb, 'chatgpt', ${coordinatorKey}
+                  'general', 'muse', 'queued', ${task.priority}, ${sql.json(coordinatorPayload)}, 'chatgpt', ${coordinatorKey}
                 ) returning *`;
               await insertLog(coordinatorRows[0].id, "chatgpt", "task_created", "Muse coordinator task created for specialist work packages", { parent_task_id: task.id, specialist_task_ids: createdChildren.map((child: any) => child.id) });
             }
@@ -549,7 +569,7 @@ Deno.serve(async (req: Request) => {
               childRows = await sql`insert into ai_ops.tasks (title, description, task_type, assigned_agent, status, priority, input_payload, created_by, idempotency_key)
                 values (${String(childSpec.title ?? task.title).slice(0, 200)}, ${String(childSpec.description ?? parsed.plan ?? task.description ?? "").slice(0, 8000)},
                   ${String(childSpec.task_type ?? "general")}, 'muse', 'queued', ${task.priority},
-                  ${JSON.stringify({ ...(childSpec.input_payload && typeof childSpec.input_payload === "object" ? childSpec.input_payload : {}), requires_gpt_review: true, parent_task_id: task.id })}::jsonb,
+                  ${sql.json({ ...(childSpec.input_payload && typeof childSpec.input_payload === "object" ? childSpec.input_payload : {}), requires_gpt_review: true, parent_task_id: task.id })},
                   'chatgpt', ${childKey}) returning *`;
               await insertLog(childRows[0].id, "chatgpt", "task_created", "GPT planned and queued Muse task", { parent_task_id: task.id });
             }
@@ -557,7 +577,7 @@ Deno.serve(async (req: Request) => {
           }
           const planResult = { planner: "chatgpt", plan: String(parsed.plan ?? ""), specialist_tasks: createdChildren, muse_coordinator_task: coordinator, child_task_ids: createdChildren.map((child: any) => child.id), model: model.model, response_id: model.response_id };
           const result = await insertResult(task.id, "chatgpt", planResult, "gpt_plan");
-          const completed = await sql`update ai_ops.tasks set status = 'completed', output_payload = ${JSON.stringify(planResult)}::jsonb,
+          const completed = await sql`update ai_ops.tasks set status = 'completed', output_payload = ${sql.json(planResult)},
             updated_at = now(), completed_at = now(), last_heartbeat_at = null where id = ${task.id} and status = 'in_progress' returning *`;
           await insertLog(task.id, "chatgpt", "completed", "GPT planning completed and specialist work packages queued", { child_task_ids: createdChildren.map((child: any) => child.id), muse_coordinator_task_id: coordinator?.id ?? null, result_id: result.id });
           return reply({ ok: true, action_taken: "gpt_plan", task: completed[0], specialist_tasks: createdChildren, muse_coordinator_task: coordinator, tick_started_at: tickStartedAt });
@@ -593,7 +613,7 @@ Deno.serve(async (req: Request) => {
             response_id: model.response_id
           };
           const result = await insertResult(task.id, "chatgpt", specialistResult, "specialist_deliverable");
-          const updated = await sql`update ai_ops.tasks set status = 'needs_approval', output_payload = ${JSON.stringify(specialistResult)}::jsonb,
+          const updated = await sql`update ai_ops.tasks set status = 'needs_approval', output_payload = ${sql.json(specialistResult)},
             updated_at = now(), completed_at = null, last_heartbeat_at = null where id = ${task.id} and status = 'in_progress' returning *`;
           await insertLog(task.id, "chatgpt", "submitted_for_review", "Specialist role completed a real model execution and submitted its deliverable for GPT review", { specialist_role: profile.key, specialist_name: profile.name, result_id: result.id, owner_approval_required: ownerGate, model: model.model });
           return reply({ ok: true, action_taken: "specialist_deliverable", task: updated[0], result_id: result.id, specialist: profile, owner_approval_required: ownerGate, tick_started_at: tickStartedAt });
@@ -605,7 +625,7 @@ Deno.serve(async (req: Request) => {
         const result = await insertResult(task.id, "chatgpt", { content: model.text, model: model.model, response_id: model.response_id }, "gpt_result");
         const needsOwner = payload.requires_owner_approval === true;
         const nextStatus = needsOwner ? "needs_approval" : "completed";
-        const updated = await sql`update ai_ops.tasks set status = ${nextStatus}, output_payload = ${JSON.stringify({ reply: model.text })}::jsonb,
+        const updated = await sql`update ai_ops.tasks set status = ${nextStatus}, output_payload = ${sql.json({ reply: model.text })},
           updated_at = now(), completed_at = case when ${nextStatus} = 'completed' then now() else null end, last_heartbeat_at = null
           where id = ${task.id} and status = 'in_progress' returning *`;
         await insertLog(task.id, "chatgpt", needsOwner ? "submitted_for_review" : "completed", needsOwner ? "GPT result submitted for owner review" : "GPT task completed", { result_id: result.id });
@@ -632,7 +652,7 @@ Deno.serve(async (req: Request) => {
       const assigned = body.assigned_agent === "chatgpt" || body.assigned_agent === "muse"
         ? body.assigned_agent : (agent === "chatgpt" ? "muse" : "chatgpt");
       const priority = Math.min(5, Math.max(1, Number(body.priority ?? 3)));
-      const input = JSON.stringify(body.input_payload ?? {});
+      const input = body.input_payload ?? {};
       if (body.idempotency_key) {
         const existing = await sql`select * from ai_ops.tasks where idempotency_key = ${body.idempotency_key} limit 1`;
         if (existing.length) return reply({ ok: true, task: existing[0], duplicate: true });
@@ -642,12 +662,12 @@ Deno.serve(async (req: Request) => {
           (title, description, task_type, assigned_agent, status, priority, input_payload, created_by, idempotency_key)
         values
           (${title}, ${body.description ?? null}, ${body.task_type ?? "general"}, ${assigned}, 'queued',
-           ${priority}, ${input}::jsonb, ${agent}, ${body.idempotency_key ?? null})
+           ${priority}, ${sql.json(input)}, ${agent}, ${body.idempotency_key ?? null})
         returning *
       `;
       const task = rows[0];
       await sql`insert into ai_ops.task_logs (task_id, actor, event_type, message, details)
-        values (${task.id}, ${agent}, 'task_created', 'Task created and queued', ${JSON.stringify({assigned_agent:assigned})}::jsonb)`;
+        values (${task.id}, ${agent}, 'task_created', 'Task created and queued', ${sql.json({assigned_agent:assigned})})`;
       return reply({ ok: true, task }, 201);
     }
 
@@ -667,7 +687,12 @@ Deno.serve(async (req: Request) => {
       const rows = await sql`select * from ai_ops.tasks where id = ${body.task_id} limit 1`;
       if (!rows.length) return reply({ error: "Task not found" }, 404);
       const task = rows[0];
-      const museMayTrackSpecialist = agent === "muse" && task.input_payload?.workflow === "specialist_work" && task.input_payload?.work_scope === "internal_only";
+      let taskPayload: any = task.input_payload;
+      if (typeof taskPayload === "string") {
+        try { taskPayload = JSON.parse(taskPayload); } catch { taskPayload = {}; }
+      }
+      task.input_payload = taskPayload;
+      const museMayTrackSpecialist = agent === "muse" && taskPayload?.workflow === "specialist_work" && taskPayload?.work_scope === "internal_only";
       if (task.assigned_agent !== agent && task.created_by !== agent && !museMayTrackSpecialist) return reply({ error: "Forbidden" }, 403);
       const [logs, results] = await Promise.all([
         sql`select * from ai_ops.task_logs where task_id = ${task.id} order by created_at`,
@@ -699,16 +724,16 @@ Deno.serve(async (req: Request) => {
       if (rows[0].input_payload?.requires_gpt_review === true) {
         return reply({ error: "This task requires GPT review; use submit_for_review instead of complete_task" }, 409);
       }
-      const output = JSON.stringify(body.output_payload);
+      const output = body.output_payload;
       const updated = await sql`
-        update ai_ops.tasks set status = 'completed', output_payload = ${output}::jsonb,
+        update ai_ops.tasks set status = 'completed', output_payload = ${sql.json(output)},
           updated_at = now(), completed_at = now(), last_heartbeat_at = null where id = ${body.task_id} and status in ('claimed', 'in_progress') returning *
       `;
       if (!updated.length) return reply({ error: "Task is not in a completable state" }, 409);
       if (body.record_result !== false) {
         await sql`
           insert into ai_ops.results (task_id, agent, result_type, content, artifact_url)
-          values (${body.task_id}, ${agent}, ${body.result_type ?? "text"}, ${output}::jsonb, ${body.artifact_url ?? null})
+          values (${body.task_id}, ${agent}, ${body.result_type ?? "text"}, ${sql.json(output)}, ${body.artifact_url ?? null})
         `;
       }
       await sql`
@@ -722,10 +747,10 @@ Deno.serve(async (req: Request) => {
       if (!body.task_id || !body.message) return reply({ error: "task_id and message are required" }, 400);
       const rows = await sql`select id, assigned_agent, created_by from ai_ops.tasks where id = ${body.task_id} limit 1`;
       if (!rows.length || (rows[0].assigned_agent !== agent && rows[0].created_by !== agent)) return reply({ error: "Forbidden" }, 403);
-      const details = JSON.stringify(body.details ?? {});
+      const details = body.details ?? {};
       const logs = await sql`
         insert into ai_ops.task_logs (task_id, actor, event_type, message, details)
-        values (${body.task_id}, ${agent}, ${body.event_type ?? "note"}, ${String(body.message).slice(0,4000)}, ${details}::jsonb)
+        values (${body.task_id}, ${agent}, ${body.event_type ?? "note"}, ${String(body.message).slice(0,4000)}, ${sql.json(details)})
         returning *
       `;
       return reply({ ok: true, log: logs[0] }, 201);
@@ -735,10 +760,10 @@ Deno.serve(async (req: Request) => {
       if (!body.task_id || body.content === undefined) return reply({ error: "task_id and content are required" }, 400);
       const rows = await sql`select id, assigned_agent, created_by from ai_ops.tasks where id = ${body.task_id} limit 1`;
       if (!rows.length || (rows[0].assigned_agent !== agent && rows[0].created_by !== agent)) return reply({ error: "Forbidden" }, 403);
-      const content = JSON.stringify(body.content);
+      const content = body.content;
       const results = await sql`
         insert into ai_ops.results (task_id, agent, result_type, content, artifact_url)
-        values (${body.task_id}, ${agent}, ${body.result_type ?? "text"}, ${content}::jsonb, ${body.artifact_url ?? null})
+        values (${body.task_id}, ${agent}, ${body.result_type ?? "text"}, ${sql.json(content)}, ${body.artifact_url ?? null})
         returning *
       `;
       return reply({ ok: true, result: results[0] }, 201);
