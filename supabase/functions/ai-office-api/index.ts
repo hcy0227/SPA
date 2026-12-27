@@ -102,7 +102,7 @@ Deno.serve(async (req: Request) => {
       if (!proposalId || !["approve", "reject"].includes(decision)) {
         return json({ error: "需要 proposal_id 與 approve/reject 決定。" }, 400, origin);
       }
-      const outcome = await sql.begin(async (tx: any) => {
+      const outcome: any = await sql.begin(async (tx: any) => {
         const rows = await tx.unsafe("select * from ai_ops.knowledge_proposals where id = $1::uuid for update", [proposalId]);
         if (!rows.length) return { error: "找不到記憶提案。" };
         const proposal = rows[0];
