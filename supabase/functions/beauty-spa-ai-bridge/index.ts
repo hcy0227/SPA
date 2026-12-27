@@ -475,31 +475,6 @@ Deno.serve(async (req: Request) => {
           return reply({ ok: true, action_taken: "specialist_deliverable", task: updated[0], result_id: result.id, specialist: profile, owner_approval_required: ownerGate, tick_started_at: tickStartedAt });
         }
         const model = await callGptModel(
-            "你是美瑀SPA美學 AI 辦公室的 GPT 規劃者。依任務規格規劃一筆可由 Muse 執行的安全內部任務。不得規劃客戶資料、金流、公開發布、價格變更、刪除資料或修改 Secrets。只輸出 JSON：{\"plan\":\"繁體中文規劃與驗收標準\",\"muse_task\":{\"title\":\"標題\",\"description\":\"完整執行說明與驗收標準\",\"task_type\":\"general\",\"input_payload\":{\"requires_gpt_review\":true}}}",
-            JSON.stringify({ title: task.title, description: task.description, input_payload: payload }).slice(0, 12000),
-          );
-          const parsed = parseModelJson(model.text);
-          const childSpec = parsed.muse_task && typeof parsed.muse_task === "object" ? parsed.muse_task : {};
-          const childTitle = String(childSpec.title ?? task.title).slice(0, 200);
-          const childDescription = String(childSpec.description ?? parsed.plan ?? task.description ?? "").slice(0, 8000);
-          const childPayload = { ...(childSpec.input_payload && typeof childSpec.input_payload === "object" ? childSpec.input_payload : {}), requires_gpt_review: true, parent_task_id: task.id, acceptance_run_id: payload.acceptance_run_id ?? null };
-          const childKey = String(payload.child_idempotency_key ?? ("gpt-plan-" + task.id)).slice(0, 160);
-          let childRows = await sql`select * from ai_ops.tasks where idempotency_key = ${childKey} limit 1`;
-          let duplicate = childRows.length > 0;
-          if (!duplicate) {
-            childRows = await sql`insert into ai_ops.tasks (title, description, task_type, assigned_agent, status, priority, input_payload, created_by, idempotency_key)
-              values (${childTitle}, ${childDescription}, ${String(childSpec.task_type ?? "general")}, 'muse', 'queued', ${task.priority}, ${JSON.stringify(childPayload)}::jsonb, 'chatgpt', ${childKey}) returning *`;
-            await insertLog(childRows[0].id, "chatgpt", "task_created", "GPT planned and queued Muse task", { parent_task_id: task.id });
-          }
-          const child = childRows[0];
-          const planResult = { planner: "chatgpt", plan: String(parsed.plan ?? ""), child_task_id: child.id, duplicate, model: model.model, response_id: model.response_id };
-          const result = await insertResult(task.id, "chatgpt", planResult, "gpt_plan");
-          const completed = await sql`update ai_ops.tasks set status = 'completed', output_payload = ${JSON.stringify(planResult)}::jsonb,
-            updated_at = now(), completed_at = now(), last_heartbeat_at = null where id = ${task.id} and status = 'in_progress' returning *`;
-          await insertLog(task.id, "chatgpt", "completed", "GPT planning completed and Muse task queued", { child_task_id: child.id, result_id: result.id });
-          return reply({ ok: true, action_taken: "gpt_plan", task: completed[0], child_task: child, duplicate, tick_started_at: tickStartedAt });
-        }
-        const model = await callGptModel(
           "你是美瑀SPA美學 AI 辦公室的 GPT 工作者。只完成內部分析、規劃或審核文字，不執行對外發布、客戶聯繫、金流、價格變更、刪除或 Secrets 修改。需要闆娘核准時明確標示。輸出繁體中文成果、證據、未完成事項與改善建議。",
           JSON.stringify({ title: task.title, description: task.description, input_payload: payload }).slice(0, 12000),
         );
