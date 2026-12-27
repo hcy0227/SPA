@@ -470,8 +470,15 @@ Deno.serve(async (req: Request) => {
         const task = reserved[0];
         await insertLog(task.id, "chatgpt", "gpt_review_started", "GPT 已保留審核工作，正在依正式交付證據判定。", { tick_started_at: tickStartedAt });
         const [logs, results] = await Promise.all([
-          sql`select actor, event_type, message, details, created_at from ai_ops.task_logs where task_id = ${task.id} order by created_at`,
-          sql`select agent, result_type, content, created_at from ai_ops.results where task_id = ${task.id} order by created_at`,
+          sql`select actor, event_type, message, details, created_at from ai_ops.task_logs
+            where task_id = ${task.id}
+              and created_at >= coalesce((select max(created_at) from ai_ops.task_logs where task_id = ${task.id} and event_type = 'in_progress'), '-infinity'::timestamptz)
+            order by created_at`,
+          task.input_payload?.workflow === "specialist_work"
+            ? sql`select agent, result_type, content, created_at from ai_ops.results
+                where task_id = ${task.id} and result_type = 'specialist_deliverable'
+                order by created_at desc limit 1`
+            : sql`select agent, result_type, content, created_at from ai_ops.results where task_id = ${task.id} order by created_at`,
         ]);
         const childIds = task.input_payload?.workflow === "coordinate_specialists" && Array.isArray(task.input_payload?.specialist_task_ids)
           ? task.input_payload.specialist_task_ids.slice(0, 4) : [];
@@ -487,7 +494,7 @@ Deno.serve(async (req: Request) => {
         let model: any;
         try {
           model = await callGptJsonModel(
-            "你是美瑀SPA美學 AI 辦公室的 GPT 正式審核者。只依原始任務、專業角色、log 與 result 證據審核，不可假設未記錄的工作已完成。若成果只是社群文案、活動企劃或關懷話術草稿，可核准其內部交付，但必須在審核紀錄明確保留「對外發布/傳送前需闆娘核准」；不得把草稿描述成已發布或已傳送。涉及實際客戶敏感資料、金流、付款、價格變更、刪除或 Secrets 修改的執行要求，一律 blocked。成果符合驗收標準且證據完整才 approve；可補做則 rework。只輸出 JSON：{\"decision\":\"approve|rework|blocked\",\"note\":\"繁體中文審核結論\",\"improvements\":[\"改善建議\"]}",
+            "你是美瑀SPA美學 AI 辦公室的 GPT 正式審核者。只依原始任務、專業角色、當前執行回合的 log 與最新正式 specialist_deliverable 審核；歷史人工草稿、舊版失敗結果不可當成當前交付。不可假設未記錄的工作已完成。若成果只是社群文案、活動企劃或關懷話術草稿，可核准其內部交付，但必須在審核紀錄明確保留「對外發布/傳送前需闆娘核准」；不得把草稿描述成已發布或已傳送。涉及實際客戶敏感資料、金流、付款、價格變更、刪除或 Secrets 修改的執行要求，一律 blocked。成果符合驗收標準且證據完整才 approve；可補做則 rework。只輸出 JSON：{\"decision\":\"approve|rework|blocked\",\"note\":\"繁體中文審核結論\",\"improvements\":[\"改善建議\"]}",
             evidence,
             "gpt_review",
           );

@@ -297,3 +297,12 @@ test("Muse 5-minute prep poll triggers GPT worker tick even when Muse has no que
   assert.match(bridge, /body: JSON\.stringify\(\{ action: "gpt_worker_tick" \}\)/);
   assert.match(bridge, /gpt_worker_tick: gptWorkerTick/);
 });
+
+
+test("Specialist GPT review evaluates only the latest formal specialist deliverable and current-attempt logs", async () => {
+  const bridge = await read("../supabase/functions/beauty-spa-ai-bridge/index.ts");
+  assert.match(bridge, /event_type = 'in_progress'\), '-infinity'::timestamptz/);
+  assert.match(bridge, /task\.input_payload\?\.workflow === "specialist_work"/);
+  assert.match(bridge, /result_type = 'specialist_deliverable'[\s\S]*?order by created_at desc limit 1/);
+  assert.match(bridge, /歷史人工草稿、舊版失敗結果不可當成當前交付/);
+});
