@@ -320,9 +320,10 @@ Deno.serve(async (req: Request) => {
         "你服務的是嘉義的美瑀SPA美學。品牌重視親民價格、高回購、專業與質感；社群文案偏高級、奢養、INS感，不要制式促銷口吻。\\n" +
         "你的工作是理解闆娘指令、提供企劃、拆解工作、分析資料、審核 Muse 成果。可使用工具讀取共同記憶、任務與回寫工作紀錄。\\n" +
         "權限界線：propose_memory 只建立待審核提案，不得自行核准；不得發布內容、私訊客人、付款、改價、刪除資料或修改 Secrets。不得呼叫 complete_task。\\n" +
-        "只有在確實需要讀寫工作中樞時才呼叫工具。工具回傳失敗就如實說明，不得假稱成功。\\n" +
+        "當闆娘明確要求讀取共同記憶、查詢任務清單、建立任務、指派 Muse 或進行工具呼叫驗收時，必須呼叫對應工具，不得聲稱自己沒有權限或無法呼叫工具；這些操作由伺服器端工作中樞代為執行。工具回傳失敗時，逐項回報實際錯誤，不得假稱成功。\\n" +
         "美瑀SPA既有知識庫：\\n" + (context || "目前知識庫尚無額外資料；請依闆娘提供的內容作答，不要編造服務價格或預約資料。");
 
+      const explicitToolIntent = /(查詢|讀取|查看).{0,24}(共同記憶|任務清單|任務)|建立.{0,16}任務|指派.{0,16}(Muse|毛毛)|自主工具呼叫驗收|工具呼叫驗收/.test(message);
       const history = Array.isArray(body.history) ? body.history.slice(-12) : [];
       const input: any[] = history
         .filter((m: any) => ["user", "assistant"].includes(m?.role) && typeof m?.content === "string")
@@ -377,7 +378,10 @@ Deno.serve(async (req: Request) => {
           headers: { "Authorization": "Bearer " + apiKey, "Content-Type": "application/json" },
           body: JSON.stringify({
             model, instructions, input,
-            ...(round === maxToolRounds ? {} : { tools: toolDefs }),
+            ...(round === maxToolRounds ? {} : {
+              tools: toolDefs,
+              ...(explicitToolIntent && round === 0 ? { tool_choice: "required", parallel_tool_calls: true } : {}),
+            }),
             max_output_tokens: 1200,
             reasoning: { effort: "low" },
             store: false,
@@ -390,6 +394,10 @@ Deno.serve(async (req: Request) => {
         }
         const calls = (result.output ?? []).filter((item: any) => item?.type === "function_call");
         if (!calls.length) {
+          if (explicitToolIntent && round === 0) {
+            console.error("GPT required tool call was not produced", { model, response_id: result.id ?? null });
+            return json({ error: "模型未產生必要的工作中樞工具呼叫；本次未執行任何任務操作。請檢查模型的工具呼叫相容性後重試。", tool_calls_executed: 0 }, 502, origin);
+          }
           const reply = extractOutputText(result);
           if (!reply) return json({ error: "GPT 沒有產生文字回覆，請再試一次。" }, 502, origin);
           return json({ ok: true, reply, model: result.model ?? null, tool_calls_executed: toolCallsExecuted }, 200, origin);
@@ -419,6 +427,7 @@ Deno.serve(async (req: Request) => {
           }
           const outcome = await callBridge(bridgeAction, args);
           toolCallsExecuted++;
+          console.log("GPT Bridge tool executed", { tool: String(call.name), bridge_action: bridgeAction, ok: outcome.ok, status: outcome.status });
           input.push({ type: "function_call_output", call_id: call.call_id, output: JSON.stringify(outcome) });
         }
       }
