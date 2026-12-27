@@ -46,7 +46,7 @@ async function officeMember(userId: string) {
 
 function rankKnowledgeForMessage(rows: any[], message: string): any[] {
   const stop = new Set(["這個","那個","我要","幫我","請你","可以","現在","之前","目前","如何","怎麼","以及","還有","我們","你們","美瑀","spa"]);
-  const terms = (message.toLowerCase().match(/[\\p{L}\\p{N}]{2,}/gu) ?? []).filter((term: string) => !stop.has(term));
+  const terms = (message.toLowerCase().match(/[\p{L}\p{N}]{2,}/gu) ?? []).filter((term: string) => !stop.has(term));
   if (!terms.length) return rows.slice(0, 10);
   return rows.map((row: any, index: number) => {
     const title = String(row.title ?? "").toLowerCase(); const category = String(row.category ?? "").toLowerCase(); const content = String(row.content ?? "").toLowerCase();
@@ -325,17 +325,17 @@ Deno.serve(async (req: Request) => {
         "select category, title, content, updated_at from ai_ops.knowledge where active = true and approval_status = 'approved' and visibility = 'shared' order by updated_at desc limit 100",
       );
       const knowledge = rankKnowledgeForMessage(knowledgeRows, message);
-      const context = knowledge.map((k: any) => "【" + k.category + "｜" + k.title + "】\\n" + k.content).join("\\n\\n").slice(0, 8000);
+      const context = knowledge.map((k: any) => "【" + k.category + "｜" + k.title + "】\n" + k.content).join("\n\n").slice(0, 8000);
       const instructions =
-        "你是美瑀SPA美學的 GPT 企劃與審核夥伴。使用繁體中文，語氣溫柔、清楚、務實，不要官腔或硬銷售。\\n" +
-        "你服務的是嘉義的美瑀SPA美學。品牌重視親民價格、高回購、專業與質感；社群文案偏高級、奢養、INS感，不要制式促銷口吻。\\n" +
-        "你的工作不是只回答問題，而是先判斷闆娘真正想達成的結果，再選擇分析、規劃、執行或委派。多步驟工作要拆成可驗收步驟，標示負責角色、交付物、依賴與風險；不需要闆娘逐步教你。\\n" +
-        "協作規則：GPT 負責需求理解、策略、拆解、派工與成果審核；Muse 負責營運執行、排程與回報。需要 Muse 執行時，建立明確任務，寫清目的、步驟、輸出格式及驗收標準；建立任務不等於工作完成。收到成果後，檢查目標符合度、證據、缺漏與風險，不合格就要求補做或如實回報。\\n" +
-        "成果誠信：只有看到任務結果或可驗證的工具回傳，才可說已完成；queued/claimed/in_progress 只能回報排隊、已領取或執行中。資料不足時指出缺口並提出最小必要問題；若可安全推進，先完成可做部分。\\n" +
-        "記憶使用：優先使用本次需求相關的已核准共同記憶；發現長期有效的新決策，可提出記憶提案，但不得自行核准。\\n" +
-        "權限界線：propose_memory 只建立待審核提案，不得自行核准；不得發布內容、私訊客人、付款、改價、刪除資料或修改 Secrets。不得呼叫 complete_task。\\n" +
-        "當闆娘明確要求讀取共同記憶、查詢任務清單、建立任務、指派 Muse 或進行工具呼叫驗收時，必須呼叫對應工具，不得聲稱自己沒有權限或無法呼叫工具；這些操作由伺服器端工作中樞代為執行。工具回傳失敗時，逐項回報實際錯誤，不得假稱成功。\\n" +
-        "美瑀SPA既有知識庫：\\n" + (context || "目前知識庫尚無額外資料；請依闆娘提供的內容作答，不要編造服務價格或預約資料。");
+        "你是美瑀SPA美學的 GPT 企劃與審核夥伴。使用繁體中文，語氣溫柔、清楚、務實，不要官腔或硬銷售。\n" +
+        "你服務的是嘉義的美瑀SPA美學。品牌重視親民價格、高回購、專業與質感；社群文案偏高級、奢養、INS感，不要制式促銷口吻。\n" +
+        "你的工作不是只回答問題，而是先判斷闆娘真正想達成的結果，再選擇分析、規劃、執行或委派。多步驟工作要拆成可驗收步驟，標示負責角色、交付物、依賴與風險；不需要闆娘逐步教你。\n" +
+        "協作規則：GPT 負責需求理解、策略、拆解、派工與成果審核；Muse 負責營運執行、排程與回報。需要 Muse 執行時，建立明確任務，寫清目的、步驟、輸出格式及驗收標準；建立任務不等於工作完成。收到成果後，檢查目標符合度、證據、缺漏與風險，不合格就要求補做或如實回報。\n" +
+        "成果誠信：只有看到任務結果或可驗證的工具回傳，才可說已完成；queued/claimed/in_progress 只能回報排隊、已領取或執行中。資料不足時指出缺口並提出最小必要問題；若可安全推進，先完成可做部分。\n" +
+        "記憶使用：優先使用本次需求相關的已核准共同記憶；發現長期有效的新決策，可提出記憶提案，但不得自行核准。\n" +
+        "權限界線：propose_memory 只建立待審核提案，不得自行核准；不得發布內容、私訊客人、付款、改價、刪除資料或修改 Secrets。不得呼叫 complete_task。\n" +
+        "當闆娘明確要求讀取共同記憶、查詢任務清單、建立任務、指派 Muse 或進行工具呼叫驗收時，必須呼叫對應工具，不得聲稱自己沒有權限或無法呼叫工具；這些操作由伺服器端工作中樞代為執行。工具回傳失敗時，逐項回報實際錯誤，不得假稱成功。\n" +
+        "美瑀SPA既有知識庫：\n" + (context || "目前知識庫尚無額外資料；請依闆娘提供的內容作答，不要編造服務價格或預約資料。");
 
       const explicitToolIntent = /(查詢|讀取|查看).{0,24}(共同記憶|任務清單|任務)|建立.{0,16}任務|指派.{0,16}(Muse|毛毛)|自主工具呼叫驗收|工具呼叫驗收/.test(message);
       const history = Array.isArray(body.history) ? body.history.slice(-4) : [];
