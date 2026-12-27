@@ -23,7 +23,8 @@
     '#aiCloudHint{font-size:12px;color:#8c7c6c;margin-top:12px;min-height:18px}' +
     '#aiOfficeTarget{max-width:86px;min-width:74px;border:1px solid #dfd2c2;border-radius:12px;background:#fffdf8;color:#4a3f35;padding:8px 5px;font-size:12px}' +
     '@media(max-width:520px){#aiCloudDock{right:8px;top:calc(env(safe-area-inset-top,0px) + 10px);gap:5px}#aiCloudStatus{max-width:104px;padding:7px 9px;font-size:11px}#aiCloudLogin{padding:7px 9px;font-size:11px}}' +
-    'body.kb-open #aiCloudDock{display:none}';
+    'body.kb-open #aiCloudDock{display:none}' +
+    '#aiCloudToast{position:fixed;z-index:320;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 56px);max-width:min(92vw,420px);background:#66866c;color:#fff;border-radius:999px;padding:10px 18px;font:700 14px/1.4 system-ui;box-shadow:0 8px 24px #0003;text-align:center;display:none}';
   document.head.appendChild(css);
 
   const dock = document.createElement('div');
@@ -47,6 +48,17 @@
   function hint(text) { $('aiCloudHint').textContent = text; }
   function openLogin() { overlay.style.display = 'flex'; $('aiCloudEmail').focus(); }
   function closeLogin() { overlay.style.display = 'none'; }
+  const toast = document.createElement('div');
+  toast.id = 'aiCloudToast';
+  toast.setAttribute('role', 'status');
+  document.body.appendChild(toast);
+  let toastTimer = null;
+  function showToast(text, ms) {
+    toast.textContent = text;
+    toast.style.display = 'block';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toast.style.display = 'none'; }, ms || 4500);
+  }
   $('aiCloudLogin').addEventListener('click', () => session ? signOut() : openLogin());
   $('aiCloudClose').addEventListener('click', closeLogin);
   overlay.addEventListener('click', e => { if (e.target === overlay) closeLogin(); });
@@ -64,25 +76,41 @@
     });
   }
 
-  function authRedirectError() {
+  function authCallbackParams() {
     const params = new URLSearchParams(location.search);
     const hash = new URLSearchParams((location.hash || '').replace(/^#/, ''));
-    return params.get('error_description') || params.get('error') ||
-      hash.get('error_description') || hash.get('error') || '';
+    return {
+      code: params.get('code') || '',
+      hasToken: !!(hash.get('access_token') || params.get('access_token')),
+      error: params.get('error_description') || params.get('error') ||
+        hash.get('error_description') || hash.get('error') || ''
+    };
+  }
+  function cleanAuthUrl() {
+    try { history.replaceState(null, '', location.pathname); } catch (_) {}
   }
 
   async function init() {
+    // 手機信箱點登入連結時，常在信箱 App 的內建瀏覽器開啟，跟寄信的瀏覽器不同。
+    // PKCE 需要寄信瀏覽器裡的 code verifier，跨瀏覽器會驗證失敗；
+    // 改用 implicit flow，連結本身帶回登入憑證，手機信箱直接點開就能登入。
+    const callback = authCallbackParams();
+    const isCallback = !!(callback.code || callback.hasToken || callback.error);
+    if (isCallback && !callback.error) status('雲端：驗證登入中…');
     await waitForSdk();
     sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' }
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit' }
     });
 
-    // Register early so the PKCE callback/session initialization cannot be missed.
+    let resolveSignedIn;
+    const signedIn = new Promise(resolve => { resolveSignedIn = resolve; });
+    // Register early so the callback/session initialization cannot be missed.
     sb.auth.onAuthStateChange((event, nextSession) => {
       session = nextSession;
       if (session) {
         closeLogin();
         $('aiCloudLogin').textContent = '登出';
+        if (event === 'SIGNED_IN') resolveSignedIn(session);
         if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') {
           status('雲端：登入成功，準備同步…');
           // Defer Supabase calls outside the auth callback to avoid auth-lock deadlocks.
@@ -91,23 +119,54 @@
       } else if (event === 'SIGNED_OUT' || event === 'INITIAL_SESSION') {
         revision = 0;
         lastSynced = '';
-        status('雲端：未登入');
+        if (!isCallback) status('雲端：未登入');
         $('aiCloudLogin').textContent = '登入同步';
       }
     });
 
+    let callbackError = callback.error;
     const got = await sb.auth.getSession();
     if (got.error) throw got.error;
     session = got.data && got.data.session;
+
+    // 舊版 PKCE 連結（?code=）：同一個瀏覽器還能換到 session；
+    // 若在信箱內建瀏覽器開啟會失敗，提示重新寄送新版連結。
+    if (!session && callback.code) {
+      try {
+        const exchanged = await sb.auth.exchangeCodeForSession(callback.code);
+        if (exchanged.error) throw exchanged.error;
+        session = exchanged.data && exchanged.data.session;
+      } catch (e) {
+        callbackError = callbackError || (e && e.message) || '驗證碼交換失敗';
+      }
+    }
+    // implicit 連結的憑證處理是非同步的，稍等 SIGNED_IN 事件。
+    if (!session && callback.hasToken && !callbackError) {
+      session = await Promise.race([
+        signedIn,
+        new Promise(resolve => setTimeout(() => resolve(null), 8000))
+      ]);
+      if (!session) {
+        const retry = await sb.auth.getSession();
+        session = retry.data && retry.data.session;
+      }
+    }
+
     if (session) {
       $('aiCloudLogin').textContent = '登出';
+      if (isCallback) {
+        cleanAuthUrl();
+        status('雲端：登入成功 ✓');
+        showToast('登入成功 ✓ 正在同步雲端辦公室…');
+      }
       await syncFromCloud();
     } else {
       status('雲端：未登入');
-      const redirectError = authRedirectError();
-      if (redirectError) {
-        hint('登入驗證未完成：' + redirectError +
-          '。請在原本開啟 AI 辦公室的 Safari 瀏覽器中重新操作。');
+      if (isCallback) {
+        cleanAuthUrl();
+        showToast('登入未完成，請重新寄送登入連結', 6000);
+        hint('登入驗證未完成' + (callbackError ? '：' + callbackError : '') +
+          '。連結可能已使用過、已過期，或是舊版連結在信箱瀏覽器開啟。請按「寄送安全登入連結」重新寄一封，新版連結可直接在手機信箱點開登入。');
       }
       openLogin();
     }
@@ -171,7 +230,7 @@
           hint('寄送失敗：' + message);
         }
       } else {
-        startLoginCooldown(60, '已寄出安全登入連結。請使用原本開啟 AI 辦公室的同一個 Safari 瀏覽器完成登入；暫時不要再次寄送。');
+        startLoginCooldown(60, '已寄出安全登入連結。直接在手機信箱點連結，就會回到辦公室完成登入；暫時不要再次寄送。');
       }
     } catch (error) {
       button.disabled = false;
