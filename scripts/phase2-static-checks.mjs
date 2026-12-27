@@ -140,3 +140,11 @@ test("customer-facing content and customer-care templates retain owner approval 
   assert.match(bridge, /對外發布、傳送或實際套用前必須取得闆娘核准/);
   assert.match(bridge, /不得執行公開發布、廣告投放、客戶聯繫/);
 });
+
+
+test("Muse cannot bypass GPT review on tasks marked requires_gpt_review", async () => {
+  const bridge = await read("../supabase/functions/beauty-spa-ai-bridge/index.ts");
+  const complete = bridge.match(/if \(action === "complete_task"\) \{([\s\S]*?)\n    \}/)?.[1] ?? "";
+  assert.match(complete, /input_payload\?\.requires_gpt_review === true/);
+  assert.match(complete, /use submit_for_review instead of complete_task/);
+});
