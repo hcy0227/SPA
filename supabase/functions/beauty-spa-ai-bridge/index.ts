@@ -418,6 +418,26 @@ Deno.serve(async (req: Request) => {
     if (action === "gpt_worker_tick") {
       if (agent !== "muse" && agent !== "chatgpt") return reply({ error: "Forbidden" }, 403);
       const tickStartedAt = new Date().toISOString();
+      // Resume blocked Muse coordinators only after every linked specialist task is terminal.
+      const readyCoordinators = await sql`
+        select t.id from ai_ops.tasks t
+        where t.assigned_agent = 'muse' and t.status = 'blocked'
+          and t.input_payload->>'workflow' = 'coordinate_specialists'
+          and jsonb_typeof(t.input_payload->'specialist_task_ids') = 'array'
+          and not exists (
+            select 1
+            from jsonb_array_elements_text(t.input_payload->'specialist_task_ids') as ids(child_id)
+            left join ai_ops.tasks child on child.id = ids.child_id::uuid
+            where child.id is null or child.status not in ('completed', 'blocked', 'failed', 'cancelled')
+          )
+        order by t.updated_at asc limit 5`;
+      for (const coordinator of readyCoordinators) {
+        const resumed = await sql`update ai_ops.tasks set status = 'queued', updated_at = now(), completed_at = null, last_heartbeat_at = null
+          where id = ${coordinator.id} and status = 'blocked' returning id`;
+        if (resumed.length) await insertLog(coordinator.id, "chatgpt", "coordination_resumed",
+          "All specialist work packages reached terminal states; Muse coordination was re-queued for evidence-based consolidation.",
+          { resumed_by: "gpt_worker_tick" });
+      }
       // 1) Formal review first: one review per tick, based only on persisted evidence.
       const reviewable = await sql`
         select t.* from ai_ops.tasks t
@@ -705,7 +725,14 @@ Deno.serve(async (req: Request) => {
       }
       task.input_payload = taskPayload;
       const museMayTrackSpecialist = agent === "muse" && taskPayload?.workflow === "specialist_work" && taskPayload?.work_scope === "internal_only";
-      if (task.assigned_agent !== agent && task.created_by !== agent && !museMayTrackSpecialist) return reply({ error: "Forbidden" }, 403);
+      const linkedParentRows = agent === "muse" ? await sql`
+        select 1 from ai_ops.tasks coordinator
+        where coordinator.assigned_agent = 'muse'
+          and coordinator.input_payload->>'workflow' = 'coordinate_specialists'
+          and coordinator.input_payload->>'parent_task_id' = ${task.id}
+        limit 1` : [];
+      const museMayReadLinkedParent = linkedParentRows.length > 0;
+      if (task.assigned_agent !== agent && task.created_by !== agent && !museMayTrackSpecialist && !museMayReadLinkedParent) return reply({ error: "Forbidden" }, 403);
       const [logs, results] = await Promise.all([
         sql`select * from ai_ops.task_logs where task_id = ${task.id} order by created_at`,
         sql`select * from ai_ops.results where task_id = ${task.id} order by created_at`,
