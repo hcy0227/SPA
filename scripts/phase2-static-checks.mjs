@@ -201,7 +201,7 @@ test("Phase 3 structured outputs enforce strict JSON schemas for planner, specia
 
 test("Groq structured-generation failures receive bounded retry instead of immediate terminal block", async () => {
   const bridge = await read("../supabase/functions/beauty-spa-ai-bridge/index.ts");
-  assert.match(bridge, /JSON model request failed: 400 Failed to generate JSON/);
+  assert.match(bridge, /JSON model request failed: 400/);
   assert.match(bridge, /nextAttempt < 6/);
   assert.match(bridge, /max_attempts: 6/);
 });
@@ -262,4 +262,12 @@ test("Content editor validator catches affirmative unsupported medical actions a
   assert.ok(bridge.includes("(進行|完成|安排|提供|包含|會做)"));
   assert.ok(bridge.includes("(小林|某位顧客|真實顧客故事"));
   assert.match(bridge, /不得使用醫療診斷式表述/);
+});
+
+
+test("Strict JSON schema HTTP 400 responses receive one in-call repair retry", async () => {
+  const bridge = await read("../supabase/functions/beauty-spa-ai-bridge/index.ts");
+  assert.match(bridge, /failedGeneration = typeof data\?\.error\?\.failed_generation/);
+  assert.match(bridge, /response\.status === 400 && attempt < 2/);
+  assert.match(bridge, /lastError = String\(detail\)/);
 });
