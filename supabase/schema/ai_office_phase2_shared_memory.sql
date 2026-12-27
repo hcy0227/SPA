@@ -10,16 +10,13 @@ create table if not exists ai_ops.office_members (
   created_at timestamptz not null default now()
 );
 
--- Bootstrap the already-established office account(s) from existing private snapshots.
--- No snapshot or user data is deleted or overwritten.
--- Grant initial owner access only to the earliest existing office snapshot account.
--- Additional members must be explicitly added by an existing owner/admin workflow.
-insert into ai_ops.office_members (user_id, role)
-select user_id, 'owner'
-from ai_ops.office_snapshots
-order by updated_at asc, user_id asc
-limit 1
-on conflict (user_id) do nothing;
+-- Intentionally do not auto-promote any snapshot account to owner.
+-- A snapshot row does not prove that its user is the authorized business owner.
+-- After reviewing this migration, seed the verified owner explicitly in a separate,
+-- approved operation using the owner's confirmed auth.users UUID:
+-- insert into ai_ops.office_members (user_id, role)
+-- values ('<VERIFIED_OWNER_AUTH_USER_UUID>'::uuid, 'owner')
+-- on conflict (user_id) do update set role = 'owner', active = true;
 
 alter table ai_ops.office_members enable row level security;
 revoke all on ai_ops.office_members from public, anon, authenticated;
