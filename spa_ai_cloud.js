@@ -63,23 +63,51 @@
     });
   }
 
+  function authRedirectError() {
+    const params = new URLSearchParams(location.search);
+    const hash = new URLSearchParams((location.hash || '').replace(/^#/, ''));
+    return params.get('error_description') || params.get('error') ||
+      hash.get('error_description') || hash.get('error') || '';
+  }
+
   async function init() {
     await waitForSdk();
     sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' }
     });
-    const got = await sb.auth.getSession();
-    session = got.data && got.data.session;
-    sb.auth.onAuthStateChange((_event, nextSession) => {
+
+    // Register early so the PKCE callback/session initialization cannot be missed.
+    sb.auth.onAuthStateChange((event, nextSession) => {
       session = nextSession;
-      if (session) { closeLogin(); $('aiCloudLogin').textContent = '登出'; syncFromCloud(); }
-      else { revision = 0; lastSynced = ''; status('雲端：未登入'); $('aiCloudLogin').textContent = '登入同步'; }
+      if (session) {
+        closeLogin();
+        $('aiCloudLogin').textContent = '登出';
+        if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') {
+          status('雲端：登入成功，準備同步…');
+          // Defer Supabase calls outside the auth callback to avoid auth-lock deadlocks.
+          setTimeout(() => syncFromCloud(), 0);
+        }
+      } else if (event === 'SIGNED_OUT' || event === 'INITIAL_SESSION') {
+        revision = 0;
+        lastSynced = '';
+        status('雲端：未登入');
+        $('aiCloudLogin').textContent = '登入同步';
+      }
     });
+
+    const got = await sb.auth.getSession();
+    if (got.error) throw got.error;
+    session = got.data && got.data.session;
     if (session) {
       $('aiCloudLogin').textContent = '登出';
       await syncFromCloud();
     } else {
       status('雲端：未登入');
+      const redirectError = authRedirectError();
+      if (redirectError) {
+        hint('登入驗證未完成：' + redirectError +
+          '。請在原本開啟 AI 辦公室的 Safari 瀏覽器中重新操作。');
+      }
       openLogin();
     }
     addAgentSelector();
@@ -87,15 +115,70 @@
     syncTimer = setInterval(syncIfChanged, 7000);
   }
 
+  let loginRequestBusy = false;
+  let loginCooldownUntil = 0;
+  let loginCooldownTimer = null;
+
+  function startLoginCooldown(seconds, message) {
+    loginCooldownUntil = Date.now() + seconds * 1000;
+    const button = $('aiCloudSendLink');
+    button.disabled = true;
+    button.style.opacity = '0.6';
+    clearInterval(loginCooldownTimer);
+    const tick = () => {
+      const left = Math.max(0, Math.ceil((loginCooldownUntil - Date.now()) / 1000));
+      if (left <= 0) {
+        clearInterval(loginCooldownTimer);
+        button.disabled = false;
+        button.style.opacity = '';
+        button.textContent = '寄送安全登入連結';
+      } else {
+        button.textContent = '請稍候 ' + left + ' 秒';
+      }
+    };
+    hint(message);
+    tick();
+    loginCooldownTimer = setInterval(tick, 1000);
+  }
+
   $('aiCloudSendLink').addEventListener('click', async () => {
+    if (loginRequestBusy || Date.now() < loginCooldownUntil) return;
     const email = $('aiCloudEmail').value.trim();
     if (!email) return hint('請輸入管理帳號 Email。');
-    hint('正在寄送登入連結…');
-    const { error } = await sb.auth.signInWithOtp({
-      email,
-      options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname }
-    });
-    hint(error ? ('寄送失敗：' + error.message) : '已寄出安全登入連結，請到信箱點選連結後返回此頁。');
+    if (!sb) return hint('登入服務仍在初始化，請稍後再試。');
+
+    loginRequestBusy = true;
+    const button = $('aiCloudSendLink');
+    button.disabled = true;
+    button.textContent = '正在寄送…';
+    hint('正在寄送登入連結，請勿重複點擊…');
+    try {
+      const { error } = await sb.auth.signInWithOtp({
+        email,
+        options: {
+          shouldCreateUser: false,
+          emailRedirectTo: new URL(location.pathname, location.origin).href
+        }
+      });
+      if (error) {
+        const message = String(error.message || '未知錯誤');
+        if (/rate.?limit|too many|429/i.test(message)) {
+          startLoginCooldown(300, '登入信寄送已達頻率限制。請停止重寄，至少等候 5 分鐘後再試；若仍受限，請再延後。');
+        } else {
+          button.disabled = false;
+          button.textContent = '寄送安全登入連結';
+          hint('寄送失敗：' + message);
+        }
+      } else {
+        startLoginCooldown(60, '已寄出安全登入連結。請使用原本開啟 AI 辦公室的同一個 Safari 瀏覽器完成登入；暫時不要再次寄送。');
+      }
+    } catch (error) {
+      button.disabled = false;
+      button.textContent = '寄送安全登入連結';
+      hint('寄送時發生問題：' + (error && error.message ? error.message : '請稍後再試。'));
+    } finally {
+      loginRequestBusy = false;
+    }
   });
 
   async function signOut() {
