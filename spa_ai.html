@@ -1302,26 +1302,28 @@ function applyActivity(logIt=true){
 }
 function renderActivityRow(){/* 活動按鈕已移除：狀態由任務／聊天自動同步 */}
 
-/* 組織 4 框與雲端任務同步（2026-12-27）：同一來源 task_list，數字=明細筆數，不用本機假任務 */
+/* 組織四項任務指標：完全依雲端任務清單分類，避免把人數當任務數或漏掉待闆娘核准成果 */
 let __cloudTasks=null;
 window.__setCloudTasks=function(list){__cloudTasks=Array.isArray(list)?list:[];try{renderSide();}catch(e){}};
 const __assigneeName=a=>({muse:'毛毛',maomao:'毛毛',chatgpt:'GPT',gpt:'GPT',boss:'闆娘',owner:'闆娘'}[String(a||'').toLowerCase()]||(a?String(a):'未指派'));
-const __taskStatusLabel=s=>({queued:'排隊中',claimed:'已領取',in_progress:'進行中',needs_approval:'等GPT審核',blocked:'暫停中',completed:'已完成',done:'已完成',failed:'失敗',cancelled:'已取消'}[s]||s||'進行中');
+const __taskStatusLabel=s=>({queued:'排隊中',claimed:'已領取',in_progress:'進行中',stale:'逾時未回報',needs_approval:'待確認',blocked:'暫停中',completed:'已完成',done:'已完成',failed:'失敗',cancelled:'已取消'}[s]||s||'進行中');
 function __taipeiDate(v){if(!v)return '';const d=new Date(v);if(isNaN(d))return '';try{return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);}catch(e){return d.toISOString().slice(0,10);}}
+function __payloadObject(v){if(v&&typeof v==='object')return v;if(typeof v==='string'){try{const x=JSON.parse(v);return x&&typeof x==='object'?x:{};}catch(e){return {};}}return {};}
+function __ownerApprovalRequired(t){const ip=__payloadObject(t.input_payload),op=__payloadObject(t.output_payload);return t.owner_approval_required===true||t.requires_owner_approval===true||ip.requires_owner_approval===true||ip.owner_approval_required===true||op.requires_owner_approval===true||op.owner_approval_required===true;}
+function __taskStatus(t){return String(t.display_status||t.status||'').toLowerCase();}
 function kpiData(){
  const tasks=(__cloudTasks||[]).filter(t=>t&&typeof t==='object');
  const today=__taipeiDate(new Date());
- const todayTasks=tasks.filter(t=>t.status!=='completed'&&t.status!=='done'&&__taipeiDate(t.created_at||t.createdAt||t.updated_at||t.updatedAt)===today);
- const ownerWait=t=>{const ip=t.input_payload||{},op=t.output_payload||{};return t.owner_approval_required===true||t.requires_owner_approval===true||ip.requires_owner_approval===true||ip.owner_approval_required===true||op.owner_approval_required===true;};
- /* 待確認只放真的等闆娘確認的；等GPT審核/重做中歸運作中，已驗收歸已完成 */
- const pending=tasks.filter(t=>t.status==='needs_approval'&&ownerWait(t));
- const done=tasks.filter(t=>t.status==='completed'||t.status==='done');
- const activeTasks=tasks.filter(t=>t.status==='claimed'||t.status==='in_progress'||t.status==='blocked'||(t.status==='needs_approval'&&!ownerWait(t)));
- const people=[];const seen=new Set();
- activeTasks.forEach(t=>{const k=String(t.assigned_agent||t.assignedAgent||t.agentId||'');if(!seen.has(k)){seen.add(k);people.push({name:__assigneeName(k),tasks:activeTasks.filter(x=>String(x.assigned_agent||x.assignedAgent||x.agentId||'')===k)});}});
- return {tasks,todayTasks,pending,done,activeTasks,people,loaded:__cloudTasks!==null};
+ /* 今日任務以台灣日期的建立日計算，包含今日已完成及待確認項目 */
+ const todayTasks=tasks.filter(t=>__taipeiDate(t.created_at||t.createdAt)===today);
+ /* 待確認優先辨識實際的闆娘核准旗標，不受任務是否已完成 GPT 審核影響 */
+ const pending=tasks.filter(t=>__ownerApprovalRequired(t)||__taskStatus(t)==='needs_approval');
+ const done=tasks.filter(t=>(t.status==='completed'||t.status==='done')&&!__ownerApprovalRequired(t));
+ /* 運作中只計算真正排隊或執行中的任務；逾時、暫停、待確認不冒充正在運作 */
+ const activeTasks=tasks.filter(t=>['queued','claimed','in_progress'].includes(__taskStatus(t))&&!pending.includes(t));
+ return {tasks,todayTasks,pending,done,activeTasks,people:[],loaded:__cloudTasks!==null};
 }
-function taskTitle(a){const key={maomao:'muse',gpt:'chatgpt',boss:'boss'}[a.id]||a.id;const t=(__cloudTasks||[]).find(x=>(x.status==='claimed'||x.status==='in_progress')&&String(x.assigned_agent||x.assignedAgent||x.agentId||'').toLowerCase()===key);return t?(t.title||'雲端任務'):'尚無任務';}
+function taskTitle(a){const key={maomao:'muse',gpt:'chatgpt',boss:'boss'}[a.id]||a.id;const t=(__cloudTasks||[]).find(x=>['queued','claimed','in_progress'].includes(__taskStatus(x))&&String(x.assigned_agent||x.assignedAgent||x.agentId||'').toLowerCase()===key);return t?(t.title||'雲端任務'):'尚無任務';}
 
 function knowledgeGraphHTML(){
  const P={
@@ -1509,7 +1511,7 @@ function openKpi(kind){
  let title='',body='';
  if(kind==='active'){
   title='運作中';
-  body=__kpi.people.length?__kpi.people.map(p=>`<div class="kpiItem"><b>${esc(p.name)}</b><small>正在執行：${esc(p.tasks.map(t=>t.title||'雲端任務').join('、'))}</small></div>`).join(''):empty('目前沒有正在執行的任務');
+  body=__kpi.activeTasks.length?__kpi.activeTasks.map(taskItem).join(''):empty('目前沒有排隊或執行中的任務');
  }else if(kind==='tasks'){
   title='今日任務';
   body=__kpi.todayTasks.length?__kpi.todayTasks.map(taskItem).join(''):empty('今天沒有未完成任務');
