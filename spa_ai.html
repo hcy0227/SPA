@@ -671,6 +671,7 @@ body.kb-open #centerChat::before{height:150px}
 .quoteBox b{display:block;color:#262626;font-size:12px}
 .quoteBox span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
 .msg.me .quoteBox{background:rgba(0,0,0,.07)}
+.msg.me .msgMenuBtn{order:-1}
 .msgMenuBtn{order:99;flex:0 0 auto;align-self:center;width:30px;height:30px;border:none;border-radius:999px;background:transparent;color:#8a7a68;font-size:18px;font-weight:900;cursor:pointer;line-height:1}
 .msgMenuBtn:hover,.msgMenuBtn:focus{background:rgba(0,0,0,.07);color:#262626}
 #msgMenu{position:fixed;z-index:9999;display:none;min-width:132px;padding:6px;border-radius:14px;background:#fffdf8;border:1px solid rgba(0,0,0,.1);box-shadow:0 12px 32px rgba(60,45,30,.2)}
@@ -1144,7 +1145,7 @@ function defaultState(){return{
  logs:[],
  chat:[],deletedIds:[],ownerReviewedTasks:[],ownerCancelledTasks:['c39a853b-9cd2-4b02-b411-fd4510fa40ec','ef93d372-9a7c-4691-8bc3-17e42ce02510','8108ffac-7d13-43b0-9d3d-921de9eefe1e','a8f24389-2995-457a-9c85-41bb12d9750c','329418b2-11bd-4a4b-98ef-78a2bf5c6af9','bc70d1c4-85b5-4159-8b98-9a2f6b556c62'],ownerReopenTasks:[]};}
 let state=defaultState();
-function dedupeChat(list){const out=[],seen=new Set();for(const m of list||[]){if(!m||typeof m.text!=='string')continue;const key=m.id?('id\u0000'+m.id):(String(m.from||'')+'\u0000'+m.text.trim());if(seen.has(key))continue;seen.add(key);out.push(m);}return out;}
+function dedupeChat(list){const out=[],seen=new Set();const norm=t=>String(t||'').trim().replace(/^做好了\s*🤍?\s*/,'').trim();for(const m of list||[]){if(!m||typeof m.text!=='string')continue;const idKey=m.id?('id\u0000'+m.id):null;if(idKey&&seen.has(idKey))continue;const body=norm(m.text);const dup=out.some(x=>x.from===m.from&&norm(x.text)===body&&(body.length>40||!x.created_at||!m.created_at||Math.abs(new Date(x.created_at)-new Date(m.created_at))<600000));if(dup)continue;if(idKey)seen.add(idKey);out.push(m);}return out;}
 let chatSeq=0;const chatId=()=>'c'+Date.now().toString(36)+'_'+(++chatSeq)+'_'+Math.random().toString(36).slice(2,7);
 function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 const AUTOSAVE_KEY='beauty-u-spa-ai-office-autosave-v1',AUTOSAVE_VERSION=7;
@@ -2399,6 +2400,6 @@ renderActivityRow();renderStage();renderSide();renderChat();saveNow(true);
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.min.js"></script>
 <script src="spa_ai_life.js?v=20261227-memnoadd1"></script>
-<script src="spa_ai_cloud.js?v=20261228-gpt-silent1"></script>
+<script src="spa_ai_cloud.js?v=20261228-sync-dedupe1"></script>
 <script src="spa_ai_sprite.js?v=20261227-memnoadd1"></script>
 </body></html>

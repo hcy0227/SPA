@@ -515,8 +515,20 @@
     }
     addAgentSelector();
     interceptChat();
-    syncTimer = setInterval(() => { if (!document.hidden) syncIfChanged(); }, 15000);
-    setInterval(() => { if (!document.hidden && session) syncFromCloud(); }, 30000);
+    syncTimer = setInterval(() => { if (!document.hidden) syncIfChanged(); }, 10000);
+    setInterval(() => { if (!document.hidden && session) syncFromCloud(); }, 20000);
+    let lastResumeSync = 0;
+    const resumeSync = () => {
+      if (!session || document.hidden) return;
+      const now = Date.now();
+      if (now - lastResumeSync < 3000) return;
+      lastResumeSync = now;
+      syncFromCloud().then(() => refreshOfficeMessages());
+    };
+    document.addEventListener('visibilitychange', resumeSync);
+    window.addEventListener('pageshow', resumeSync);
+    window.addEventListener('focus', resumeSync);
+    window.addEventListener('online', resumeSync);
     // Consume queued GPT work and persist formal reviews after login, then poll at a restrained cadence.
     setTimeout(() => { if (session) runGptWorkerTick(); }, 1800);
     setInterval(() => { if (!document.hidden && session) runGptWorkerTick(); }, 60000);
@@ -681,9 +693,23 @@
     const chats = [...(remote && remote.chat || []), ...(local && local.chat || [])];
     const chatMap = new Map();
     chats.forEach(x => chatMap.set(x.id ? 'id:'+x.id : [x.from,x.text].join('|'), x));
-    out.chat = [...chatMap.values()]
-      .filter(m => !(window.__isOldInterChatLine && window.__isOldInterChatLine(m)))
-      .slice(-1000);
+    const stripDone = t => String(t || '').trim().replace(/^做好了\s*🤍?\s*/, '').trim();
+    const deduped = [];
+    [...chatMap.values()]
+      .filter(m => m && !(window.__isOldInterChatLine && window.__isOldInterChatLine(m)))
+      .sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || '')))
+      .forEach(m => {
+        const body = stripDone(m.text);
+        const dup = deduped.some(x => x.from === m.from && stripDone(x.text) === body &&
+          (body.length > 40 || !x.created_at || !m.created_at ||
+           Math.abs(new Date(x.created_at) - new Date(m.created_at)) < 600000));
+        if (!dup) deduped.push(m);
+      });
+    out.chat = deduped.slice(-1000);
+    const rPref = remote && remote.chatTargetPref, lPref = local && local.chatTargetPref;
+    out.chatTargetPref = (rPref && lPref)
+      ? (String(rPref.at || '') >= String(lPref.at || '') ? rPref : lPref)
+      : (rPref || lPref || undefined);
     out.deletedIds = [...new Set([...(remote && remote.deletedIds || []), ...(local && local.deletedIds || [])])];
     out.ownerReviewedTasks = [...new Set([...(remote && remote.ownerReviewedTasks || []), ...(local && local.ownerReviewedTasks || [])])];
     out.ownerCancelledTasks = [...new Set([...(remote && remote.ownerCancelledTasks || []), ...(local && local.ownerCancelledTasks || [])])];
@@ -719,6 +745,11 @@
         const remotePayload = normalizeSnapshotPayload(remote.snapshot.payload);
         const merged = mergeState(remotePayload, state);
         state = merged;
+        if (state.chatTargetPref && ['maomao','gpt','all'].includes(state.chatTargetPref.target)) {
+          selectedAgent = state.chatTargetPref.target;
+          const sel = $('aiOfficeTarget'); if (sel) sel.value = selectedAgent;
+          try { localStorage.setItem('aiOfficeChatTarget', selectedAgent); } catch (_) {}
+        }
         normalizeOfficeChat();
         renderStage(); renderSide(); renderChat(); saveNow(true);
         const mergedText = snapshotText();
@@ -874,7 +905,8 @@
     select.setAttribute('aria-label', '選擇聊天 AI 員工');
     select.innerHTML = '<option value="maomao">毛毛</option><option value="gpt">GPT</option><option value="all">全AI</option>';
     select.value = selectedAgent;
-    select.addEventListener('change', () => { selectedAgent = select.value; try { localStorage.setItem('aiOfficeChatTarget', selectedAgent); } catch (_) {} });
+    select.addEventListener('change', () => { selectedAgent = select.value; try { localStorage.setItem('aiOfficeChatTarget', selectedAgent); } catch (_) {}
+      try { state.chatTargetPref = { target: selectedAgent, at: new Date().toISOString() }; saveNow(true); syncIfChanged(); } catch (_) {} });
     bar.insertBefore(select, input);
   }
 
@@ -899,6 +931,19 @@
     text = text.replace(/\b(list_task_messages|send_message|task_event|needs_approval|internal_only|owner_approval_required|bridge_version|client_message_id)\b/g, '');
     text = text.replace(/[ \t]{2,}/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
     return text;
+  }
+  function chatBodyKey(text) { return normalizeOfficeText(text).replace(/^做好了\s*🤍?\s*/, '').trim(); }
+  function isDuplicateChat(from, text, atMs) {
+    const body = chatBodyKey(text);
+    return (state.chat || []).some(m => {
+      if (!m || m.from !== from || chatBodyKey(m.text || '') !== body) return false;
+      if (body.length > 40 || !m.created_at) return true;
+      return Math.abs(new Date(m.created_at).getTime() - atMs) < 600000;
+    });
+  }
+  function sortChat() {
+    state.chat = (state.chat || []).slice().sort((a, b) =>
+      String(a && a.created_at || '').localeCompare(String(b && b.created_at || ''))).slice(-1000);
   }
   function normalizeOfficeChat() {
     if (!Array.isArray(state.chat)) return false;
@@ -929,13 +974,13 @@
         if ((state.chat || []).some(m => m && m.id === id)) continue;
         const from = row.sender === "owner" ? "me" : row.sender === "chatgpt" ? "gpt" : row.sender === "muse" ? "maomao" : "system";
         const body = normalizeOfficeText(row.body || "");
-        const duplicate = (state.chat || []).some(m => m && m.from === from && String(m.text || "") === body && Math.abs(new Date(m.created_at || Date.now()).getTime() - new Date(row.created_at).getTime()) < 20000);
+        const duplicate = isDuplicateChat(from, body, new Date(row.created_at).getTime());
         if (duplicate) continue;
         state.chat.push({ id, from, text: body, created_at: row.created_at, thread_key: row.thread_key, task_id: row.task_id, message_type: row.message_type });
         changed = true;
       }
       if (normalizeOfficeChat()) changed = true;
-      if (changed) { state.chat = state.chat.slice(-1000); renderChat(); saveNow(true); }
+      if (changed) { sortChat(); renderChat(); saveNow(true); }
       window.__officeMessageCenter = { ok: true, count: data.messages.length, checked_at: new Date().toISOString() };
     } catch (e) {
       window.__officeMessageCenter = { ok: false, error: String(e && e.message || e), checked_at: new Date().toISOString() };
@@ -949,7 +994,7 @@
   }
   function pushMessage(from, text, fixedId, quote) {
     const id = fixedId || ('cloud_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,7));
-    if ((state.chat || []).some(m => m && (m.id === id || (m.from === from && String(m.text || '') === String(text || '') && Math.abs(new Date(m.created_at || Date.now()).getTime() - Date.now()) < 20000)))) return;
+    if ((state.chat || []).some(m => m && m.id === id) || isDuplicateChat(from, text, Date.now())) return;
     state.chat.push({ id, from, text: normalizeOfficeText(text), quote: quote || undefined, created_at: new Date().toISOString() });
     state.chat = state.chat.slice(-1000);
     renderChat(); saveNow(true);
