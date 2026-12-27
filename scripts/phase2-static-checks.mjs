@@ -85,6 +85,7 @@ test("GPT review receives Muse evidence and terminal failures are not reported a
   assert.match(flow, /const terminalStatuses = \['completed','failed','cancelled','needs_approval','blocked'\]/);
   assert.match(flow, /Muse實際成果：[\s\S]*evidence/);
   assert.match(flow, /只有狀態 completed 且證據支持/);
+  assert.match(flow, /result\\.status === 'completed' && result\\.hasResult \\? 'done' : result\\.status === 'completed' \\? 'unverified'/);
   assert.match(flow, /result\.status === 'needs_approval'/);
   assert.doesNotMatch(flow, /result\.status === 'blocked' && result\.hasResult\)\s*showTaskReview/);
 });
