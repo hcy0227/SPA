@@ -163,10 +163,10 @@ test("Phase 3 model JSON parsing tolerates fenced/explanatory output and retries
 test("Phase 3 transient model/format failures are requeued with a finite retry ceiling", async () => {
   const bridge = await read("../supabase/functions/beauty-spa-ai-bridge/index.ts");
   assert.match(bridge, /const retryable = \/JSON output invalid/);
-  assert.match(bridge, /nextAttempt < 4/);
+  assert.match(bridge, /nextAttempt < 6/);
   assert.match(bridge, /shouldRetry \? "queued" : "blocked"/);
   assert.match(bridge, /"retry_scheduled"/);
-  assert.match(bridge, /max_attempts: 4/);
+  assert.match(bridge, /max_attempts: 6/);
 });
 
 
