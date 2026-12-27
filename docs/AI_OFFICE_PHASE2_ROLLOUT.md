@@ -41,6 +41,7 @@ Use the existing supported states: `queued`, `claimed`, `in_progress`, `blocked`
 - Agents heartbeat while working.
 - Agents explicitly submit completed work for review using `needs_approval`.
 - The office owner approves completion or sends the task back to `queued`.
+- The owner task queue includes agent-created tasks (whose `created_by` values are `chatgpt`/`muse`), and full task-list/review access is restricted to owner/admin members. Review uses task ID plus compare-and-set status, not a mismatched auth-user/agent creator identity.
 - A stale-task sweep may move old work to `blocked`, or to `needs_approval` if a result already exists.
 - Do not mass-rewrite existing in-progress tasks during migration. Review and transition them through the normal workflow.
 
@@ -56,6 +57,7 @@ The actual five-minute execution loop must be owned by Muse's own recurring auto
 
 - [ ] Apply the schema proposal in a non-production/test project first.
 - [ ] Verify that the seeded initial owner UUID matches the existing administrator-only RLS identity in `constitution_setup.sql`; do not infer ownership from snapshot age or row order.
+- [ ] Verify that owner/admin can list and review agent-created tasks, while staff/non-members receive 403.
 - [ ] Add a human memory entry in the office tab; verify it appears in GPT's approved knowledge context.
 - [ ] Submit a Muse memory proposal; verify it remains pending until owner approval.
 - [ ] Approve a proposal; verify the version and audit event are written.
