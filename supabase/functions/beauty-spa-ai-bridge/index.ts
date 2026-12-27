@@ -613,7 +613,7 @@ Deno.serve(async (req: Request) => {
       } catch (error) {
         const message = error instanceof Error ? error.message : "GPT worker failed";
         const nextAttempt = Number(task.attempts || 0) + 1;
-        const retryable = /JSON output invalid|model request failed: (408|409|425|429|5\d\d)|returned no text|network|timeout|fetch failed/i.test(message);
+        const retryable = /JSON output invalid|JSON model request failed: 400 Failed to generate JSON|model request failed: (408|409|425|429|5\d\d)|returned no text|network|timeout|fetch failed/i.test(message);
         const shouldRetry = retryable && nextAttempt < 6;
         const nextStatus = shouldRetry ? "queued" : "blocked";
         await insertLog(task.id, "chatgpt", shouldRetry ? "retry_scheduled" : "blocked", message,
