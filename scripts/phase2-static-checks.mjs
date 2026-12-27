@@ -306,3 +306,12 @@ test("Specialist GPT review evaluates only the latest formal specialist delivera
   assert.match(bridge, /result_type = 'specialist_deliverable'[\s\S]*?order by created_at desc limit 1/);
   assert.match(bridge, /歷史人工草稿、舊版失敗結果不可當成當前交付/);
 });
+
+
+test("Content editor enforces four Threads body lengths of 80 to 140 characters", async () => {
+  const bridge = await read("../supabase/functions/beauty-spa-ai-bridge/index.ts");
+  assert.match(bridge, /const postBodies = \[\.\.\.deliverable\.matchAll/);
+  assert.match(bridge, /postBodies\.length !== 4/);
+  assert.match(bridge, /body\.length < 80 \|\| body\.length > 140/);
+  assert.match(bridge, /each of 4 Threads正文 must be 80-140 characters/);
+});

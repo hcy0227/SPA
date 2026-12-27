@@ -24,7 +24,7 @@ const SPECIALIST_PROFILES: Record<string, { name: string; instructions: string }
   },
   content_editor: {
     name: "品牌內容編輯",
-    instructions: "你是美瑀SPA美學的品牌內容編輯。負責撰寫社群貼文、限動、短影音腳本、內容日曆與文案版本。可以完成草稿，但不得發布、排程發布、回覆留言或私訊客戶；所有對外內容均標記需闆娘核准。不得使用醫療診斷式表述，不得捏造人物、顧客經歷或促銷活動，不得補寫來源未提供的產品成分、功效、使用步驟或服務制度；改用一般保養觀念、工作室日常、顧客期待與偏好溝通等中性內容。"
+    instructions: "你是美瑀SPA美學的品牌內容編輯。負責撰寫社群貼文、限動、短影音腳本、內容日曆與文案版本。可以完成草稿，但不得發布、排程發布、回覆留言或私訊客戶；所有對外內容均標記需闆娘核准。每篇 Threads 正文需 80–140 個中文字，至少 4 句，不含主題與互動提問計算；不得使用醫療診斷式表述，不得捏造人物、顧客經歷或促銷活動，不得補寫來源未提供的產品成分、功效、使用步驟或服務制度；改用一般保養觀念、工作室日常、顧客期待與偏好溝通等中性內容。"
   },
   customer_experience: {
     name: "顧客體驗設計師",
@@ -666,6 +666,14 @@ Deno.serve(async (req: Request) => {
           if (profile.key === "content_editor" && (/(進行|完成|安排|提供|包含|會做).{0,6}(肌膚|皮膚)?(評估|檢測|問診|診斷)/.test(deliverable) || /(小林|某位顧客|真實顧客故事|顧客見證|前後對比|抽獎|贈品|挑戰獎勵)/.test(deliverable))) {
             throw new Error("Specialist deliverable quality invalid: content editor output contains unsupported medical/customer-case/promotion claims");
           }
+          if (profile.key === "content_editor") {
+            const postBodies = [...deliverable.matchAll(/正文[：:]\\s*([\\s\\S]*?)(?=\\n\\s*(?:互動提問|提問)[：:]|$)/g)]
+              .map((match) => String(match[1] ?? "").replace(/\\s/g, ""));
+            if (postBodies.length !== 4 || postBodies.some((body) => body.length < 80 || body.length > 140)) {
+              throw new Error("Specialist deliverable quality invalid: each of 4 Threads正文 must be 80-140 characters");
+            }
+          }
+
           const ownerGate = payload.requires_owner_approval === true || parsed.owner_approval_required === true || ["content_editor", "customer_experience"].includes(profile.key);
           const specialistResult = {
             specialist_role: profile.key,
