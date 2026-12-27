@@ -741,6 +741,40 @@
     } catch (e) { console.warn('[美瑀SPA task_list]', e); }
   }
   window.__fetchTaskDetail = async function (taskId) { return api({ action: 'muse_task_status', task_id: taskId }); };
+  async function refreshWorkLogs() {
+    if (!session) return;
+    try {
+      const data = await api({ action: 'work_logs' });
+      const rows = Array.isArray(data.logs) ? data.logs : [];
+      const results = Array.isArray(data.results) ? data.results : [];
+      const actorName = value => ({muse:'毛毛（Muse）',chatgpt:'GPT',human:'闆娘',system:'系統'}[String(value||'').toLowerCase()] || String(value||'工作系統'));
+      const logItems = rows.map(x => ({
+        id: 'db-log-' + x.id,
+        time: new Date(x.created_at).toLocaleString('zh-TW', { hour12:false }),
+        actor: actorName(x.actor),
+        detail: '[' + String(x.event_type || '工作事件') + '] ' + (x.task_title ? '【' + x.task_title + '】' : '') + String(x.message || ''),
+        created_at: x.created_at
+      }));
+      const resultItems = results.map(x => {
+        let content = x.content;
+        if (typeof content !== 'string') content = JSON.stringify(content);
+        return {
+          id: 'db-result-' + x.id,
+          time: new Date(x.created_at).toLocaleString('zh-TW', { hour12:false }),
+          actor: actorName(x.actor),
+          detail: '[成果交付／' + String(x.event_type || 'result') + '] ' + (x.task_title ? '【' + x.task_title + '】' : '') + String(content || '').slice(0, 1200),
+          created_at: x.created_at
+        };
+      });
+      const merged = [...logItems, ...resultItems].sort((a,b) => String(b.created_at).localeCompare(String(a.created_at)));
+      const local = (state.logs || []).filter(x => !String(x.id || '').startsWith('db-log-') && !String(x.id || '').startsWith('db-result-'));
+      state.logs = [...merged, ...local].slice(0, 200);
+      if (typeof renderLog === 'function') renderLog();
+    } catch (e) {
+      console.warn('[美瑀SPA work_logs]', e);
+    }
+  }
+
   async function refreshHealth() {
     refreshCloudTasks();
     try {
