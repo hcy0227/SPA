@@ -82,6 +82,59 @@ Deno.serve(async (req: Request) => {
       }, 200, origin);
     }
 
+
+    if (action === "memory_list") {
+      const [knowledge, proposals] = await Promise.all([
+        sql.unsafe("select id, memory_key, category, title, content, source, version, updated_at from ai_ops.knowledge where active = true and approval_status = 'approved' and visibility = 'shared' order by updated_at desc limit 100"),
+        sql.unsafe("select id, action, memory_key, category, title, content, source, target_knowledge_id, expected_version, submitted_by, created_at from ai_ops.knowledge_proposals where status = 'pending_approval' order by created_at asc limit 50"),
+      ]);
+      return json({ ok: true, knowledge, pending_proposals: proposals }, 200, origin);
+    }
+
+    if (action === "memory_review_proposal") {
+      const member = await officeMember(String(user.id));
+      if (!member || !["owner", "admin"].includes(member.role)) {
+        return json({ error: "只有辦公室管理者可以審核共同記憶。" }, 403, origin);
+      }
+      const proposalId = String(body.proposal_id ?? "");
+      const decision = String(body.decision ?? "");
+      const note = String(body.note ?? "").slice(0, 1000);
+      if (!proposalId || !["approve", "reject"].includes(decision)) {
+        return json({ error: "需要 proposal_id 與 approve/reject 決定。" }, 400, origin);
+      }
+      const outcome = await sql.begin(async (tx: any) => {
+        const rows = await tx.unsafe("select * from ai_ops.knowledge_proposals where id = $1::uuid for update", [proposalId]);
+        if (!rows.length) return { error: "找不到記憶提案。" };
+        const proposal = rows[0];
+        if (proposal.status !== "pending_approval") return { error: "這筆提案已經審核過。" };
+        if (decision === "reject") {
+          await tx.unsafe("update ai_ops.knowledge_proposals set status = 'rejected', reviewed_by = $2::uuid, reviewed_at = now(), review_note = $3 where id = $1::uuid", [proposalId, String(user.id), note]);
+          await tx.unsafe("insert into ai_ops.knowledge_events (event_type, actor_type, actor_id, memory_key, proposal_id, after_state) values ('proposal_rejected', 'human', $1, $2, $3::uuid, $4::jsonb)", [String(user.id), proposal.memory_key, proposalId, JSON.stringify({ note })]);
+          return { rejected: true };
+        }
+        let memory: any;
+        if (proposal.action === "create") {
+          const duplicate = await tx.unsafe("select id from ai_ops.knowledge where memory_key = $1 and active = true limit 1", [proposal.memory_key]);
+          if (duplicate.length) return { error: "相同 memory_key 已存在，請重新整理記憶後再審核。" };
+          const inserted = await tx.unsafe("insert into ai_ops.knowledge (memory_key, category, title, content, source, active, approval_status, visibility, version) values ($1, $2, $3, $4, $5, true, 'approved', 'shared', 1) returning *", [proposal.memory_key, proposal.category, proposal.title, proposal.content, proposal.source]);
+          memory = inserted[0];
+        } else {
+          const currentRows = await tx.unsafe("select * from ai_ops.knowledge where id = $1::uuid for update", [proposal.target_knowledge_id]);
+          if (!currentRows.length) return { error: "原記憶已不存在，不能套用更新提案。" };
+          const current = currentRows[0];
+          if (Number(current.version) !== Number(proposal.expected_version)) return { error: "MEMORY_VERSION_CONFLICT" };
+          const updated = await tx.unsafe("update ai_ops.knowledge set category = $2, title = $3, content = $4, source = $5, version = version + 1, updated_at = now() where id = $1::uuid and version = $6 returning *", [proposal.target_knowledge_id, proposal.category, proposal.title, proposal.content, proposal.source, proposal.expected_version]);
+          if (!updated.length) return { error: "MEMORY_VERSION_CONFLICT" };
+          memory = updated[0];
+        }
+        await tx.unsafe("insert into ai_ops.knowledge_events (event_type, actor_type, actor_id, memory_key, knowledge_id, proposal_id, before_state, after_state) values ($1, 'human', $2, $3, $4::uuid, $5::uuid, $6::jsonb, $7::jsonb)", [proposal.action === "create" ? "memory_created" : "memory_updated", String(user.id), proposal.memory_key, memory.id, proposalId, proposal.action === "create" ? null : JSON.stringify({ version: proposal.expected_version }), JSON.stringify({ category: memory.category, title: memory.title, content: memory.content, version: memory.version })]);
+        await tx.unsafe("update ai_ops.knowledge_proposals set status = 'approved', reviewed_by = $2::uuid, reviewed_at = now(), review_note = $3 where id = $1::uuid", [proposalId, String(user.id), note]);
+        return { approved: true, memory };
+      });
+      if (outcome.error) return json({ error: outcome.error }, outcome.error === "MEMORY_VERSION_CONFLICT" ? 409 : 400, origin);
+      return json({ ok: true, ...outcome }, 200, origin);
+    }
+
     if (action === "sync_load") {
       const rows = await sql.unsafe(
         "select payload, revision, updated_at from ai_ops.office_snapshots where user_id = $1::uuid limit 1",
@@ -128,7 +181,7 @@ Deno.serve(async (req: Request) => {
       if (message.length > 12000) return json({ error: "單則訊息太長，請分段交辦。" }, 413, origin);
 
       const knowledge = await sql.unsafe(
-        "select category, title, content from ai_ops.knowledge where active = true order by updated_at desc limit 25",
+        "select category, title, content from ai_ops.knowledge where active = true and approval_status = 'approved' and visibility = 'shared' order by updated_at desc limit 25",
       );
       const context = knowledge.map((k: any) => "【" + k.category + "｜" + k.title + "】\n" + k.content).join("\n\n");
       const instructions =
