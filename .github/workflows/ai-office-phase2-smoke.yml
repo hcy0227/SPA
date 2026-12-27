@@ -1,0 +1,21 @@
+name: AI Office Phase 2 workflow smoke test
+
+on:
+  push:
+    branches:
+      - feat/ai-office-phase2-shared-memory-20261227
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Confirm GitHub Actions can schedule a job
+        run: |
+          echo "GitHub Actions runner is available."
+          echo "This smoke test does not access secrets or modify data."
