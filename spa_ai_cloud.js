@@ -9,7 +9,7 @@
 
   const css = document.createElement('style');
   css.textContent =
-    '#aiCloudDock{position:fixed;z-index:120;top:calc(env(safe-area-inset-top,0px) + 10px);right:12px;display:flex;gap:7px;align-items:center}' +
+    '#aiCloudDock{position:fixed;z-index:65;top:calc(env(safe-area-inset-top,0px) + 10px);right:12px;display:flex;gap:7px;align-items:center}' +
     '#aiCloudStatus,#aiCloudLogin{border:1px solid #d8c9b5;background:rgba(255,253,248,.96);color:#4a3f35;border-radius:999px;padding:8px 12px;font:600 12px/1.2 system-ui;box-shadow:0 4px 14px #6b59401c;backdrop-filter:blur(12px)}' +
     '#aiCloudStatus{max-width:160px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
     '#aiCloudOverlay{position:fixed;inset:0;z-index:300;background:#34291f88;display:none;align-items:center;justify-content:center;padding:18px}' +
@@ -22,7 +22,8 @@
     '#aiCloudActions button.secondary{background:#f0e7da;color:#5b4d40}' +
     '#aiCloudHint{font-size:12px;color:#8c7c6c;margin-top:12px;min-height:18px}' +
     '#aiOfficeTarget{max-width:86px;min-width:74px;border:1px solid #dfd2c2;border-radius:12px;background:#fffdf8;color:#4a3f35;padding:8px 5px;font-size:12px}' +
-    '@media(max-width:520px){#aiCloudDock{right:8px;top:calc(env(safe-area-inset-top,0px) + 7px)}#aiCloudStatus{max-width:112px;padding:7px 9px;font-size:11px}#aiCloudLogin{padding:7px 9px;font-size:11px}}';
+    '@media(max-width:520px){#aiCloudDock{right:8px;top:calc(env(safe-area-inset-top,0px) + 10px);gap:5px}#aiCloudStatus{max-width:104px;padding:7px 9px;font-size:11px}#aiCloudLogin{padding:7px 9px;font-size:11px}}' +
+    'body.kb-open #aiCloudDock{display:none}';
   document.head.appendChild(css);
 
   const dock = document.createElement('div');
