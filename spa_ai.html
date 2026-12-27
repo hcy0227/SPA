@@ -1328,7 +1328,7 @@ function kpiData(){
   if(ownerPending)return false;
   if(['queued','claimed','in_progress'].includes(st))return true;
   if(st==='needs_approval'&&__hasOutput(t))return true;
-  if(st==='blocked'&&__hasOutput(t)&&__payloadObject(t.input_payload).requires_gpt_review===true)return true;
+  if(st==='blocked'&&__hasOutput(t)&&__truthyFlag(__payloadObject(t.input_payload).requires_gpt_review))return true;
   return false;
  });
  return {tasks,todayTasks,pending,done,activeTasks,people:[],loaded:__cloudTasks!==null};
