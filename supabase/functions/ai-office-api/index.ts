@@ -314,7 +314,7 @@ Deno.serve(async (req: Request) => {
       const knowledge = await sql.unsafe(
         "select category, title, content from ai_ops.knowledge where active = true and approval_status = 'approved' and visibility = 'shared' order by updated_at desc limit 25",
       );
-      const context = knowledge.map((k: any) => "【" + k.category + "｜" + k.title + "】\\n" + k.content).join("\\n\\n");
+      const context = knowledge.map((k: any) => "【" + k.category + "｜" + k.title + "】\\n" + k.content).join("\\n\\n").slice(0, 6000);
       const instructions =
         "你是美瑀SPA美學的 GPT 企劃與審核夥伴。使用繁體中文，語氣溫柔、清楚、務實，不要官腔或硬銷售。\\n" +
         "你服務的是嘉義的美瑀SPA美學。品牌重視親民價格、高回購、專業與質感；社群文案偏高級、奢養、INS感，不要制式促銷口吻。\\n" +
@@ -324,10 +324,10 @@ Deno.serve(async (req: Request) => {
         "美瑀SPA既有知識庫：\\n" + (context || "目前知識庫尚無額外資料；請依闆娘提供的內容作答，不要編造服務價格或預約資料。");
 
       const explicitToolIntent = /(查詢|讀取|查看).{0,24}(共同記憶|任務清單|任務)|建立.{0,16}任務|指派.{0,16}(Muse|毛毛)|自主工具呼叫驗收|工具呼叫驗收/.test(message);
-      const history = Array.isArray(body.history) ? body.history.slice(-12) : [];
+      const history = Array.isArray(body.history) ? body.history.slice(-4) : [];
       const input: any[] = history
         .filter((m: any) => ["user", "assistant"].includes(m?.role) && typeof m?.content === "string")
-        .map((m: any) => ({ role: m.role, content: m.content.slice(0, 4000) }));
+        .map((m: any) => ({ role: m.role, content: m.content.slice(0, 1200) }));
       input.push({ role: "user", content: message });
 
       const toolDefs = [
@@ -343,6 +343,9 @@ Deno.serve(async (req: Request) => {
         { type: "function", name: "bridge_add_result", description: "將 GPT 的工作成果寫入指定任務成果區，不會自動完成任務。", parameters: { type: "object", properties: { task_id: { type: "string" }, content: {}, result_type: { type: "string" }, artifact_url: { type: "string" } }, required: ["task_id", "content"], additionalProperties: false } },
         { type: "function", name: "bridge_submit_for_review", description: "將已有成果的 GPT 任務送交闆娘審核。", parameters: { type: "object", properties: { task_id: { type: "string" }, message: { type: "string" } }, required: ["task_id"], additionalProperties: false } },
       ];
+      const activeToolDefs = explicitToolIntent
+        ? toolDefs.filter((tool: any) => ["bridge_memory_list", "bridge_list_tasks", "bridge_create_task"].includes(tool.name))
+        : toolDefs;
       const toolAction: Record<string, string> = {
         bridge_memory_list: "memory_list",
         bridge_propose_memory: "propose_memory",
@@ -379,10 +382,10 @@ Deno.serve(async (req: Request) => {
           body: JSON.stringify({
             model, instructions, input,
             ...(round === maxToolRounds ? {} : {
-              tools: toolDefs,
+              tools: activeToolDefs,
               ...(explicitToolIntent && round === 0 ? { tool_choice: "required", parallel_tool_calls: true } : {}),
             }),
-            max_output_tokens: 1200,
+            max_output_tokens: 700,
             reasoning: { effort: "low" },
             store: false,
           }),
