@@ -112,7 +112,7 @@ test("Phase 3 registers real model-backed specialist roles with bounded scopes",
     assert.ok(bridge.includes(role), "missing role " + role);
   }
   assert.match(bridge, /function specialistProfile\(role: unknown\)/);
-  assert.match(bridge, /callGptModel\([\s\S]*?profile\.instructions/);
+  assert.match(bridge, /callGptJsonModel\([\s\S]*?profile\.instructions/);
   assert.match(bridge, /specialist_deliverable/);
   assert.match(bridge, /status = 'needs_approval'/);
 });
@@ -157,7 +157,7 @@ test("Phase 3 model JSON parsing tolerates fenced/explanatory output and retries
   assert.match(bridge, /async function callGptJsonModel/);
   assert.match(bridge, /attempt <= 2/);
   assert.match(bridge, /JSON output invalid after 2 model attempts/);
-  assert.match(bridge, /max_output_tokens: 4200/);
+  assert.match(bridge, /max_completion_tokens: 4200/);
 });
 
 test("Phase 3 transient model/format failures are requeued with a finite retry ceiling", async () => {
