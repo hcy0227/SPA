@@ -271,3 +271,20 @@ test("Strict JSON schema HTTP 400 responses receive one in-call repair retry", a
   assert.match(bridge, /response\.status === 400 && attempt < 2/);
   assert.match(bridge, /lastError = String\(detail\)/);
 });
+
+
+test("Specialist model inputs are compact and do not duplicate parent payload", async () => {
+  const bridge = await read("../supabase/functions/beauty-spa-ai-bridge/index.ts");
+  assert.match(bridge, /parent_task_description: String\(task\.description \?\? ""\)\.slice\(0, 5000\)/);
+  assert.match(bridge, /source_context: compactSourceContext/);
+  assert.match(bridge, /approved_shared_context: approvedSharedContext \}\)\.slice\(0, 8000\)/);
+  assert.match(bridge, /max_completion_tokens: schemaName === "gpt_plan" \? 3500 : schemaName === "gpt_review" \? 1200 : 2400/);
+});
+
+test("GPT review token-limit errors are logged and retried without escaping as Bridge 500", async () => {
+  const bridge = await read("../supabase/functions/beauty-spa-ai-bridge/index.ts");
+  assert.match(bridge, /review_retry_scheduled/);
+  assert.match(bridge, /max_review_attempts: 3/);
+  assert.match(bridge, /gpt_review_retry_scheduled/);
+  assert.match(bridge, /JSON model request failed: 413/);
+});
