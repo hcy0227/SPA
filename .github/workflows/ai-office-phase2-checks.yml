@@ -1,0 +1,40 @@
+name: AI Office Phase 2 checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [feat/ai-office-phase2-shared-memory-20261227]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ai-office-phase2-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Deno, JavaScript and JSON validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check ai-office-api
+        run: deno check --no-lock supabase/functions/ai-office-api/index.ts
+
+      - name: Type-check beauty-spa-ai-bridge
+        run: deno check --no-lock supabase/functions/beauty-spa-ai-bridge/index.ts
+
+      - name: Validate office JavaScript syntax
+        run: node --check spa_ai_cloud.js
+
+      - name: Validate schedule JSON
+        run: node -e "JSON.parse(require('node:fs').readFileSync('spa_schedules.json', 'utf8')); console.log('spa_schedules.json: valid')"
