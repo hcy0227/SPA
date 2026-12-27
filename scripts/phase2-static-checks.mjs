@@ -178,3 +178,10 @@ test("Phase 3 structured JSON calls use provider JSON mode", async () => {
   assert.match(helper, /max_completion_tokens: 4200/);
   assert.match(helper, /choices\?\.\[0\]\?\.message\?\.content/);
 });
+
+
+test("Non-JSON GPT worker path retains Responses API helper", async () => {
+  const bridge = await read("../supabase/functions/beauty-spa-ai-bridge/index.ts");
+  assert.match(bridge, /async function callGptModel\(instructions: string, input: string\)/);
+  assert.match(bridge, /apiBaseUrl \+ "\/responses"/);
+});
