@@ -185,3 +185,23 @@ test("Non-JSON GPT worker path retains Responses API helper", async () => {
   assert.match(bridge, /async function callGptModel\(instructions: string, input: string\)/);
   assert.match(bridge, /apiBaseUrl \+ "\/responses"/);
 });
+
+
+test("Phase 3 structured outputs enforce strict JSON schemas for planner, specialists and reviewer", async () => {
+  const bridge = await read("../supabase/functions/beauty-spa-ai-bridge/index.ts");
+  assert.match(bridge, /const GPT_JSON_SCHEMAS/);
+  assert.match(bridge, /type: "json_schema", json_schema: \{ name: schemaName, strict: true/);
+  for (const schema of ["gpt_review", "gpt_plan", "specialist_deliverable"]) {
+    assert.ok(bridge.includes(schema), "missing JSON schema " + schema);
+  }
+  assert.match(bridge, /callGptJsonModel\([\s\S]*?"gpt_review"/);
+  assert.match(bridge, /callGptJsonModel\([\s\S]*?"gpt_plan"/);
+  assert.match(bridge, /callGptJsonModel\([\s\S]*?"specialist_deliverable"/);
+});
+
+test("Groq structured-generation failures receive bounded retry instead of immediate terminal block", async () => {
+  const bridge = await read("../supabase/functions/beauty-spa-ai-bridge/index.ts");
+  assert.match(bridge, /JSON model request failed: 400 Failed to generate JSON/);
+  assert.match(bridge, /nextAttempt < 6/);
+  assert.match(bridge, /max_attempts: 6/);
+});
