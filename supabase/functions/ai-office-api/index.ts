@@ -376,8 +376,7 @@ Deno.serve(async (req: Request) => {
           headers: { "Authorization": "Bearer " + apiKey, "Content-Type": "application/json" },
           body: JSON.stringify({
             model, instructions, input,
-            tools: toolDefs,
-            tool_choice: round === maxToolRounds ? "none" : "auto",
+            ...(round === maxToolRounds ? {} : { tools: toolDefs }),
             max_output_tokens: 1200,
             reasoning: { effort: "low" },
             store: false,
