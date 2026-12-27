@@ -37,7 +37,7 @@
   overlay.innerHTML =
     '<div id="aiCloudCard" role="dialog" aria-modal="true" aria-labelledby="aiCloudTitle">' +
     '<h3 id="aiCloudTitle">美瑀SPA｜雲端辦公室</h3>' +
-    '<p>使用已建立的美瑀SPA管理帳號登入。系統會保留本機資料，首次同步時合併既有聊天、員工與任務，不會清空舊紀錄。</p>' +
+    '<p>使用已建立的美瑀SPA管理帳號登入。寄出登入信後，直接在手機信箱點連結，就會回到辦公室完成登入。系統會保留本機資料，首次同步時合併既有聊天、員工與任務，不會清空舊紀錄。</p>' +
     '<input id="aiCloudEmail" type="email" autocomplete="email" placeholder="管理帳號 Email">' +
     '<div id="aiCloudActions"><button id="aiCloudSendLink" type="button">寄送安全登入連結</button><button id="aiCloudClose" class="secondary" type="button">稍後</button></div>' +
     '<div id="aiCloudHint"></div></div>';
