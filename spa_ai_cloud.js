@@ -269,7 +269,7 @@
     btn.className = 'navTab';
     btn.dataset.tab = 'schedule';
     btn.title = '排程';
-    btn.innerHTML = '<span class="tabIcon">🗓️</span><span class="tabLabel">排程</span>';
+    btn.innerHTML = '<span class="tabIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M7.5 14h3M7.5 17h6"/></svg></span><span class="tabLabel">排程</span>';
     if (addBtn) nav.insertBefore(btn, addBtn); else nav.appendChild(btn);
     const sec = document.createElement('div');
     sec.className = 'sideSec';
@@ -360,7 +360,7 @@
     btn.className = 'navTab';
     btn.dataset.tab = 'memory';
     btn.title = '共同記憶';
-    btn.innerHTML = '<span class="tabIcon">🧠</span><span class="tabLabel">共同記憶</span>';
+    btn.innerHTML = '<span class="tabIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="4.5" r="1.6"/><circle cx="19" cy="16.5" r="1.6"/><circle cx="5" cy="16.5" r="1.6"/><path d="M12 6.1v2.9M14.6 13.8l2.8 1.6M9.4 13.8l-2.8 1.6"/></svg></span><span class="tabLabel">共同記憶</span>';
     const scheduleBtn = nav.querySelector('.navTab[data-tab="schedule"]');
     if (scheduleBtn && scheduleBtn.nextSibling) nav.insertBefore(btn, scheduleBtn.nextSibling);
     else if (addBtn) nav.insertBefore(btn, addBtn);
