@@ -738,6 +738,7 @@
       if (window.__setCloudTasks) window.__setCloudTasks(list);
     } catch (e) { console.warn('[美瑀SPA task_list]', e); }
   }
+  window.__fetchTaskDetail = async function (taskId) { return api({ action: 'muse_task_status', task_id: taskId }); };
   async function refreshHealth() {
     refreshCloudTasks();
     try {

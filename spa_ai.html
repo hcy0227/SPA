@@ -828,6 +828,8 @@ body.kb-open #centerChat #chatThread{padding-top:74px!important;scroll-padding-t
 .kpiItem{border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:#fff}
 .kpiItem b{display:block;font-size:14px;line-height:1.45}
 .kpiItem small{display:block;margin-top:3px;font-size:12px;color:#737373;font-weight:700}
+button.kpiItem{width:100%;text-align:left;cursor:pointer;font:inherit}
+.taskDetail{white-space:pre-wrap;word-break:break-word;text-align:left;font-size:13.5px;line-height:1.7;max-height:55vh;overflow:auto;border:1px solid var(--line);border-radius:14px;padding:12px;background:#fff}
 .kpiEmpty{text-align:center;color:#737373;font-weight:800;padding:22px 10px}
 
 /* === 左側知識圖串聯動態（2026-12-27 闆娘指示）：黑白風、流動虛線+光點、節點呼吸 === */
@@ -1449,9 +1451,52 @@ function renderLog(){
  if(b)b.onclick=()=>{__logShowAll=!__logShowAll;renderLog();};
 }
 
+
+function __cleanDeliverable(text){
+ let lines=String(text||'').split('\n'); const seenTopic=new Set(); const out=[];
+ for(const line of lines){
+  if(/小林|小禮物/.test(line))continue;
+  if(/使用前後對比/.test(line))continue;
+  const m=line.match(/^\|\s*[\d/]+\s*\|\s*([^|]+)\|/);
+  if(m){const topic=m[1].trim(); if(seenTopic.has(topic))continue; seenTopic.add(topic);}
+  out.push(line.replace(/工作室/g,'嘉義實體店家'));
+ }
+ return out.join('\n').replace(/\n{3,}/g,'\n\n').trim();
+}
+function __fmtWorkPackage(wp){
+ if(!wp||typeof wp!=='object')return '';
+ const walk=(v,ind)=>{ if(Array.isArray(v))return v.map(x=>walk(x,ind)).join('\n');
+  if(v&&typeof v==='object')return Object.entries(v).map(([k,val])=> (typeof val==='object'? ind+k+'：\n'+walk(val,ind+'　') : ind+k+'：'+val)).join('\n');
+  return ind+String(v); };
+ return walk(wp,'');
+}
+async function openTaskDetail(id,title){
+ const card=document.getElementById('modalCard');
+ card.innerHTML=`<h3>${esc(title||'任務成果')}</h3><div class="sub">正在從雲端讀取成果…</div><div class="modalBtns"><button class="mBtn ghost" id="kClose">關閉</button></div>`;
+ document.getElementById('modal').classList.add('open');
+ document.getElementById('kClose').onclick=closeModal;
+ let body='目前讀不到成果，請確認已登入雲端後再試。';
+ try{
+  const r=await window.__fetchTaskDetail(id);
+  const task=r.task||{}; let op=task.output_payload||{};
+  if(typeof op==='string'){try{op=JSON.parse(op);}catch(e){op={deliverable:op};}}
+  const parts=[];
+  if(op.deliverable)parts.push(__cleanDeliverable(op.deliverable));
+  if(op.work_package)parts.push(__cleanDeliverable(__fmtWorkPackage(op.work_package)));
+  const res=(r.results||[]).map(x=>x.content||x.text||'').filter(Boolean);
+  if(!parts.length&&res.length)parts.push(__cleanDeliverable(res[res.length-1]));
+  if(op.limitations&&op.limitations.length)parts.push('限制：\n'+op.limitations.map(x=>'・'+x).join('\n'));
+  if(op.next_steps&&op.next_steps.length)parts.push('下一步：\n'+op.next_steps.map(x=>'・'+x).join('\n'));
+  if(parts.length)body=parts.join('\n\n');
+  else if(task.description)body=task.description;
+ }catch(e){ body='讀取失敗：'+(e&&e.message||e); }
+ card.innerHTML=`<h3>${esc(title||'任務成果')}</h3><div class="sub">內部草稿 · 對外使用前須闆娘核准</div><div class="taskDetail">${esc(body)}</div><div class="modalBtns"><button class="mBtn ghost" id="kClose">關閉</button></div>`;
+ document.getElementById('kClose').onclick=closeModal;
+}
+
 function openKpi(kind){
  const __kpi=kpiData();
- const taskItem=t=>`<div class="kpiItem"><b>${esc(t.title||'雲端任務')}</b><small>負責人：${esc(__assigneeName(t.assigned_agent||t.assignedAgent||t.agentId))} · ${esc(__taskStatusLabel(t.status))}</small></div>`;
+ const taskItem=t=>`<button type="button" class="kpiItem" data-task-id="${esc(t.id||'')}"><b>${esc(t.title||'雲端任務')}</b><small>負責人：${esc(__assigneeName(t.assigned_agent||t.assignedAgent||t.agentId))} · ${esc(__taskStatusLabel(t.status))} · 點開看成果</small></button>`;
  const empty=msg=>`<div class="kpiEmpty">${__kpi.loaded?msg:'登入雲端後同步任務…'}</div>`;
  let title='',body='';
  if(kind==='active'){
@@ -1473,6 +1518,7 @@ function openKpi(kind){
   <div class="modalBtns"><button class="mBtn ghost" id="kClose">關閉</button></div>`;
  document.getElementById('modal').classList.add('open');
  document.getElementById('kClose').onclick=closeModal;
+ document.querySelectorAll('[data-task-id]').forEach(el=>{el.onclick=()=>openTaskDetail(el.dataset.taskId,el.querySelector('b')?el.querySelector('b').textContent:'任務成果');});
 }
 function deleteAgent(id){
  const a=agent(id);if(!a)return;
@@ -2283,6 +2329,6 @@ renderActivityRow();renderStage();renderSide();renderChat();saveNow(true);
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.min.js"></script>
 <script src="spa_ai_life.js?v=20261227-memnoadd1"></script>
-<script src="spa_ai_cloud.js?v=20261227-memnoadd1"></script>
+<script src="spa_ai_cloud.js?v=20261227-results1"></script>
 <script src="spa_ai_sprite.js?v=20261227-memnoadd1"></script>
 </body></html>
