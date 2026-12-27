@@ -344,7 +344,8 @@ Deno.serve(async (req: Request) => {
       ];
       const toolAction: Record<string, string> = {
         bridge_memory_list: "memory_list",
-        bridge_propose_memory: "propose_memory",\n        bridge_create_task: "create_task",
+        bridge_propose_memory: "propose_memory",
+        bridge_create_task: "create_task",
         bridge_list_tasks: "list_tasks",
         bridge_get_task: "get_task",
         bridge_claim_task: "claim_task",
