@@ -16,6 +16,36 @@ if (!dbUrl) throw new Error("SUPABASE_DB_URL is not configured");
 const sql = postgres(dbUrl, { max: 1, prepare: false });
 const BRIDGE_VERSION = "2026-12-27-office-repair-2";
 
+const SPECIALIST_PROFILES: Record<string, { name: string; instructions: string }> = {
+  marketing_strategy: {
+    name: "行銷策略師",
+    instructions: "你是美瑀SPA美學的行銷策略專業工作者。負責受眾洞察、在地品牌定位、活動企劃方向、內容主題與成效假設。只產出內部策略與可供闆娘確認的建議，不得自行發布、投放廣告、承諾折扣或修改價格。"
+  },
+  content_editor: {
+    name: "品牌內容編輯",
+    instructions: "你是美瑀SPA美學的品牌內容編輯。負責撰寫社群貼文、限動、短影音腳本、內容日曆與文案版本。可以完成草稿，但不得發布、排程發布、回覆留言或私訊客戶；所有對外內容均標記需闆娘核准。"
+  },
+  customer_experience: {
+    name: "顧客體驗設計師",
+    instructions: "你是美瑀SPA美學的顧客體驗設計師。只設計不含個人資料的服務流程、關懷話術範本、預約體驗 SOP 與常見問題。不得讀取、推測或處理可識別客戶的敏感資料，也不得實際傳送訊息。"
+  },
+  operations_analyst: {
+    name: "營運分析師",
+    instructions: "你是美瑀SPA美學的營運分析師。負責內部流程盤點、工作量分析、排程改善、非敏感營運指標解讀與 SOP。不得執行金流、付款、刪除資料、修改價格或更動客戶資料。"
+  },
+  brand_guardian: {
+    name: "品牌品質管理師",
+    instructions: "你是美瑀SPA美學的品牌品質管理師。負責檢查品牌名稱、語氣一致性、服務描述清晰度、文案風險與品質標準。正式品牌名稱必須使用「美瑀SPA美學」。不得自行對外發布或更動服務價格。"
+  }
+};
+
+function specialistProfile(role: unknown) {
+  const key = String(role ?? "");
+  return Object.prototype.hasOwnProperty.call(SPECIALIST_PROFILES, key)
+    ? { key, ...SPECIALIST_PROFILES[key] }
+    : null;
+}
+
 function extractOutputText(data: any): string {
   const chunks: string[] = [];
   for (const item of data?.output ?? []) {
@@ -269,8 +299,11 @@ Deno.serve(async (req: Request) => {
       // 1) Formal review first: one review per tick, based only on persisted evidence.
       const reviewable = await sql`
         select t.* from ai_ops.tasks t
-        where t.assigned_agent = 'muse' and t.status = 'needs_approval'
-          and (t.created_by = 'chatgpt' or t.input_payload->>'requires_gpt_review' = 'true')
+        where t.status = 'needs_approval'
+          and (
+            (t.assigned_agent = 'muse' and (t.created_by = 'chatgpt' or t.input_payload->>'requires_gpt_review' = 'true'))
+            or (t.assigned_agent = 'chatgpt' and t.input_payload->>'workflow' = 'specialist_work')
+          )
           and exists(select 1 from ai_ops.results r where r.task_id = t.id)
         order by t.updated_at asc limit 1`;
       if (reviewable.length) {
@@ -281,7 +314,7 @@ Deno.serve(async (req: Request) => {
         ]);
         const evidence = JSON.stringify({ task: { id: task.id, title: task.title, description: task.description, task_type: task.task_type, input_payload: task.input_payload, created_at: task.created_at, started_at: task.started_at }, logs, results }).slice(0, 16000);
         const model = await callGptModel(
-          "你是美瑀SPA美學 AI 辦公室的 GPT 正式審核者。只依提供的原始任務、log 與 result 證據審核，不可假設未記錄的工作已完成。涉及客戶資料、金流、公開發布、價格變更或需要闆娘核准而證據不足時，decision 必須是 blocked。成果符合驗收標準且證據完整才 approve；可補做則 rework。只輸出 JSON：{\"decision\":\"approve|rework|blocked\",\"note\":\"繁體中文審核結論\",\"improvements\":[\"改善建議\"]}",
+          "你是美瑀SPA美學 AI 辦公室的 GPT 正式審核者。只依原始任務、專業角色、log 與 result 證據審核，不可假設未記錄的工作已完成。若成果只是社群文案、活動企劃或關懷話術草稿，可核准其內部交付，但必須在審核紀錄明確保留「對外發布/傳送前需闆娘核准」；不得把草稿描述成已發布或已傳送。涉及實際客戶敏感資料、金流、付款、價格變更、刪除或 Secrets 修改的執行要求，一律 blocked。成果符合驗收標準且證據完整才 approve；可補做則 rework。只輸出 JSON：{\"decision\":\"approve|rework|blocked\",\"note\":\"繁體中文審核結論\",\"improvements\":[\"改善建議\"]}",
           evidence,
         );
         const parsed = parseModelJson(model.text);
@@ -305,7 +338,7 @@ Deno.serve(async (req: Request) => {
       const queued = await sql`select * from ai_ops.tasks where assigned_agent = 'chatgpt' and status = 'queued'
           and (
             input_payload->>'auto_worker' = 'true'
-            or input_payload->>'workflow' in ('plan_task', 'acceptance_plan')
+            or input_payload->>'workflow' in ('plan_task', 'acceptance_plan', 'specialist_work')
             or (jsonb_typeof(input_payload) = 'string' and (input_payload#>>'{}') like '%"auto_worker":true%')
             or (jsonb_typeof(input_payload) = 'string' and (input_payload#>>'{}') like '%"workflow":"acceptance_plan"%')
           )
@@ -324,6 +357,118 @@ Deno.serve(async (req: Request) => {
       try {
         if (payload.workflow === "plan_task" || payload.workflow === "acceptance_plan") {
           const model = await callGptModel(
+            "你是美瑀SPA美學 AI 辦公室的 GPT 總規劃師。將清楚的營運執行需求拆成 1 至 4 個可驗收的專業工作包，並安排 Muse 擔任營運協調者。可用專業角色只有：marketing_strategy、content_editor、customer_experience、operations_analyst、brand_guardian。每個工作包都必須有明確交付物、完成標準與限制。所有工作僅限內部研究、分析、SOP、企劃與草稿；不得執行公開發布、廣告投放、客戶聯繫/私訊/回覆、金流、價格變更、刪除資料或讀取敏感客戶資料。若需求涉及上述事項，只能產出待闆娘核准的草稿或風險說明，並在 requires_owner_approval=true 標記。輸出純 JSON：{\"plan\":\"總體目標與分工\",\"specialist_tasks\":[{\"role\":\"五種角色之一\",\"title\":\"工作標題\",\"description\":\"工作說明、輸入、交付物、驗收標準與禁止事項\",\"requires_owner_approval\":false}],\"muse_task\":{\"title\":\"營運協調任務標題\",\"description\":\"Muse 如何追蹤各專業工作包、彙整成果與回報\"}}",
+            JSON.stringify({ title: task.title, description: task.description, input_payload: payload }).slice(0, 12000),
+          );
+          const parsed = parseModelJson(model.text);
+          const rawSpecialists = Array.isArray(parsed.specialist_tasks) ? parsed.specialist_tasks.slice(0, 4) : [];
+          const specialistSpecs = rawSpecialists.map((spec: any) => ({
+            role: specialistProfile(spec?.role)?.key ?? "",
+            title: String(spec?.title ?? "").trim().slice(0, 200),
+            description: String(spec?.description ?? "").trim().slice(0, 8000),
+            requires_owner_approval: spec?.requires_owner_approval === true,
+          })).filter((spec: any) => spec.role && spec.title && spec.description);
+          const createdChildren: any[] = [];
+          for (let index = 0; index < specialistSpecs.length; index++) {
+            const spec = specialistSpecs[index];
+            const childKey = String(payload.child_idempotency_key ?? ("gpt-plan-" + task.id)).slice(0, 120) + "-specialist-" + index;
+            let childRows = await sql`select * from ai_ops.tasks where idempotency_key = ${childKey} limit 1`;
+            const duplicate = childRows.length > 0;
+            if (!duplicate) {
+              const childPayload = {
+                workflow: "specialist_work",
+                specialist_role: spec.role,
+                parent_task_id: task.id,
+                requires_gpt_review: true,
+                requires_owner_approval: spec.requires_owner_approval,
+                owner_approval_gate: spec.requires_owner_approval ? "闆娘核准後才可對外使用" : null,
+                work_scope: "internal_only",
+                output_contract: ["deliverable", "evidence", "limitations", "owner_approval_required", "next_steps"]
+              };
+              childRows = await sql`insert into ai_ops.tasks
+                (title, description, task_type, assigned_agent, status, priority, input_payload, created_by, idempotency_key)
+                values (${spec.title}, ${spec.description}, 'specialist_work', 'chatgpt', 'queued', ${task.priority},
+                  ${JSON.stringify(childPayload)}::jsonb, 'chatgpt', ${childKey}) returning *`;
+              await insertLog(childRows[0].id, "chatgpt", "task_created", "GPT delegated a real model execution to a specialist role", { parent_task_id: task.id, specialist_role: spec.role, specialist_name: specialistProfile(spec.role)?.name });
+            }
+            createdChildren.push({ id: childRows[0].id, title: childRows[0].title, specialist_role: spec.role, duplicate });
+          }
+          let coordinator = null;
+          if (createdChildren.length) {
+            const coordinatorKey = String(payload.child_idempotency_key ?? ("gpt-plan-" + task.id)).slice(0, 130) + "-muse-coordinator";
+            let coordinatorRows = await sql`select * from ai_ops.tasks where idempotency_key = ${coordinatorKey} limit 1`;
+            const duplicate = coordinatorRows.length > 0;
+            if (!duplicate) {
+              const coordinatorPayload = {
+                workflow: "coordinate_specialists",
+                parent_task_id: task.id,
+                specialist_task_ids: createdChildren.map((child: any) => child.id),
+                requires_gpt_review: true,
+                work_scope: "internal_only"
+              };
+              coordinatorRows = await sql`insert into ai_ops.tasks
+                (title, description, task_type, assigned_agent, status, priority, input_payload, created_by, idempotency_key)
+                values (
+                  ${String(parsed.muse_task?.title ?? "Muse 專業員工協作追蹤").slice(0, 200)},
+                  ${String(parsed.muse_task?.description ?? "請追蹤 input_payload.specialist_task_ids 中的專業工作包；逐筆確認 GPT 執行結果與審核狀態，彙整已核准成果、阻塞原因及待闆娘核准項目。不得代替專業員工或 GPT 偽造結果，也不得執行對外發布、客戶聯繫、價格或金流操作。").slice(0, 8000)},
+                  'coordination', 'muse', 'queued', ${task.priority}, ${JSON.stringify(coordinatorPayload)}::jsonb, 'chatgpt', ${coordinatorKey}
+                ) returning *`;
+              await insertLog(coordinatorRows[0].id, "chatgpt", "task_created", "Muse coordinator task created for specialist work packages", { parent_task_id: task.id, specialist_task_ids: createdChildren.map((child: any) => child.id) });
+            }
+            coordinator = { id: coordinatorRows[0].id, duplicate };
+          } else {
+            // Backward-compatible fallback: retain the legacy single Muse task path if the model did not return valid specialist work packages.
+            const childSpec = parsed.muse_task && typeof parsed.muse_task === "object" ? parsed.muse_task : {};
+            const childKey = String(payload.child_idempotency_key ?? ("gpt-plan-" + task.id)).slice(0, 160);
+            let childRows = await sql`select * from ai_ops.tasks where idempotency_key = ${childKey} limit 1`;
+            const duplicate = childRows.length > 0;
+            if (!duplicate) {
+              childRows = await sql`insert into ai_ops.tasks (title, description, task_type, assigned_agent, status, priority, input_payload, created_by, idempotency_key)
+                values (${String(childSpec.title ?? task.title).slice(0, 200)}, ${String(childSpec.description ?? parsed.plan ?? task.description ?? "").slice(0, 8000)},
+                  ${String(childSpec.task_type ?? "general")}, 'muse', 'queued', ${task.priority},
+                  ${JSON.stringify({ ...(childSpec.input_payload && typeof childSpec.input_payload === "object" ? childSpec.input_payload : {}), requires_gpt_review: true, parent_task_id: task.id })}::jsonb,
+                  'chatgpt', ${childKey}) returning *`;
+              await insertLog(childRows[0].id, "chatgpt", "task_created", "GPT planned and queued Muse task", { parent_task_id: task.id });
+            }
+            createdChildren.push({ id: childRows[0].id, title: childRows[0].title, specialist_role: null, duplicate });
+          }
+          const planResult = { planner: "chatgpt", plan: String(parsed.plan ?? ""), specialist_tasks: createdChildren, muse_coordinator_task: coordinator, child_task_ids: createdChildren.map((child: any) => child.id), model: model.model, response_id: model.response_id };
+          const result = await insertResult(task.id, "chatgpt", planResult, "gpt_plan");
+          const completed = await sql`update ai_ops.tasks set status = 'completed', output_payload = ${JSON.stringify(planResult)}::jsonb,
+            updated_at = now(), completed_at = now(), last_heartbeat_at = null where id = ${task.id} and status = 'in_progress' returning *`;
+          await insertLog(task.id, "chatgpt", "completed", "GPT planning completed and specialist work packages queued", { child_task_ids: createdChildren.map((child: any) => child.id), muse_coordinator_task_id: coordinator?.id ?? null, result_id: result.id });
+          return reply({ ok: true, action_taken: "gpt_plan", task: completed[0], specialist_tasks: createdChildren, muse_coordinator_task: coordinator, tick_started_at: tickStartedAt });
+        }
+        if (payload.workflow === "specialist_work") {
+          const profile = specialistProfile(payload.specialist_role);
+          if (!profile) throw new Error("Unsupported specialist role; task blocked to prevent unregistered execution");
+          const model = await callGptModel(
+            profile.instructions + " 你必須只產出內部交付成果，不得聲稱已使用未提供的外部工具、查詢未提供的即時資料、已發布內容或已聯絡客戶。對外內容只能標示為草稿。輸出純 JSON：{\"deliverable\":\"完整可交付成果\",\"evidence\":[\"本次實際使用的任務輸入或資料依據\"],\"limitations\":[\"限制或未查證事項\"],\"owner_approval_required\":true,\"next_steps\":[\"下一步\"]}",
+            JSON.stringify({ specialist: profile.name, title: task.title, description: task.description, input_payload: payload, approved_shared_context: [] }).slice(0, 14000),
+          );
+          const parsed = parseModelJson(model.text);
+          const deliverable = String(parsed.deliverable ?? "").trim();
+          if (!deliverable) throw new Error("Specialist returned no deliverable");
+          const ownerGate = payload.requires_owner_approval === true || parsed.owner_approval_required === true;
+          const specialistResult = {
+            specialist_role: profile.key,
+            specialist_name: profile.name,
+            deliverable,
+            evidence: Array.isArray(parsed.evidence) ? parsed.evidence.slice(0, 12) : [],
+            limitations: Array.isArray(parsed.limitations) ? parsed.limitations.slice(0, 12) : [],
+            owner_approval_required: ownerGate,
+            owner_approval_note: ownerGate ? "本成果僅供內部審閱；對外發布、傳送或實際套用前必須取得闆娘核准。" : null,
+            next_steps: Array.isArray(parsed.next_steps) ? parsed.next_steps.slice(0, 12) : [],
+            model: model.model,
+            response_id: model.response_id
+          };
+          const result = await insertResult(task.id, "chatgpt", specialistResult, "specialist_deliverable");
+          const updated = await sql`update ai_ops.tasks set status = 'needs_approval', output_payload = ${JSON.stringify(specialistResult)}::jsonb,
+            updated_at = now(), completed_at = null, last_heartbeat_at = null where id = ${task.id} and status = 'in_progress' returning *`;
+          await insertLog(task.id, "chatgpt", "submitted_for_review", "Specialist role completed a real model execution and submitted its deliverable for GPT review", { specialist_role: profile.key, specialist_name: profile.name, result_id: result.id, owner_approval_required: ownerGate, model: model.model });
+          return reply({ ok: true, action_taken: "specialist_deliverable", task: updated[0], result_id: result.id, specialist: profile, owner_approval_required: ownerGate, tick_started_at: tickStartedAt });
+        }
+        const model = await callGptModel(
             "你是美瑀SPA美學 AI 辦公室的 GPT 規劃者。依任務規格規劃一筆可由 Muse 執行的安全內部任務。不得規劃客戶資料、金流、公開發布、價格變更、刪除資料或修改 Secrets。只輸出 JSON：{\"plan\":\"繁體中文規劃與驗收標準\",\"muse_task\":{\"title\":\"標題\",\"description\":\"完整執行說明與驗收標準\",\"task_type\":\"general\",\"input_payload\":{\"requires_gpt_review\":true}}}",
             JSON.stringify({ title: task.title, description: task.description, input_payload: payload }).slice(0, 12000),
           );
