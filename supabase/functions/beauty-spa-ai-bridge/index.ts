@@ -19,7 +19,7 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return reply({ error: "POST required" }, 405);
 
-  const bearer = (req.headers.get("authorization") ?? "").match(/^Bearer\\s+(.+)$/i)?.[1]?.trim();
+  const bearer = (req.headers.get("authorization") ?? "").match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
   const suppliedServiceKey = req.headers.get("apikey") ?? "";
   const officeAgent = req.headers.get("x-office-agent");
   const secretMap = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
