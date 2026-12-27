@@ -85,7 +85,7 @@ Deno.serve(async (req: Request) => {
       const bridgeAction = String(body.bridge_action ?? "");
       const allowedBridgeActions = new Set([
         "health", "memory_list", "propose_memory", "create_task", "list_tasks", "get_task", "claim_task", "start_task",
-        "heartbeat", "add_log", "add_result", "submit_for_review",
+        "heartbeat", "add_log", "add_result", "submit_for_review", "gpt_worker_tick",
       ]);
       if (!allowedBridgeActions.has(bridgeAction)) {
         return json({ error: "不允許的 GPT Bridge 操作。" }, 400, origin);
