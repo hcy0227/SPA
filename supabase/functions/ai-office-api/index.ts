@@ -169,9 +169,10 @@ Deno.serve(async (req: Request) => {
 
 
     if (action === "task_list") {
+      // Tasks are created by agent identities (chatgpt/muse), not auth user UUIDs.
+      // The authenticated office-member gate above scopes this management view.
       const rows = await sql.unsafe(
-        "select t.*, case when t.status = 'in_progress' and coalesce(t.last_heartbeat_at, t.started_at, t.updated_at) < now() - interval '30 minutes' then 'stale' else t.status end as display_status, exists(select 1 from ai_ops.results r where r.task_id = t.id) as has_result from ai_ops.tasks t where t.created_by = $1 order by t.updated_at desc limit 100",
-        [String(user.id)],
+        "select t.*, case when t.status = 'in_progress' and coalesce(t.last_heartbeat_at, t.started_at, t.updated_at) < now() - interval '30 minutes' then 'stale' else t.status end as display_status, exists(select 1 from ai_ops.results r where r.task_id = t.id) as has_result from ai_ops.tasks t order by t.updated_at desc limit 100",
       );
       return json({ ok: true, tasks: rows }, 200, origin);
     }
@@ -188,8 +189,8 @@ Deno.serve(async (req: Request) => {
         return json({ error: "需要 task_id 與 approve/rework 決定。" }, 400, origin);
       }
       const rows = await sql.unsafe(
-        "select t.*, exists(select 1 from ai_ops.results r where r.task_id = t.id) as has_result from ai_ops.tasks t where t.id = $1::uuid and t.created_by = $2 limit 1",
-        [taskId, String(user.id)],
+        "select t.*, exists(select 1 from ai_ops.results r where r.task_id = t.id) as has_result from ai_ops.tasks t where t.id = $1::uuid limit 1",
+        [taskId],
       );
       if (!rows.length) return json({ error: "找不到任務或沒有權限。" }, 404, origin);
       const task = rows[0];
@@ -202,7 +203,7 @@ Deno.serve(async (req: Request) => {
       const expectedStatus = String(task.status);
       const nextStatus = decision === "approve" ? "completed" : "queued";
       const updated = await sql.unsafe(
-        "update ai_ops.tasks set status = $2, updated_at = now(), completed_at = case when $2 = 'completed' then now() else null end, reviewed_at = now(), reviewed_by = $3::uuid, review_note = $4, attempts = case when $2 = 'queued' then attempts + 1 else attempts end, last_heartbeat_at = null where id = $1::uuid and created_by = $3 and status = $5 returning *",
+        "update ai_ops.tasks set status = $2, updated_at = now(), completed_at = case when $2 = 'completed' then now() else null end, reviewed_at = now(), reviewed_by = $3::uuid, review_note = $4, attempts = case when $2 = 'queued' then attempts + 1 else attempts end, last_heartbeat_at = null where id = $1::uuid and status = $5 returning *",
         [taskId, nextStatus, String(user.id), note, expectedStatus],
       );
       if (!updated.length) return json({ error: "任務狀態已變更，請重新整理後再審核。" }, 409, origin);
