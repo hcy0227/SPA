@@ -80,7 +80,7 @@
       const items = (data.schedules || []).map(s =>
         '<div style="display:flex;justify-content:space-between;gap:10px;padding:9px 4px;border-bottom:1px solid #eee3d3;font-size:13px">' +
         '<span>' + escHtml(s.title) + '</span>' +
-        '<span style="white-space:nowrap;color:#66866c;font-weight:700">' + escHtml(s.cadence) + (s.enabled === false ? '（暫停）' : '') + '</span></div>'
+        '<span style="white-space:nowrap;color:#66866c;font-weight:700">' + escHtml(s.cadence) + (s.status_label ? escHtml(s.status_label) : (s.enabled === false ? '（暫停）' : '')) + '</span></div>'
       ).join('');
       sec.innerHTML = '<div class="orgBox"><div class="orgTitle">毛毛的排程</div>' + items +
         '<div style="padding:9px 4px 2px;font-size:11px;color:#a08b74">同步更新：' + escHtml(data.updated_at || '') + '，只列名稱與頻率。</div></div>';
