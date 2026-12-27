@@ -987,11 +987,11 @@ body.collapsed #navTabs .navTab.active .tabIcon{color:#fff}
 #sideClose svg{width:17px;height:17px;display:block}
 /* 鍵盤：版面高度固定為開啟前高度，body 固定並以 vvTop 校正，替身不被推走 */
 html{height:var(--appH,100dvh)!important;overflow:hidden!important}
-body{position:fixed!important;left:0;right:0;top:var(--vvTop,0px)!important;height:var(--appH,100dvh)!important;overflow:hidden!important}
+body{position:fixed!important;left:0;right:0;top:0!important;height:var(--appH,100dvh)!important;overflow:hidden!important}
 #main{height:100%!important}
 #centerChat{bottom:calc(6px + env(safe-area-inset-bottom) + var(--kb,0px))!important}
 body.kb-open #profileBar{transform:translateX(-50%) scale(.82)!important;transform-origin:50% 0}
-#aiCloudOverlay{top:var(--vvTop,0px)!important;height:var(--appH,100dvh)!important;padding-bottom:calc(var(--kb,0px) + 14px)!important;box-sizing:border-box!important}
+#aiCloudOverlay{top:0!important;height:var(--appH,100dvh)!important;padding-bottom:calc(var(--kb,0px) + 14px)!important;box-sizing:border-box!important}
 #aiCloudCard{max-height:calc(var(--appH,100dvh) - var(--kb,0px) - 92px)!important}
 @media(max-width:900px){
  #sidebar{width:min(94vw,370px)!important}
@@ -1007,7 +1007,7 @@ body.kb-open #profileBar{transform:translateX(-50%) scale(.82)!important;transfo
 
 @media(min-width:901px){body.collapsed #sideClose{display:none!important}}
 @media(max-width:900px){body:not(.collapsed) #sideClose{display:grid!important}}
-body.kb-open #profileBar{top:calc(64px + env(safe-area-inset-top))!important}
+body.kb-open #profileBar{top:calc(60px + env(safe-area-inset-top))!important}
 
 #chatThread .msg .txt,#chatThread .msg .who{user-select:text!important;-webkit-user-select:text!important;-webkit-touch-callout:default!important;cursor:text}
 #chatThread .msg .txt *{user-select:text!important;-webkit-user-select:text!important}
@@ -1679,13 +1679,16 @@ document.getElementById('collapseBtn').addEventListener('click',()=>document.bod
    var layoutH=Math.max(window.innerHeight,document.documentElement.clientHeight||0);
    var root=document.documentElement;
    if(!vv){root.style.setProperty('--kb','0px');root.style.setProperty('--appH',layoutH+'px');return;}
-   var visibleBottom=vv.offsetTop+vv.height;
-   var kb=Math.round(layoutH-visibleBottom);
-   if(kb<80){kb=0;baseH=Math.max(baseH,layoutH);root.style.setProperty('--appH',baseH+'px');root.style.setProperty('--vvTop','0px');}
-   else{kb=Math.max(0,Math.round(baseH-visibleBottom));root.style.setProperty('--appH',baseH+'px');root.style.setProperty('--vvTop',Math.round(vv.offsetTop||0)+'px');}
+   /* 整體不上移：body 固定 top:0，只用可視高度差算鍵盤高抬輸入框，
+      完全忽略 vv.offsetTop（iOS 為露出輸入框捲動可視區時 offsetTop 跳動是整體上移真因） */
+   if(layoutH>baseH)baseH=layoutH;
+   var kb=Math.round(baseH-vv.height);
+   if(kb<80){kb=0;baseH=Math.max(baseH,layoutH);}
+   root.style.setProperty('--appH',baseH+'px');root.style.setProperty('--vvTop','0px');
+   if(window.scrollY||document.documentElement.scrollTop)window.scrollTo(0,0);
    var kgMobile=window.innerWidth<=900;
    if(kgMobile!==lastKgMobile){lastKgMobile=kgMobile;if(typeof renderSide==='function')renderSide();}
-   if(Math.abs(kb-lastKb)<3&&kb<=80)return;
+   if(Math.abs(kb-lastKb)<3)return;
    var wasOpen=lastKb>80;lastKb=kb;
    root.style.setProperty('--kb',kb+'px');
    document.body.classList.toggle('kb-open',kb>80);
