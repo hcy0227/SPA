@@ -695,6 +695,10 @@
           const content = result.reply || JSON.stringify(result.output || {}, null, 2);
           pushMessage('maomao', content || '毛毛已完成任務，請查看工作紀錄。', 'cloud_task_' + task.task.id);
           status('毛毛：已回報 ✓');
+        } else if (result && ['needs_approval', 'blocked'].includes(result.status)) {
+          showTaskReview(task.task.id, result.status, result.hasResult);
+          resumePendingMuseTasks();
+          status(result.status === 'needs_approval' ? '毛毛：等待闆娘審核' : '毛毛：任務暫停');
         } else {
           // 還沒完成就交給背景檢查，完成後自動顯示，不用重新整理。
           resumePendingMuseTasks();
