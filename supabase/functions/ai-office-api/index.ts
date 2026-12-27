@@ -460,7 +460,8 @@ Deno.serve(async (req: Request) => {
       );
       if (!activeMuse.length) return json({ error: "Muse 尚未啟用工作中樞 Token。" }, 503, origin);
       const history = Array.isArray(body.history) ? body.history.slice(-8) : [];
-      const inputPayload = JSON.stringify({ message, history, source: "ai_office_web" });
+      const plan = typeof body.plan === "string" ? body.plan.slice(0, 3500) : "";
+      const inputPayload = JSON.stringify({ message, history, source: "ai_office_web", plan: plan, collaboration_mode: plan ? "gpt_planned_handoff" : null, plan_version: plan ? 1 : null });
       const rows = await sql.unsafe(
         "insert into ai_ops.tasks (title, description, task_type, assigned_agent, status, priority, input_payload, created_by, idempotency_key) values ($1, $2, 'office_chat', 'muse', 'queued', 3, $3::jsonb, $4, $5) returning *",
         ["闆娘交辦：" + message.slice(0, 110), message, inputPayload, String(user.id), crypto.randomUUID()],
