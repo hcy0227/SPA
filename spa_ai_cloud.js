@@ -143,7 +143,7 @@
             '<input id="memoryKey" placeholder="記憶代碼，例如 brand.voice" maxlength="120" style="width:100%;box-sizing:border-box;border:1px solid #dfd2c2;border-radius:9px;padding:9px;background:#fffdf8">' +
             '<input id="memoryCategory" placeholder="分類，例如 品牌偏好" maxlength="80" style="width:100%;box-sizing:border-box;border:1px solid #dfd2c2;border-radius:9px;padding:9px;background:#fffdf8">' +
             '<input id="memoryTitle" placeholder="記憶標題" maxlength="200" style="width:100%;box-sizing:border-box;border:1px solid #dfd2c2;border-radius:9px;padding:9px;background:#fffdf8">' +
-            '<textarea id="memoryContent" placeholder="輸入要讓 GPT、Muse 共用的內容" maxlength="12000" rows="4" style="width:100%;box-sizing:border-box;border:1px solid #dfd2c2;border-radius:9px;padding:9px;background:#fffdf8;resize:vertical"></textarea>' +
+            '<div style="font-size:11px;color:#a08b74;line-height:1.5">只存品牌、流程與決策；不要存顧客姓名、電話、健康資料、密碼或其他敏感資訊。</div><textarea id="memoryContent" placeholder="輸入要讓 GPT、Muse 共用的內容" maxlength="12000" rows="4" style="width:100%;box-sizing:border-box;border:1px solid #dfd2c2;border-radius:9px;padding:9px;background:#fffdf8;resize:vertical"></textarea>' +
             '<button id="memorySave" type="button" style="border:0;border-radius:10px;padding:10px;background:#66866c;color:white;font-weight:700">儲存為已核准記憶</button>' +
           '</div></div>' +
         '<div class="orgBox"><div class="orgTitle">AI 員工待審核提案</div>' + proposals + '</div>' +
