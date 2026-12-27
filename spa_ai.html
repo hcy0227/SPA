@@ -1662,8 +1662,9 @@ function renderChat(){
  box.innerHTML=state.chat.map(m=>{
   if(m.from==='me'&&m.type==='voice')return `<div class="msg me" data-mid="${esc(m.id||'')}"><div><div class="who">闆娘</div><button type="button" class="voiceBubble" data-mid="${esc(m.id||'')}" aria-label="播放語音訊息"><span class="vPlay">▶</span><span class="vWave">${voiceBars(m.id||'v')}</span><span class="vDur">${Math.max(1,Math.round(m.dur||1))}″</span><span class="vProg"></span></button></div><div class="ava">${avatarHTML('boss','')}</div></div>`;
   if(m.from==='me')return `<div class="msg me" data-mid="${esc(m.id||'')}"><div><div class="who">闆娘</div>${m.quote?`<div class="quoteBox"><b>${esc(m.quote.fromName)}</b><span>${esc(m.quote.text)}</span></div>`:''}<div class="txt">${formatChatText(m.text,false)}</div></div><div class="ava">${avatarHTML('boss','')}</div></div>`;
-  const a=agent(m.from);if(!a)return'';
-  return `<div class="msg" data-mid="${esc(m.id||'')}"><div class="ava">${avatarHTML(a.id,'')}</div><div><div class="who">${esc(a.name)}</div>${m.quote?`<div class="quoteBox"><b>${esc(m.quote.fromName)}</b><span>${esc(m.quote.text)}</span></div>`:''}<div class="txt">${formatChatText(m.text,true)}</div></div></div>`;
+  const a=agent(m.from);const author=a?a.name:(m.from==='system'?'系統紀錄':'辦公室訊息');const avatar=a?avatarHTML(a.id,''):'<span class="systemMsgIcon">▣</span>';
+  const typeLabel=m.message_type==='review'?'正式審核':m.message_type==='task_event'?'任務事件':m.message_type==='chat'?'聊天室':'紀錄';
+  return `<div class="msg" data-mid="${esc(m.id||'')}"><div class="ava">${avatar}</div><div><div class="who">${esc(author)} <small class="messageTypeLabel">${esc(typeLabel)}</small></div>${m.quote?`<div class="quoteBox"><b>${esc(m.quote.fromName)}</b><span>${esc(m.quote.text)}</span></div>`:''}<div class="txt">${formatChatText(m.text,true)}</div></div></div>`;
  }).join('');
  if(__follow)__chatScrollBottom(box);else box.scrollTop=__keepTop;
  __chatFirstRender=false;
