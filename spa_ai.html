@@ -1542,17 +1542,38 @@ function deleteAgent(id){
 }
 function openDetail(id){
  const a=agent(id);if(!a)return;
- const models=[...new Set([a.model,'Meta Muse','OpenAI GPT-4o','OpenAI GPT-4o mini','Claude Sonnet','Gemini Pro'])];
- document.getElementById('modalCard').innerHTML=`
-  <h3>${esc(a.name)}</h3><div class="sub">${esc(a.role)} · <span data-detail-state="${esc(a.id)}">${window.__lifeLabel?window.__lifeLabel(a.id):(STATE_LABEL[a.state]||'')}</span></div>
+ // 舊資料／自訂員工可能以字串保存專長；統一整理，避免點開細項時 .map 直接報錯。
+ const toList=value=>Array.isArray(value)?value.filter(x=>x!=null&&String(x).trim()).map(x=>String(x).trim())
+  :typeof value==='string'?value.split(/[、,，;；\\n]+/).map(x=>x.trim()).filter(Boolean):[];
+ const skills=toList(a.skills);
+ const models=[...new Set([a.model,'Meta Muse','OpenAI GPT-4o','OpenAI GPT-4o mini','Claude Sonnet','Gemini Pro'].filter(x=>typeof x==='string'&&x.trim()))];
+ const safeText=value=>value==null||value===''?'尚未設定':String(value);
+ const floorLabels={f1:'1 樓',f2:'2 樓',f3:'3 樓',f4:'4 樓',f5:'5 樓'};
+ const floor=safeText(a.floorName||floorLabels[a.floorId]||a.floorId);
+ const department=safeText(a.department||a.dept||a.departmentName);
+ const stats=a.stats&&typeof a.stats==='object'?a.stats:{};
+ const logs=toList(a.logs);
+ const card=document.getElementById('modalCard');
+ card.innerHTML=`
+  <h3>${esc(a.name||'未命名員工')}</h3><div class="sub">${esc(safeText(a.role))} · <span data-detail-state="${esc(a.id)}">${window.__lifeLabel?window.__lifeLabel(a.id):(STATE_LABEL[a.state]||'待命中')}</span></div>
   <div class="modalStage">${avatarHTML(a.id,'',true)}</div>
-  <div class="fLabel">專長</div><div>${(a.skills||[]).map(s=>`<span class="skillTag">${esc(s)}</span>`).join('')}</div>
-  <div class="fLabel">權限邊界</div><div style="font-size:13.5px;line-height:1.65">${esc(a.permissions)}</div>
-  <div class="fLabel">目前任務</div><div style="font-size:13.5px">${taskTitle(a)}</div>
+  <div class="fLabel">組織資料</div>
+  <div class="detailGrid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;font-size:13px">
+   <div class="kpiItem"><b>所屬部門</b><small>${esc(department)}</small></div>
+   <div class="kpiItem"><b>所在樓層</b><small>${esc(floor)}</small></div>
+   <div class="kpiItem"><b>目前狀態</b><small>${esc(window.__lifeLabel?window.__lifeLabel(a.id):(STATE_LABEL[a.state]||'待命中'))}</small></div>
+   <div class="kpiItem"><b>專屬模型</b><small>${esc(safeText(a.model))}</small></div>
+  </div>
+  <div class="fLabel">專長</div><div>${skills.length?skills.map(s=>`<span class="skillTag">${esc(s)}</span>`).join(''):'<span class="sub">尚未設定專長</span>'}</div>
+  <div class="fLabel">權限邊界</div><div style="font-size:13.5px;line-height:1.65;white-space:pre-wrap">${esc(safeText(a.permissions))}</div>
+  <div class="fLabel">目前任務</div><div style="font-size:13.5px;line-height:1.65">${esc(taskTitle(a))}</div>
+  ${a.recentOutput?'<div class="fLabel">最近工作成果</div><div style="font-size:13px;line-height:1.65;white-space:pre-wrap">'+esc(a.recentOutput)+'</div>':''}
+  ${Object.keys(stats).length?'<div class="fLabel">工作統計</div><div class="kpiList">'+Object.entries(stats).map(([k,v])=>'<div class="kpiItem"><b>'+esc(k)+'</b><small>'+esc(typeof v==='object'?JSON.stringify(v):v)+'</small></div>').join('')+'</div>':''}
+  ${logs.length?'<div class="fLabel">近期紀錄</div><div style="font-size:12px;line-height:1.65;white-space:pre-wrap">'+logs.map(esc).join('\n')+'</div>':''}
   <div class="fLabel">獨立 AI 設定 · 專屬模型</div>
-  <select id="mModel">${models.map(m=>`<option ${m===a.model?'selected':''}>${m}</option>`).join('')}</select>
+  <select id="mModel">${models.map(m=>`<option ${m===a.model?'selected':''}>${esc(m)}</option>`).join('')}</select>
   <div class="fLabel">專屬指令／個性</div>
-  <textarea id="mPrompt">${esc(a.aiPrompt)}</textarea>
+  <textarea id="mPrompt">${esc(a.aiPrompt||'')}</textarea>
   <div class="modalBtns">
    ${a.id==='boss'?'<button class="mBtn ghost" id="mDel" disabled title="闆娘不可刪除">闆娘不可刪除</button>':'<button class="mBtn danger" id="mDel">刪除員工</button>'}
    <button class="mBtn ghost" id="mClose">關閉</button>
@@ -1560,10 +1581,12 @@ function openDetail(id){
   </div>`;
  document.getElementById('modal').classList.add('open');
  document.getElementById('mClose').onclick=closeModal;
- document.getElementById('mDel').onclick=()=>deleteAgent(id);
+ const del=document.getElementById('mDel');if(del)del.onclick=()=>deleteAgent(id);
  document.getElementById('mSave').onclick=()=>{
    a.model=document.getElementById('mModel').value;
    a.aiPrompt=document.getElementById('mPrompt').value;
+   // 將舊版字串專長正規化為陣列，確保後續讀取一致。
+   a.skills=skills;
    addLog(a.name,'更新了獨立 AI 設定（模型／專屬指令）');if(a.id==='maomao')setTransient('maomao','milestone','done','毛毛完成設定 ✓',4200);
    closeModal();renderSide();saveNow(true);
  };
