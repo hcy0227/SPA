@@ -27,10 +27,21 @@ alter table ai_ops.knowledge
   add column if not exists approval_status text not null default 'approved',
   add column if not exists visibility text not null default 'shared';
 
-alter table ai_ops.knowledge
-  add constraint knowledge_version_positive check (version >= 1),
-  add constraint knowledge_approval_status_check check (approval_status in ('pending_approval', 'approved', 'rejected')),
-  add constraint knowledge_visibility_check check (visibility in ('shared', 'private'));
+do $
+begin
+  if not exists (select 1 from pg_constraint where conname = 'knowledge_version_positive') then
+    alter table ai_ops.knowledge add constraint knowledge_version_positive check (version >= 1);
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'knowledge_approval_status_check') then
+    alter table ai_ops.knowledge add constraint knowledge_approval_status_check check (approval_status in ('pending_approval', 'approved', 'rejected'));
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'knowledge_visibility_check') then
+    alter table ai_ops.knowledge add constraint knowledge_visibility_check check (visibility in ('shared', 'private'));
+  end if;
+end $;
+
+alter table ai_ops.knowledge enable row level security;
+revoke all on ai_ops.knowledge from public, anon, authenticated;
 
 create unique index if not exists knowledge_memory_key_active_uidx
   on ai_ops.knowledge (memory_key)
