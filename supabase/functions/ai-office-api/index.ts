@@ -400,7 +400,7 @@ Deno.serve(async (req: Request) => {
           continue;
         }
         input.push(...(result.output ?? []));
-        for (const call of calls.slice(0, 6)) {
+        for (let callIndex = 0; callIndex < calls.length; callIndex++) {\n          const call = calls[callIndex];\n          if (callIndex >= 6) {\n            input.push({ type: "function_call_output", call_id: call.call_id, output: JSON.stringify({ ok: false, error: "每輪最多執行 6 個工具呼叫。" }) });\n            continue;\n          }
           const bridgeAction = toolAction[String(call.name ?? "")];
           if (!bridgeAction) {
             input.push({ type: "function_call_output", call_id: call.call_id, output: JSON.stringify({ ok: false, error: "Tool not allowed" }) });
