@@ -764,6 +764,7 @@
     } catch (e) { console.warn('[美瑀SPA task_list]', e); }
   }
   window.__fetchTaskDetail = async function (taskId) { return api({ action: 'muse_task_status', task_id: taskId }); };
+  window.__reviewCloudTask = async function (taskId, decision, note) { const result = await api({ action: 'task_review', task_id: taskId, decision, note: note || '闆娘於組織頁完成審核' }); await refreshCloudTasks(); return result; };
   async function refreshWorkLogs() {
     if (!session) return;
     try {
