@@ -6,6 +6,8 @@
   const API_FUNCTION = 'ai-office-api';
   let sb = null, session = null, revision = 0, syncBusy = false, sendBusy = false;
   let lastSynced = '', syncTimer = null;
+  let workLogsErrorShown = '';
+  let gptTickBusy = false;
   let selectedAgent = 'all';
   try { const savedTarget = localStorage.getItem('aiOfficeChatTarget'); if (['maomao','gpt','all'].includes(savedTarget)) selectedAgent = savedTarget; } catch (_) {}
 
@@ -501,6 +503,9 @@
     interceptChat();
     syncTimer = setInterval(() => { if (!document.hidden) syncIfChanged(); }, 15000);
     setInterval(() => { if (!document.hidden && session) syncFromCloud(); }, 30000);
+    // Consume queued GPT work and persist formal reviews after login, then poll at a restrained cadence.
+    setTimeout(() => { if (session) runGptWorkerTick(); }, 1800);
+    setInterval(() => { if (!document.hidden && session) runGptWorkerTick(); }, 60000);
   }
 
   let loginRequestBusy = false;
@@ -606,6 +611,7 @@
       showToast('登入成功 ✓ 正在同步雲端辦公室…');
       await syncFromCloud();
       resumePendingMuseTasks();
+      runGptWorkerTick();
     } catch (e) {
       hint('驗證失敗：' + (e && e.message ? e.message : '連結或驗證碼可能已使用過或過期，請重新寄送登入信。'));
     } finally {
@@ -745,8 +751,12 @@
     if (!session) return;
     try {
       const data = await api({ action: 'work_logs' });
-      const rows = Array.isArray(data.logs) ? data.logs : [];
-      const results = Array.isArray(data.results) ? data.results : [];
+      if (!data || data.ok !== true || !Array.isArray(data.logs) || !Array.isArray(data.results)) {
+        throw new Error('工作紀錄 API 回傳格式不完整，未能確認雲端紀錄已載入。');
+      }
+      workLogsErrorShown = '';
+      const rows = data.logs;
+      const results = data.results;
       const actorName = value => ({muse:'毛毛（Muse）',chatgpt:'GPT',human:'闆娘',system:'系統'}[String(value||'').toLowerCase()] || String(value||'工作系統'));
       const logItems = rows.map(x => ({
         id: 'db-log-' + x.id,
@@ -771,13 +781,37 @@
       state.logs = [...merged, ...local].slice(0, 200);
       if (typeof renderLog === 'function') renderLog();
     } catch (e) {
-      console.warn('[美瑀SPA work_logs]', e);
+      const message = String(e && e.message || e || '未知錯誤');
+      console.error('[美瑀SPA work_logs]', message);
+      status('工作紀錄載入失敗');
+      if (workLogsErrorShown !== message) {
+        workLogsErrorShown = message;
+        showToast('工作紀錄載入失敗：' + message, 7000);
+      }
+    }
+  }
+
+  async function runGptWorkerTick() {
+    if (!session || gptTickBusy || document.hidden) return;
+    gptTickBusy = true;
+    try {
+      const response = await api({ action: 'gpt_bridge', bridge_action: 'gpt_worker_tick' });
+      const outcome = response && response.result ? response.result : {};
+      if (response.ok !== true || outcome.ok !== true) {
+        throw new Error(outcome.error || response.error || 'GPT worker tick 未成功。');
+      }
+      if (outcome.action_taken && outcome.action_taken !== 'no_work' && outcome.action_taken !== 'review_conflict') {
+        await Promise.all([refreshCloudTasks(), refreshWorkLogs()]);
+      }
+    } catch (e) {
+      console.warn('[美瑀SPA gpt_worker_tick]', e);
+    } finally {
+      gptTickBusy = false;
     }
   }
 
   async function refreshHealth() {
-    refreshCloudTasks();
-    refreshWorkLogs();
+    await Promise.all([refreshCloudTasks(), refreshWorkLogs()]);
     try {
       const h = await api({ action: 'health' });
       if (!h.gptConfigured) status('雲端✓ GPT待設定');
