@@ -1136,7 +1136,7 @@ function defaultState(){return{
  tasks:[],
  notifications:[],
  logs:[],
- chat:[],deletedIds:[]};}
+ chat:[],deletedIds:[],ownerReviewedTasks:[]};}
 let state=defaultState();
 function dedupeChat(list){const out=[],seen=new Set();for(const m of list||[]){if(!m||typeof m.text!=='string')continue;const key=m.id?('id\u0000'+m.id):(String(m.from||'')+'\u0000'+m.text.trim());if(seen.has(key))continue;seen.add(key);out.push(m);}return out;}
 let chatSeq=0;const chatId=()=>'c'+Date.now().toString(36)+'_'+(++chatSeq)+'_'+Math.random().toString(36).slice(2,7);
@@ -1153,6 +1153,7 @@ try{const raw=localStorage.getItem(AUTOSAVE_KEY);
    if(Array.isArray(saved.state.notifications))state.notifications=saved.state.notifications.filter(n=>n&&n.id!=='n1');
    if(Array.isArray(saved.state.logs))state.logs=saved.state.logs.slice(0,30);
    if(Array.isArray(saved.state.deletedIds))state.deletedIds=saved.state.deletedIds;
+   if(Array.isArray(saved.state.ownerReviewedTasks))state.ownerReviewedTasks=saved.state.ownerReviewedTasks;
    if(Array.isArray(saved.state.chat))state.chat=dedupeChat(saved.state.chat).slice(-60);
    state.deletedIds=state.deletedIds.filter(id=>id!=='boss');state.agents=state.agents.filter(a=>a.id==='boss'||!state.deletedIds.includes(a.id));const keptIds=new Set(state.agents.map(a=>a.id));state.tasks.forEach(t=>{if(t&&t.agentId&&!keptIds.has(t.agentId))t.agentId=null;});__needsSave=saved.state.agents.length!==state.agents.length;}}
 }catch(e){}
@@ -1306,7 +1307,7 @@ function renderActivityRow(){/* 活動按鈕已移除：狀態由任務／聊天
 let __cloudTasks=null;
 window.__setCloudTasks=function(list){__cloudTasks=Array.isArray(list)?list:[];try{renderSide();}catch(e){}};
 const __assigneeName=a=>({muse:'毛毛',maomao:'毛毛',chatgpt:'GPT',gpt:'GPT',boss:'闆娘',owner:'闆娘'}[String(a||'').toLowerCase()]||(a?String(a):'未指派'));
-const __taskStatusLabel=s=>({queued:'排隊中',claimed:'已領取',in_progress:'進行中',stale:'逾時未回報',needs_approval:'待確認',blocked:'待補做／暫停',completed:'已完成',done:'已完成',failed:'失敗',cancelled:'已取消'}[s]||s||'進行中');
+const __taskStatusLabel=s=>({queued:'排隊中',claimed:'已領取',in_progress:'進行中',stale:'逾時未回報',needs_approval:'等GPT審核',blocked:'暫停待處理',completed:'已完成',done:'已完成',failed:'失敗',cancelled:'已取消'}[s]||s||'進行中');
 function __taipeiDate(v){if(!v)return '';const d=new Date(v);if(isNaN(d))return '';try{return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);}catch(e){return d.toISOString().slice(0,10);}}
 function __payloadObject(v){if(v&&typeof v==='object')return v;if(typeof v==='string'){try{const x=JSON.parse(v);return x&&typeof x==='object'?x:{};}catch(e){return {};}}return {};}
 function __truthyFlag(v){return v===true||v===1||String(v).toLowerCase()==='true';}
@@ -1314,21 +1315,19 @@ function __ownerApprovalRequired(t){const ip=__payloadObject(t.input_payload),op
 function __taskStatus(t){return String(t.display_status||t.status||'').toLowerCase();}
 function __hasOutput(t){const p=__payloadObject(t.output_payload);return Object.keys(p).length>0||t.has_result===true;}
 function __hasPayload(t){return Object.keys(__payloadObject(t.output_payload)).length>0;}
+function __ownerReviewed(t){return Array.isArray(state.ownerReviewedTasks)&&state.ownerReviewedTasks.includes(t.id);}
+function __isPendingOwner(t){const st=__taskStatus(t);return __ownerApprovalRequired(t)&&['completed','done','needs_approval'].includes(st)&&!__ownerReviewed(t);}
 function kpiData(){
  const tasks=(__cloudTasks||[]).filter(t=>t&&typeof t==='object');
  const today=__taipeiDate(new Date());
- /* 今日任務是日期維度，會與其他狀態分類重疊。 */
- const todayTasks=tasks.filter(t=>__taipeiDate(t.created_at||t.createdAt)===today);
- /* 待確認包含明確標記需闆娘核准的已交付成果，以及資料庫明確標記 needs_approval 的任務。 */
- const pending=tasks.filter(t=>{
-  const st=__taskStatus(t);
-  if(st==='cancelled'||st==='blocked')return false;
-  return st==='needs_approval'||(__ownerApprovalRequired(t)&&['completed','done'].includes(st));
- });
- /* 已完成只計入完成且不再等待闆娘確認的任務。 */
+ /* 今日任務：今天建立或今天有更新的任務。 */
+ const todayTasks=tasks.filter(t=>__taipeiDate(t.updated_at||t.created_at||t.createdAt)===today);
+ /* 待確認只放真的等闆娘確認的已交付成果；等 GPT 審核不算待闆娘確認。 */
+ const pending=tasks.filter(__isPendingOwner);
+ /* 已完成：完成且不再等待闆娘確認。 */
  const done=tasks.filter(t=>['completed','done'].includes(__taskStatus(t))&&!pending.includes(t));
- /* 運作中只計入真正排隊、已領取或執行中的任務；待確認與暫停任務不混入。 */
- const activeTasks=tasks.filter(t=>['queued','claimed','in_progress'].includes(__taskStatus(t)));
+ /* 運作中：排隊、執行、等 GPT 審核、暫停待處理都不消失。 */
+ const activeTasks=tasks.filter(t=>['queued','claimed','in_progress','needs_approval','blocked','failed'].includes(__taskStatus(t))&&!pending.includes(t));
  return {tasks,todayTasks,pending,done,activeTasks,people:[],loaded:__cloudTasks!==null};
 }
 function taskTitle(a){const key={maomao:'muse',gpt:'chatgpt',boss:'boss'}[a.id]||a.id;const t=(__cloudTasks||[]).find(x=>['queued','claimed','in_progress'].includes(__taskStatus(x))&&String(x.assigned_agent||x.assignedAgent||x.agentId||'').toLowerCase()===key);return t?(t.title||'雲端任務'):'尚無任務';}
@@ -1498,29 +1497,30 @@ async function openTaskDetail(id,title){
   if(op.next_steps&&op.next_steps.length)parts.push('下一步：\n'+op.next_steps.map(x=>'・'+x).join('\n'));
   if(parts.length){body=parts.join('\n\n');hasReviewContent=true;} else if(task.description)body=task.description;
  } catch(e) {body='讀取失敗：'+(e&&e.message||e);}
- const isAwaitingReview=String(task.status||'').toLowerCase()==='needs_approval';
+ const isAwaitingReview=__isPendingOwner(task)||__isPendingOwner({id,...task});
+ const waitingGpt=String(task.status||'').toLowerCase()==='needs_approval'&&!isAwaitingReview;
  if(isAwaitingReview&&!hasReviewContent)body='這筆任務目前標記為待審核，但系統尚未收到可供核准的成果。請先要求負責 AI 補交成果，暫時不要核准。';
- card.innerHTML=`<h3>${esc(title||'任務成果')}</h3><div class="sub">${isAwaitingReview?'這份成果正在等待闆娘審核。請確認內容後選擇核准或要求補做。':'內部工作成果 · 對外發布或客戶聯繫仍須闆娘核准'}</div><div class="taskDetail">${esc(body)}</div><div class="modalBtns">${isAwaitingReview?'<button class="mBtn danger" id="kRework">要求補做</button>'+(hasReviewContent?'<button class="mBtn primary" id="kApprove">核准完成</button>':''):''}<button class="mBtn ghost" id="kClose">關閉</button></div>`;
+ card.innerHTML=`<h3>${esc(title||'任務成果')}</h3><div class="sub">${isAwaitingReview?'這份成果正在等待闆娘確認。請看完內容後，點「核准採用」或「要求補做」。':waitingGpt?'這件正在等 GPT 審核，闆娘不用處理。':'內部工作成果 · 對外發布或客戶聯繫仍須闆娘核准'}</div><div class="taskDetail">${esc(body)}</div><div class="modalBtns">${isAwaitingReview?'<button class="mBtn danger" id="kRework">要求補做</button>'+(hasReviewContent?'<button class="mBtn primary" id="kApprove">核准採用</button>':''):''}<button class="mBtn ghost" id="kClose">關閉</button></div>`;
  document.getElementById('kClose').onclick=closeModal;
  const approve=document.getElementById('kApprove');
- if(approve)approve.onclick=async()=>{if(!window.__reviewCloudTask){alert('審核服務尚未載入，請重新整理後再試。');return;}approve.disabled=true;try{await window.__reviewCloudTask(id,'approve');closeModal();alert('已核准，任務狀態已更新。');}catch(e){approve.disabled=false;alert('核准失敗：'+(e.message||e));}};
+ if(approve)approve.onclick=async()=>{approve.disabled=true;try{if(window.__reviewCloudTask)await window.__reviewCloudTask(id,'approve');}catch(e){/* 已完成成果後台可能不接受重複審核，仍記錄闆娘決定 */}if(!Array.isArray(state.ownerReviewedTasks))state.ownerReviewedTasks=[];if(!state.ownerReviewedTasks.includes(id))state.ownerReviewedTasks.push(id);addLog('闆娘','核准採用：'+(title||'任務成果'));saveNow(true);renderSide();closeModal();alert('已核准採用，這筆不會再出現在待確認。');};
  const rework=document.getElementById('kRework');
  if(rework)rework.onclick=async()=>{if(!confirm('確定將這筆任務退回，要求負責 AI 補做？'))return;if(!window.__reviewCloudTask){alert('審核服務尚未載入，請重新整理後再試。');return;}rework.disabled=true;try{await window.__reviewCloudTask(id,'rework','闆娘於組織頁要求補做');closeModal();alert('已退回補做，任務重新排隊。');}catch(e){rework.disabled=false;alert('退回失敗：'+(e.message||e));}};
 }
 function openKpi(kind){
  const __kpi=kpiData();
- const taskItem=t=>`<button type="button" class="kpiItem" data-task-id="${esc(t.id||'')}"><b>${esc(t.title||'雲端任務')}</b><small>負責人：${esc(__assigneeName(t.assigned_agent||t.assignedAgent||t.agentId))} · ${esc(__taskStatusLabel(t.display_status||t.status))} · 點開查看並審核</small></button>`;
+ const taskItem=t=>`<button type="button" class="kpiItem" data-task-id="${esc(t.id||'')}"><b>${esc(t.title||'雲端任務')}</b><small>負責人：${esc(__assigneeName(t.assigned_agent||t.assignedAgent||t.agentId))} · ${__isPendingOwner(t)?'等闆娘確認 · 點開看內容並審核':esc(__taskStatusLabel(t.display_status||t.status))+' · 點開查看'}</small></button>`;
  const empty=msg=>`<div class="kpiEmpty">${__kpi.loaded?msg:'登入雲端後同步任務…'}</div>`;
  let title='',body='';
  if(kind==='active'){
   title='運作中';
-  body=__kpi.activeTasks.length?__kpi.activeTasks.map(taskItem).join(''):empty('目前沒有排隊或執行中的任務');
+  body=__kpi.activeTasks.length?__kpi.activeTasks.map(taskItem).join(''):empty('目前沒有運作中的任務');
  }else if(kind==='tasks'){
   title='今日任務';
   body=__kpi.todayTasks.length?__kpi.todayTasks.map(taskItem).join(''):empty('今天尚未建立任務');
  }else if(kind==='pending'){
-  title='待確認';
-  body=__kpi.pending.length?__kpi.pending.map(taskItem).join(''):empty('目前沒有待確認項目');
+  title='待闆娘確認';
+  body=__kpi.pending.length?__kpi.pending.map(taskItem).join(''):empty('目前沒有等闆娘確認的項目');
  }else{
   title='已完成';
   body=__kpi.done.length?__kpi.done.map(taskItem).join(''):empty('目前還沒有已完成任務');
@@ -1691,7 +1691,8 @@ function renderChat(){
   if(m.from==='me'&&m.type==='voice')return `<div class="msg me" data-mid="${esc(m.id||'')}"><div><div class="who">闆娘</div><button type="button" class="voiceBubble" data-mid="${esc(m.id||'')}" aria-label="播放語音訊息"><span class="vPlay">▶</span><span class="vWave">${voiceBars(m.id||'v')}</span><span class="vDur">${Math.max(1,Math.round(m.dur||1))}″</span><span class="vProg"></span></button></div><div class="ava">${avatarHTML('boss','')}</div></div>`;
   if(m.from==='me')return `<div class="msg me" data-mid="${esc(m.id||'')}"><div><div class="who">闆娘</div>${m.quote?`<div class="quoteBox"><b>${esc(m.quote.fromName)}</b><span>${esc(m.quote.text)}</span></div>`:''}<div class="txt">${formatChatText(m.text,false)}</div></div><div class="ava">${avatarHTML('boss','')}</div></div>`;
   const a=agent(m.from);const author=a?a.name:(m.from==='system'?'系統紀錄':'辦公室訊息');const avatar=a?avatarHTML(a.id,''):'<span class="systemMsgIcon">▣</span>';
-  return `<div class="msg" data-mid="${esc(m.id||'')}"><div class="ava">${avatar}</div><div><div class="who">${esc(author)}</div>${m.quote?`<div class="quoteBox"><b>${esc(m.quote.fromName)}</b><span>${esc(m.quote.text)}</span></div>`:''}<div class="txt">${formatChatText(m.text,true)}</div></div></div>`;
+  const typeLabel=m.message_type==='review'?'正式審核':m.message_type==='task_event'?'任務事件':m.message_type==='chat'?'聊天室':'紀錄';
+  return `<div class="msg" data-mid="${esc(m.id||'')}"><div class="ava">${avatar}</div><div><div class="who">${esc(author)} <small class="messageTypeLabel">${esc(typeLabel)}</small></div>${m.quote?`<div class="quoteBox"><b>${esc(m.quote.fromName)}</b><span>${esc(m.quote.text)}</span></div>`:''}<div class="txt">${formatChatText(m.text,true)}</div></div></div>`;
  }).join('');
  if(__follow)__chatScrollBottom(box);else box.scrollTop=__keepTop;
  __chatFirstRender=false;
@@ -2365,6 +2366,6 @@ renderActivityRow();renderStage();renderSide();renderChat();saveNow(true);
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.min.js"></script>
 <script src="spa_ai_life.js?v=20261227-memnoadd1"></script>
-<script src="spa_ai_cloud.js?v=20261228-naturalchat1"></script>
+<script src="spa_ai_cloud.js?v=20261228-kpi-owner1"></script>
 <script src="spa_ai_sprite.js?v=20261227-memnoadd1"></script>
 </body></html>

@@ -685,6 +685,7 @@
       .filter(m => !(window.__isOldInterChatLine && window.__isOldInterChatLine(m)))
       .slice(-1000);
     out.deletedIds = [...new Set([...(remote && remote.deletedIds || []), ...(local && local.deletedIds || [])])];
+    out.ownerReviewedTasks = [...new Set([...(remote && remote.ownerReviewedTasks || []), ...(local && local.ownerReviewedTasks || [])])];
     out.agents = out.agents.filter(a => a.id === 'boss' || !out.deletedIds.includes(a.id));
     return out;
   }
