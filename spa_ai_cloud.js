@@ -108,7 +108,104 @@
     });
     renderSchedules();
   }
+
+  async function renderMemory() {
+    const sec = $('sec-memory');
+    if (!sec) return;
+    if (!session) {
+      sec.innerHTML = '<div class="orgBox"><div class="orgTitle">共同記憶</div><div style="padding:10px 4px;font-size:13px;color:#8c7c6c">登入雲端辦公室後，可管理 GPT 與 Muse 共用的已核准記憶。</div></div>';
+      return;
+    }
+    sec.innerHTML = '<div class="orgBox"><div class="orgTitle">共同記憶</div><div style="padding:10px 4px;font-size:13px;color:#8c7c6c">讀取中…</div></div>';
+    try {
+      const data = await api({ action: 'memory_list' });
+      const memories = (data.knowledge || []).map(m =>
+        '<div style="padding:10px 4px;border-bottom:1px solid #eee3d3">' +
+          '<div style="font-size:12px;color:#66866c;font-weight:700">' + escHtml(m.category) + ' · v' + escHtml(m.version) + '</div>' +
+          '<div style="font-size:14px;font-weight:700;color:#4a3f35;margin:3px 0">' + escHtml(m.title) + '</div>' +
+          '<div style="font-size:12px;line-height:1.6;color:#76685b;white-space:pre-wrap">' + escHtml(m.content) + '</div>' +
+          '<div style="font-size:10px;color:#a08b74;margin-top:4px">' + escHtml(m.memory_key) + '</div>' +
+        '</div>'
+      ).join('') || '<div style="padding:10px 4px;font-size:12px;color:#8c7c6c">目前尚無已核准的共同記憶。</div>';
+      const proposals = (data.pending_proposals || []).map(p =>
+        '<div style="padding:10px 4px;border-bottom:1px solid #eee3d3">' +
+          '<div style="font-size:11px;color:#b07842;font-weight:700">待審核 · ' + escHtml(p.submitted_by) + ' · ' + escHtml(p.action) + '</div>' +
+          '<div style="font-size:13px;font-weight:700;color:#4a3f35;margin:3px 0">' + escHtml(p.title) + '</div>' +
+          '<div style="font-size:12px;line-height:1.55;color:#76685b;white-space:pre-wrap">' + escHtml(p.content) + '</div>' +
+          '<div style="display:flex;gap:7px;margin-top:8px">' +
+            '<button type="button" data-memory-review="approve" data-proposal-id="' + escHtml(p.id) + '" style="border:0;border-radius:9px;padding:7px 11px;background:#66866c;color:white;font-weight:700">核准</button>' +
+            '<button type="button" data-memory-review="reject" data-proposal-id="' + escHtml(p.id) + '" style="border:0;border-radius:9px;padding:7px 11px;background:#f0e7da;color:#5b4d40;font-weight:700">拒絕</button>' +
+          '</div></div>'
+      ).join('') || '<div style="padding:8px 4px;font-size:12px;color:#8c7c6c">目前沒有待審核提案。</div>';
+      sec.innerHTML =
+        '<div class="orgBox"><div class="orgTitle">新增共同記憶</div>' +
+          '<div style="display:grid;gap:7px;padding:8px 2px">' +
+            '<input id="memoryKey" placeholder="記憶代碼，例如 brand.voice" maxlength="120" style="width:100%;box-sizing:border-box;border:1px solid #dfd2c2;border-radius:9px;padding:9px;background:#fffdf8">' +
+            '<input id="memoryCategory" placeholder="分類，例如 品牌偏好" maxlength="80" style="width:100%;box-sizing:border-box;border:1px solid #dfd2c2;border-radius:9px;padding:9px;background:#fffdf8">' +
+            '<input id="memoryTitle" placeholder="記憶標題" maxlength="200" style="width:100%;box-sizing:border-box;border:1px solid #dfd2c2;border-radius:9px;padding:9px;background:#fffdf8">' +
+            '<textarea id="memoryContent" placeholder="輸入要讓 GPT、Muse 共用的內容" maxlength="12000" rows="4" style="width:100%;box-sizing:border-box;border:1px solid #dfd2c2;border-radius:9px;padding:9px;background:#fffdf8;resize:vertical"></textarea>' +
+            '<button id="memorySave" type="button" style="border:0;border-radius:10px;padding:10px;background:#66866c;color:white;font-weight:700">儲存為已核准記憶</button>' +
+          '</div></div>' +
+        '<div class="orgBox"><div class="orgTitle">AI 員工待審核提案</div>' + proposals + '</div>' +
+        '<div class="orgBox"><div class="orgTitle">已核准共同記憶</div>' + memories + '</div>';
+      $('memorySave').addEventListener('click', async () => {
+        const payload = {
+          action: 'memory_add',
+          memory_key: $('memoryKey').value.trim(),
+          category: $('memoryCategory').value.trim(),
+          title: $('memoryTitle').value.trim(),
+          content: $('memoryContent').value.trim(),
+          source: 'AI 辦公室／闆娘手動同步'
+        };
+        try {
+          await api(payload);
+          showToast('共同記憶已儲存 ✓');
+          renderMemory();
+        } catch (e) { showToast('儲存失敗：' + e.message); }
+      });
+      sec.querySelectorAll('[data-memory-review]').forEach(button => {
+        button.addEventListener('click', async () => {
+          const decision = button.dataset.memoryReview;
+          const proposalId = button.dataset.proposalId;
+          if (decision === 'reject' && !window.confirm('確定拒絕這筆共同記憶提案？')) return;
+          try {
+            await api({ action: 'memory_review_proposal', proposal_id: proposalId, decision });
+            showToast(decision === 'approve' ? '共同記憶已核准 ✓' : '已拒絕記憶提案');
+            renderMemory();
+          } catch (e) { showToast('審核失敗：' + e.message); }
+        });
+      });
+    } catch (e) {
+      sec.innerHTML = '<div class="orgBox"><div class="orgTitle">共同記憶</div><div style="padding:10px 4px;font-size:13px;color:#b0552f">載入失敗：' + escHtml(e.message) + '</div></div>';
+    }
+  }
+
+  function addMemoryTab() {
+    const nav = $('navTabs'), body = $('sideBody'), addBtn = $('addEmpBtn');
+    if (!nav || !body || $('sec-memory')) return;
+    const btn = document.createElement('button');
+    btn.className = 'navTab';
+    btn.dataset.tab = 'memory';
+    btn.title = '共同記憶';
+    btn.innerHTML = '<span class="tabIcon">🧠</span><span class="tabLabel">共同記憶</span>';
+    const scheduleBtn = nav.querySelector('.navTab[data-tab="schedule"]');
+    if (scheduleBtn && scheduleBtn.nextSibling) nav.insertBefore(btn, scheduleBtn.nextSibling);
+    else if (addBtn) nav.insertBefore(btn, addBtn);
+    else nav.appendChild(btn);
+    const sec = document.createElement('div');
+    sec.className = 'sideSec';
+    sec.id = 'sec-memory';
+    body.appendChild(sec);
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.navTab[data-tab]').forEach(x => x.classList.toggle('active', x === btn));
+      document.querySelectorAll('.sideSec').forEach(s => s.classList.toggle('active', s.id === 'sec-memory'));
+      renderMemory();
+    });
+    renderMemory();
+  }
+
   addScheduleTab();
+  addMemoryTab();
   $('aiCloudClose').addEventListener('click', closeLogin);
   overlay.addEventListener('click', e => { if (e.target === overlay) closeLogin(); });
 
