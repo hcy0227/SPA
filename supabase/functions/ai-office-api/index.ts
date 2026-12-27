@@ -395,12 +395,15 @@ Deno.serve(async (req: Request) => {
           return json({ ok: true, reply, model: result.model ?? null, tool_calls_executed: toolCallsExecuted }, 200, origin);
         }
         if (round === maxToolRounds) {
-          input.push(...(result.output ?? []));
-          input.push({ role: "user", content: "工具呼叫次數已達安全上限。請根據目前已取得的工具結果，直接整理回覆，不要再呼叫工具。" });
-          continue;
+          return json({ error: "GPT 在最後的無工具回合仍要求工具，已停止執行。" }, 502, origin);
         }
         input.push(...(result.output ?? []));
-        for (let callIndex = 0; callIndex < calls.length; callIndex++) {\n          const call = calls[callIndex];\n          if (callIndex >= 6) {\n            input.push({ type: "function_call_output", call_id: call.call_id, output: JSON.stringify({ ok: false, error: "每輪最多執行 6 個工具呼叫。" }) });\n            continue;\n          }
+        for (let callIndex = 0; callIndex < calls.length; callIndex++) {
+          const call = calls[callIndex];
+          if (callIndex >= 6) {
+            input.push({ type: "function_call_output", call_id: call.call_id, output: JSON.stringify({ ok: false, error: "每輪最多執行 6 個工具呼叫。" }) });
+            continue;
+          }
           const bridgeAction = toolAction[String(call.name ?? "")];
           if (!bridgeAction) {
             input.push({ type: "function_call_output", call_id: call.call_id, output: JSON.stringify({ ok: false, error: "Tool not allowed" }) });
