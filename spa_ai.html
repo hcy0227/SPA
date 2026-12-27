@@ -671,7 +671,7 @@ body.kb-open #centerChat::before{height:150px}
 .quoteBox b{display:block;color:#262626;font-size:12px}
 .quoteBox span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
 .msg.me .quoteBox{background:rgba(0,0,0,.07)}
-.msgMenuBtn{flex:0 0 auto;align-self:center;width:30px;height:30px;border:none;border-radius:999px;background:transparent;color:#8a7a68;font-size:18px;font-weight:900;cursor:pointer;line-height:1}
+.msgMenuBtn{order:99;flex:0 0 auto;align-self:center;width:30px;height:30px;border:none;border-radius:999px;background:transparent;color:#8a7a68;font-size:18px;font-weight:900;cursor:pointer;line-height:1}
 .msgMenuBtn:hover,.msgMenuBtn:focus{background:rgba(0,0,0,.07);color:#262626}
 #msgMenu{position:fixed;z-index:9999;display:none;min-width:132px;padding:6px;border-radius:14px;background:#fffdf8;border:1px solid rgba(0,0,0,.1);box-shadow:0 12px 32px rgba(60,45,30,.2)}
 #msgMenu.show{display:block}
@@ -2406,6 +2406,6 @@ renderActivityRow();renderStage();renderSide();renderChat();saveNow(true);
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.min.js"></script>
 <script src="spa_ai_life.js?v=20261227-memnoadd1"></script>
-<script src="spa_ai_cloud.js?v=20261228-msgmenu1"></script>
+<script src="spa_ai_cloud.js?v=20261228-msgmenu-right1"></script>
 <script src="spa_ai_sprite.js?v=20261227-memnoadd1"></script>
 </body></html>
