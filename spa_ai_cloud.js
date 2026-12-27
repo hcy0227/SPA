@@ -955,14 +955,20 @@
 
   // 全AI採協作交接：GPT先規劃、Muse執行、GPT依實際成果驗收。
   async function sendCollaborativeTeam(message, history, onStatus) {
-    let plan = '';
     showTyping('gpt');
+    let plan = '';
     try {
       if (onStatus) onStatus('planning');
       plan = await askGptForTeam(
-        '請先判斷這項需求是否需要跨角色實際執行。若只是一般問答、解釋或簡單建議，第一行必須輸出 [NO_DISPATCH]，然後直接回答，不要派工。若需要實際執行或多步驟協作，請先列出：目標、工作步驟、建議負責角色、交付物、驗收標準、風險及需要闆娘核准的事項。這一階段只規劃，不要宣稱已執行，也不要自行建立任務。\\n\\n闆娘需求：' + message,
+        '請先判斷這項需求是否需要跨角色實際執行。若只是一般問答、解釋或簡單建議，第一行必須輸出 [NO_DISPATCH]，然後直接回答，不要派工。若需要實際執行或多步驟協作，請列出目標、工作步驟、負責角色、交付物、驗收標準、風險及需要闆娘核准的事項。這一階段只規劃，不要宣稱已執行，也不要自行建立任務。\\n\\n闆娘需求：' + message,
         history
       );
+      if (plan.startsWith('[NO_DISPATCH]')) {
+        pushMessage('gpt', plan.replace(/^\\[NO_DISPATCH\\]\\s*/, ''));
+        poseDone('gpt');
+        if (onStatus) onStatus('done');
+        return true;
+      }
       pushMessage('gpt', '【GPT 工作規劃】\\n' + plan);
       poseDone('gpt');
     } catch (e) {
@@ -975,8 +981,10 @@
     let taskId = '';
     try {
       if (onStatus) onStatus('dispatching');
-      const boundedMessage = message.slice(0, 6500);\n      const boundedPlan = plan.slice(0, 3500);\n      const handoff = '【闆娘原始需求】\\n' + boundedMessage + '\\n\\n【GPT 工作規劃／交接單】\\n' + boundedPlan + '\\n\\n請依照規劃執行你有權限處理的部分，逐項回報實際操作、結果與證據。若涉及公開發布、客戶聯繫、價格／金流、刪除或敏感資料，先停在核准點，不得自行執行。若無法完成，請清楚回報阻礙，不可只回覆收到。';
-      const task = await api({ action: 'muse_task', message: handoff, history: history.concat([{ role: 'assistant', content: 'GPT 工作規劃：\\n' + plan }]) });
+      const boundedMessage = message.slice(0, 6500);
+      const boundedPlan = plan.slice(0, 3500);
+      const handoff = '【闆娘原始需求】\\n' + boundedMessage + '\\n\\n【GPT 工作規劃／交接單】\\n' + boundedPlan + '\\n\\n請依照規劃執行你有權限處理的部分，逐項回報實際操作、結果與證據。涉及公開發布、客戶聯繫、價格／金流、刪除或敏感資料時先停下等待核准。若無法完成，清楚回報阻礙，不可只回覆收到。';
+      const task = await api({ action: 'muse_task', message: handoff, history: history.concat([{ role: 'assistant', content: 'GPT 工作規劃：\\n' + boundedPlan }]) });
       taskId = task.task.id;
       addPending(taskId);
       pushMessage('maomao', 'GPT 已完成規劃並交接給毛毛。任務已進入雲端佇列，等待實際執行與成果回報。', 'cloud_team_handoff_' + taskId);
@@ -990,8 +998,8 @@
         try {
           if (onStatus) onStatus('reviewing');
           const review = await askGptForTeam(
-            '請擔任獨立驗收者，對照原始需求、GPT規劃與Muse實際回報，逐項判斷：已完成／部分完成／未完成；引用回報中的證據；列出缺漏、風險及下一步。不得把沒有證據的項目判定完成。若任務狀態是 needs_approval 或 blocked，請保留待核准／暫停狀態，不得宣稱任務已結案。\\n\\n原始需求：' + message + '\\n\\nGPT規劃：\\n' + plan + '\\n\\nMuse任務狀態：' + result.status + '\\nMuse實際成果：\\n' + evidence,
-            history.concat([{ role: 'assistant', content: 'GPT工作規劃：\\n' + plan }, { role: 'assistant', content: 'Muse實際成果：\\n' + evidence }])
+            '請獨立驗收，對照原始需求、GPT規劃與Muse實際回報，逐項判斷已完成／部分完成／未完成；引用回報證據，列出缺漏、風險及下一步。不得把沒有證據的項目判定完成。若狀態是 needs_approval 或 blocked，保留待核准／暫停狀態，不得宣稱結案。\\n\\n原始需求：' + message + '\\n\\nGPT規劃：\\n' + boundedPlan + '\\n\\nMuse任務狀態：' + result.status + '\\nMuse實際成果：\\n' + evidence,
+            history.concat([{ role: 'assistant', content: 'GPT工作規劃：\\n' + boundedPlan }, { role: 'assistant', content: 'Muse實際成果：\\n' + evidence }])
           );
           pushMessage('gpt', '【GPT 成果驗收】\\n' + review, 'cloud_team_review_' + taskId);
           poseDone('gpt');
