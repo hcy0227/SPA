@@ -1,6 +1,6 @@
 # 美瑀SPA美學 AI Office 2.0 — Intelligence Core
 
-> Status: implementation specification / Phase 0. No production behavior is changed by this document.
+> Status: Phase 1 code drafted on feature branch; not deployed. Production behavior remains unchanged.
 
 ## Goals
 
@@ -10,8 +10,8 @@ Upgrade the existing instruction-driven office into a permission-bounded, eviden
 
 - The browser client sends GPT messages to `ai-office-api` using action `gpt_chat`.
 - GPT currently uses a single configured model (default `openai/gpt-oss-20b`) through an OpenAI-compatible Responses endpoint.
-- The current system prompt describes GPT as a planning/review partner, but does not require a formal plan artifact or define a reusable planning protocol.
-- Approved shared knowledge is loaded by recency (up to 25 rows) and truncated to 6,000 characters; it is not ranked for relevance to the current request.
+- Phase 1 branch code adds explicit instructions for outcome-first reasoning, multi-step decomposition, GPT/Muse role separation, deliverable and acceptance criteria, evidence-based completion claims, and approved-memory usage. A machine-validated plan schema and dependency scheduler are not yet implemented.
+- Phase 1 branch code now fetches up to 100 approved shared knowledge rows, ranks them against the current message (title/category/content weighting), selects up to 12, and caps the injected context at 8,000 characters. This is keyword relevance ranking, not semantic embeddings.
 - The Responses loop is capped at four tool rounds and six calls per round; output is capped at 700 tokens and reasoning effort is low.
 - Available bridge tools cover shared-memory reads/proposals, task create/list/get/claim/start, heartbeat, logs/results, and review submission. The GPT client intentionally has no task-completion tool.
 - The browser's “all AI” mode currently sends the same user message independently to GPT and Muse in parallel. This is not yet a coordinated handoff: GPT does not wait for Muse's structured result before synthesizing a joint response.
@@ -26,7 +26,7 @@ Upgrade the existing instruction-driven office into a permission-bounded, eviden
 6. Preserve existing database rows and history. No destructive migration or bulk rewrite in this phase.
 7. Every task and subtask must carry a stable idempotency key to prevent duplicate dispatch.
 
-## Target architecture
+## Phase 1 branch implementation (not deployed)\n\n- Imported the currently deployed `ai-office-api` v12 source into `supabase/functions/ai-office-api/index.ts` on the feature branch.\n- Added keyword-ranked approved-memory retrieval and expanded the relevant context budget.\n- Strengthened the GPT operating protocol for task planning, GPT/Muse collaboration, result verification, and truthful status reporting.\n- Static source checks confirm the retrieval helper and instructions are present, the GPT task-completion tool remains absent, and memory proposals remain approval-gated. No live API execution or Deno type-check has been run yet.\n- No Supabase function deployment, database write, migration, Secret change, merge, or production UI change was made.\n\n## Target architecture
 
 ### A. Intent and context resolver
 - Parse the user's request into: goal, desired outcome, constraints, deadline, budget, known facts, unknowns, and risk level.
