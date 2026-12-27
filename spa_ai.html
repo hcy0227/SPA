@@ -1026,8 +1026,12 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 #chatBar select,#chatBar #chatTarget{flex:0 0 auto;align-self:center;margin:0}
 #chatInput{flex:1 1 auto;align-self:center;text-align:left;margin:0;padding:0}
 #chatBar button{align-self:center;flex:0 0 auto}
+/* 輸入框左緣對齊左側項目欄右緣同一垂直線 */
+#centerChat{left:0!important;padding-left:0!important}
+#centerChat #chatBarWrap{padding-left:0!important}
+#chatBar{margin-left:0!important}
 </style><style id="sprite-css">
-canvas.spriteAva{display:block;width:100%;height:100%;object-fit:contain}
+canvas.spriteAva{display:block;width:100%;height:100%;object-fit:contain;transition:none!important;filter:none!important}
 .avaFrame canvas.spriteAva{position:absolute;inset:0;width:100%;height:100%}
 .msg .ava canvas.spriteAva,.orgNode canvas.spriteAva{width:32px;height:32px;border-radius:50%;flex:0 0 auto}
 #logoDot canvas.spriteAva{width:100%;height:100%}
@@ -1393,13 +1397,14 @@ function __logKeep(l){
  if(!l||!l.detail)return false;
  const d=String(l.detail);
  /* 白名單：只留闆娘看得懂的工作紀錄，其餘（情境/回覆/互聊/測試/同步/登入/舊示範）不顯示 */
- return /新增 AI 員工|新增助理|刪除員工|更新了獨立 AI 設定|設定變更|排程.{0,12}(修改|新增|刪除|啟用|停用|同步完成)|任務.{0,16}(完成|指派|派發|待確認|已領取|失敗|審核)|完成任務|派發.{0,8}任務|待闆娘確認|待確認事項/.test(d);
+ return /^(新增 AI 員工|刪除員工|更新了獨立 AI 設定|排程修改已同步|排程修改同步完成|完成任務[:：]|派發任務[:：]|任務已完成[:：]|任務待確認[:：])/.test(d);
 }
 window.__logKeep=__logKeep;
 let __logShowAll=false;
 function renderLog(){
  const sec=document.getElementById('sec-log');if(!sec)return;
- const kept=(state.logs||[]).filter(__logKeep);
+ const kept=[];const __seen=new Set();for(const l of (state.logs||[])){if(!__logKeep(l))continue;const k=String(l.actor||'')+'|'+String(l.detail||'');if(__seen.has(k))continue;__seen.add(k);kept.push(l);}
+ if((state.logs||[]).length!==kept.length)state.logs=kept;
  const shown=__logShowAll?kept:kept.slice(0,12);
  sec.innerHTML='<div class="orgBox"><div class="orgTitle">工作紀錄</div>'
   +(shown.length?shown.map(l=>`<div class="logItem"><time>${esc(l.time)}</time><div><b>${esc(l.actor)}</b> ${esc(l.detail)}</div></div>`).join('')

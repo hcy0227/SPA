@@ -627,7 +627,7 @@
     out.notifications = mergeArrayById(remote && remote.notifications, local && local.notifications);
     const logs = [...(remote && remote.logs || []), ...(local && local.logs || [])];
     const logMap = new Map();
-    logs.forEach(x => logMap.set([x.time,x.actor,x.detail].join('|'), x));
+    logs.forEach(x => { const k=[x.actor,x.detail].join('|'); if(!logMap.has(k)) logMap.set(k, x); });
     out.logs = [...logMap.values()]
       .filter(x => !(window.__logKeep) || window.__logKeep(x))
       .slice(0, 30);
