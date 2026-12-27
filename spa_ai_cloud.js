@@ -960,7 +960,7 @@
     try {
       if (onStatus) onStatus('planning');
       plan = await askGptForTeam(
-        '請先為闆娘這項需求做執行前規劃。請用繁體中文列出：目標、工作步驟、建議負責角色、交付物、驗收標準、風險及需要闆娘核准的事項。這一階段只規劃，不要宣稱已執行，也不要自行建立任務。若只是一般問答，請直接回答並說明不需要派工。\\n\\n闆娘需求：' + message,
+        '請先判斷這項需求是否需要跨角色實際執行。若只是一般問答、解釋或簡單建議，第一行必須輸出 [NO_DISPATCH]，然後直接回答，不要派工。若需要實際執行或多步驟協作，請先列出：目標、工作步驟、建議負責角色、交付物、驗收標準、風險及需要闆娘核准的事項。這一階段只規劃，不要宣稱已執行，也不要自行建立任務。\\n\\n闆娘需求：' + message,
         history
       );
       pushMessage('gpt', '【GPT 工作規劃】\\n' + plan);
@@ -975,7 +975,7 @@
     let taskId = '';
     try {
       if (onStatus) onStatus('dispatching');
-      const handoff = '【闆娘原始需求】\\n' + message + '\\n\\n【GPT 工作規劃／交接單】\\n' + plan + '\\n\\n請依照規劃執行你有權限處理的部分，逐項回報實際操作、結果與證據。若涉及公開發布、客戶聯繫、價格／金流、刪除或敏感資料，先停在核准點，不得自行執行。若無法完成，請清楚回報阻礙，不可只回覆收到。';
+      const boundedMessage = message.slice(0, 6500);\n      const boundedPlan = plan.slice(0, 3500);\n      const handoff = '【闆娘原始需求】\\n' + boundedMessage + '\\n\\n【GPT 工作規劃／交接單】\\n' + boundedPlan + '\\n\\n請依照規劃執行你有權限處理的部分，逐項回報實際操作、結果與證據。若涉及公開發布、客戶聯繫、價格／金流、刪除或敏感資料，先停在核准點，不得自行執行。若無法完成，請清楚回報阻礙，不可只回覆收到。';
       const task = await api({ action: 'muse_task', message: handoff, history: history.concat([{ role: 'assistant', content: 'GPT 工作規劃：\\n' + plan }]) });
       taskId = task.task.id;
       addPending(taskId);
@@ -998,7 +998,7 @@
         } catch (e) {
           pushMessage('gpt', '成果已取得，但 GPT 自動驗收失敗：' + e.message + '。目前不視為已完成驗收。');
         } finally { hideTyping('gpt'); }
-        if (['needs_approval','blocked'].includes(result.status)) showTaskReview(taskId, result.status, result.hasResult);
+        if (['needs_approval','blocked'].includes(result.status)) showTaskReview(taskId, result.status, result.status === 'needs_approval' && result.hasResult);
         if (onStatus) onStatus(result.status === 'completed' ? 'done' : 'pending');
       } else {
         resumePendingMuseTasks();
