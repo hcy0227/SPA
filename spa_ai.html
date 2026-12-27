@@ -1308,7 +1308,7 @@ function __taipeiDate(v){if(!v)return '';const d=new Date(v);if(isNaN(d))return 
 function kpiData(){
  const tasks=(__cloudTasks||[]).filter(t=>t&&typeof t==='object');
  const today=__taipeiDate(new Date());
- const todayTasks=tasks.filter(t=>__taipeiDate(t.created_at||t.createdAt||t.updated_at||t.updatedAt)===today);
+ const todayTasks=tasks.filter(t=>t.status!=='completed'&&t.status!=='done'&&__taipeiDate(t.created_at||t.createdAt||t.updated_at||t.updatedAt)===today);
  const pending=tasks.filter(t=>t.status==='needs_approval');
  const done=tasks.filter(t=>t.status==='completed'||t.status==='done');
  const activeTasks=tasks.filter(t=>t.status==='claimed'||t.status==='in_progress');
@@ -1459,7 +1459,7 @@ function openKpi(kind){
   body=__kpi.people.length?__kpi.people.map(p=>`<div class="kpiItem"><b>${esc(p.name)}</b><small>正在執行：${esc(p.tasks.map(t=>t.title||'雲端任務').join('、'))}</small></div>`).join(''):empty('目前沒有正在執行的任務');
  }else if(kind==='tasks'){
   title='今日任務';
-  body=__kpi.todayTasks.length?__kpi.todayTasks.map(taskItem).join(''):empty('今天還沒有雲端任務');
+  body=__kpi.todayTasks.length?__kpi.todayTasks.map(taskItem).join(''):empty('今天沒有未完成任務');
  }else if(kind==='pending'){
   title='待確認';
   body=__kpi.pending.length?__kpi.pending.map(taskItem).join(''):empty('目前沒有待確認項目');
@@ -2282,7 +2282,7 @@ renderActivityRow();renderStage();renderSide();renderChat();saveNow(true);
    不再用含 working 的固定輪替蓋掉生活狀態（2026-12-27 闆娘指示）。 */
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.min.js"></script>
-<script src="spa_ai_life.js?v=20261227-orgkpi1"></script>
-<script src="spa_ai_cloud.js?v=20261227-orgkpi1"></script>
-<script src="spa_ai_sprite.js?v=20261227-orgkpi1"></script>
+<script src="spa_ai_life.js?v=20261227-todayopen1"></script>
+<script src="spa_ai_cloud.js?v=20261227-todayopen1"></script>
+<script src="spa_ai_sprite.js?v=20261227-todayopen1"></script>
 </body></html>
