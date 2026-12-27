@@ -813,6 +813,7 @@
           }).join('\n');
           const output = result.task.output_payload || {};
           pushMessage('maomao', text || output.reply || output.text || '毛毛已完成任務，請查看工作紀錄。', 'cloud_task_' + item.id);
+          poseDone('maomao');
           status('毛毛：已回報 ✓');
           showToast('毛毛已回覆 ✓');
           removePending(item.id);
@@ -846,6 +847,7 @@
 
   function showTyping(id) { try { if (window.__showTyping) window.__showTyping(id, 0); } catch (_) {} }
   function hideTyping(id) { try { if (window.__hideTyping) window.__hideTyping(id); } catch (_) {} }
+  function poseDone(id) { try { if (window.__poseDone) window.__poseDone(id); } catch (_) {} }
 
   // 單一 AI 送出（全AI 時兩邊並行呼叫，互不等待、互不擋住）
   async function sendToGpt(message, history, onStatus) {
@@ -854,6 +856,7 @@
       if (onStatus) onStatus('working');
       const result = await api({ action: 'gpt_chat', message, history });
       pushMessage('gpt', result.reply || 'GPT 沒有回傳文字，請再試一次。');
+      poseDone('gpt');
       if (onStatus) onStatus('done');
       return true;
     } catch (e) {
@@ -878,6 +881,7 @@
         removePending(task.task.id);
         const content = result.reply || JSON.stringify(result.output || {}, null, 2);
         pushMessage('maomao', content || '毛毛已完成任務，請查看工作紀錄。', 'cloud_task_' + task.task.id);
+        poseDone('maomao');
         if (onStatus) onStatus('done');
       } else if (result && ['needs_approval', 'blocked'].includes(result.status)) {
         showTaskReview(task.task.id, result.status, result.hasResult);
