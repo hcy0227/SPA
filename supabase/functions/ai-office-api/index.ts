@@ -135,6 +135,46 @@ Deno.serve(async (req: Request) => {
       return json({ ok: true, ...outcome }, 200, origin);
     }
 
+
+    if (action === "task_list") {
+      const rows = await sql.unsafe(
+        "select t.*, case when t.status = 'in_progress' and coalesce(t.last_heartbeat_at, t.started_at, t.updated_at) < now() - interval '30 minutes' then 'stale' else t.status end as display_status, exists(select 1 from ai_ops.results r where r.task_id = t.id) as has_result from ai_ops.tasks t where t.created_by = $1 order by t.updated_at desc limit 100",
+        [String(user.id)],
+      );
+      return json({ ok: true, tasks: rows }, 200, origin);
+    }
+
+    if (action === "task_review") {
+      const taskId = String(body.task_id ?? "");
+      const decision = String(body.decision ?? "");
+      const note = String(body.note ?? "").slice(0, 2000);
+      if (!taskId || !["approve", "rework"].includes(decision)) {
+        return json({ error: "需要 task_id 與 approve/rework 決定。" }, 400, origin);
+      }
+      const rows = await sql.unsafe(
+        "select t.*, exists(select 1 from ai_ops.results r where r.task_id = t.id) as has_result from ai_ops.tasks t where t.id = $1::uuid and t.created_by = $2 limit 1",
+        [taskId, String(user.id)],
+      );
+      if (!rows.length) return json({ error: "找不到任務或沒有權限。" }, 404, origin);
+      const task = rows[0];
+      if (!["needs_approval", "blocked"].includes(task.status) && !(task.status === "in_progress" && task.has_result)) {
+        return json({ error: "此任務目前不是可審核狀態。" }, 409, origin);
+      }
+      if (decision === "rework" && Number(task.attempts) >= Number(task.max_attempts)) {
+        return json({ error: "此任務已達最大重試次數，請先人工調整任務。" }, 409, origin);
+      }
+      const nextStatus = decision === "approve" ? "completed" : "queued";
+      const updated = await sql.unsafe(
+        "update ai_ops.tasks set status = $2, updated_at = now(), completed_at = case when $2 = 'completed' then now() else null end, reviewed_at = now(), reviewed_by = $3::uuid, review_note = $4, attempts = case when $2 = 'queued' then attempts + 1 else attempts end, last_heartbeat_at = null where id = $1::uuid and created_by = $3 returning *",
+        [taskId, nextStatus, String(user.id), note],
+      );
+      await sql.unsafe(
+        "insert into ai_ops.task_logs (task_id, actor, event_type, message, details) values ($1::uuid, 'human', $2, $3, $4::jsonb)",
+        [taskId, decision === "approve" ? "review_approved" : "review_rework", decision === "approve" ? "闆娘審核通過" : "闆娘要求補做並重新排隊", JSON.stringify({ note })],
+      );
+      return json({ ok: true, task: updated[0] }, 200, origin);
+    }
+
     if (action === "sync_load") {
       const rows = await sql.unsafe(
         "select payload, revision, updated_at from ai_ops.office_snapshots where user_id = $1::uuid limit 1",
