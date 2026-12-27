@@ -29,13 +29,13 @@ alter table ai_ops.knowledge
 
 do $
 begin
-  if not exists (select 1 from pg_constraint where conname = 'knowledge_version_positive') then
+  if not exists (select 1 from pg_constraint where conname = 'knowledge_version_positive' and conrelid = 'ai_ops.knowledge'::regclass) then
     alter table ai_ops.knowledge add constraint knowledge_version_positive check (version >= 1);
   end if;
-  if not exists (select 1 from pg_constraint where conname = 'knowledge_approval_status_check') then
+  if not exists (select 1 from pg_constraint where conname = 'knowledge_approval_status_check' and conrelid = 'ai_ops.knowledge'::regclass) then
     alter table ai_ops.knowledge add constraint knowledge_approval_status_check check (approval_status in ('pending_approval', 'approved', 'rejected'));
   end if;
-  if not exists (select 1 from pg_constraint where conname = 'knowledge_visibility_check') then
+  if not exists (select 1 from pg_constraint where conname = 'knowledge_visibility_check' and conrelid = 'ai_ops.knowledge'::regclass) then
     alter table ai_ops.knowledge add constraint knowledge_visibility_check check (visibility in ('shared', 'private'));
   end if;
 end $;
