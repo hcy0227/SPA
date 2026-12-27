@@ -231,7 +231,7 @@ Deno.serve(async (req: Request) => {
         return json({ error: "同步資料格式不正確。" }, 400, origin);
       }
       const bytes = new TextEncoder().encode(JSON.stringify(payload)).length;
-      if (bytes > 1500000) return json({ error: "同步資料超過 1.5 MB，請先精簡聊天紀錄。" }, 413, origin);
+      if (bytes > 5 * 1024 * 1024) return json({ error: "同步資料超過 5 MB，請先檢查是否包含過大的附件或重複內容。" }, 413, origin);
       const baseRevision = Math.max(0, Number(body.base_revision ?? 0));
       let rows: any[] = [];
       if (baseRevision === 0) {
