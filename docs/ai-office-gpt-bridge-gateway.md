@@ -2,7 +2,7 @@
 
 ## Why this change exists
 
-The GitHub Pages office UI calls `ai-office-api` with the signed-in owner's Supabase Auth session. The `gpt_chat` action calls the configured OpenAI-compatible provider (currently Groq by default). Before this change, there was no authenticated server-side route from that office backend to `beauty-spa-ai-bridge`.
+The GitHub Pages office UI calls `ai-office-api` with the signed-in owner's Supabase Auth session. The `gpt_chat` action calls the configured OpenAI-compatible provider (currently Groq by default). The GPT chat now exposes a bounded Responses API function-calling loop: the model can request allowlisted Bridge tools, the server executes them, returns tool outputs to the model, and asks it to produce the final answer.
 
 ## New request path
 
@@ -24,9 +24,9 @@ Call the existing `ai-office-api` function with:
 }
 ```
 
-Allowed `bridge_action` values: `health`, `memory_list`, `propose_memory`, `claim_task`, `start_task`, `heartbeat`, `add_log`, `add_result`, `submit_for_review`.
+Allowed `bridge_action` values: `health`, `memory_list`, `propose_memory`, `create_task`, `list_tasks`, `get_task`, `claim_task`, `start_task`, `heartbeat`, `add_log`, `add_result`, `submit_for_review`.
 
-The frontend adds a **GPT驗收** control. This is a deterministic, owner-triggered acceptance runner (not an LLM-initiated function-call loop); it runs the fixed Phase 2 acceptance sequence for task `dd00fbc2-3331-4862-8cfc-2d007d5a5b11`, using the fixed idempotency key `phase2-acceptance-20261227`. It records the result with `add_result` and intentionally does not call `complete_task` or approve the memory proposal.
+The frontend **GPT驗收** control remains a deterministic, owner-triggered acceptance runner for end-to-end verification; it is separate from the new model-driven tool loop. The chat loop supports shared-memory read/proposal, task list/detail, internal task creation and dispatch to Muse, GPT task claim/start/heartbeat, log/result writes, and submit-for-review. Tool execution is limited to four model/tool rounds and a final no-tools response. The tool allowlist intentionally excludes `complete_task`, memory approval, publishing, customer messaging, payments, price changes, deletion, and Secrets changes.
 
 ## Security boundaries
 
@@ -34,13 +34,13 @@ The frontend adds a **GPT驗收** control. This is a deterministic, owner-trigge
 - No Supabase Secrets are created, replaced, or modified by this PR.
 - The original per-agent Bearer-token authentication remains available for Muse and external ChatGPT Action clients.
 - The server gateway is only callable by an authenticated office owner/admin.
-- Only the allowlisted agent operations are forwarded; callers cannot select another agent identity through the request body.
+- Only the allowlisted agent operations are forwarded; callers cannot select another agent identity through the request body. The chat endpoint requires an active office `owner` or `admin` membership and caps tool execution at four rounds.
 - Memory proposals remain pending until a human owner approves them.
 - This server-to-server path is auditable as agent `chatgpt`, but it is **not** a use of the old `chatgpt` Bearer token. Therefore it must not be expected to update that token's `last_used_at`. The Bridge health response identifies `auth_mode: server_to_server`.
 
 ## Deployment and verification
 
-This PR changes source only. Do not merge/deploy automatically. After review and merge, deploy the updated `ai-office-api` and `beauty-spa-ai-bridge` Edge Functions, then sign into the office website and click **GPT驗收**. Confirm:
+This PR changes source only. After review and merge, deploy the updated `ai-office-api` and `beauty-spa-ai-bridge` Edge Functions. Verify the GPT chat with prompts that require `memory_list`, `list_tasks`, `create_task` assigned to Muse, and `propose_memory`; verify the fixed **GPT驗收** flow separately. Confirm:
 - health returns HTTP 200, `agent=chatgpt`, `auth_mode=server_to_server`;
 - memory_list returns the current shared memory list;
 - the assigned acceptance task is claimed and started;
