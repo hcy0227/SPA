@@ -351,7 +351,7 @@ Deno.serve(async (req: Request) => {
         "當闆娘明確要求讀取共同記憶、查詢任務清單、建立任務、指派 Muse 或進行工具呼叫驗收時，必須呼叫對應工具，不得聲稱自己沒有權限或無法呼叫工具；這些操作由伺服器端工作中樞代為執行。工具回傳失敗時，逐項回報實際錯誤，不得假稱成功。\n" +
         "美瑀SPA既有知識庫：\n" + (context || "目前知識庫尚無額外資料；請依闆娘提供的內容作答，不要編造服務價格或預約資料。");
 
-      const explicitToolIntent = /(查詢|讀取|查看).{0,24}(共同記憶|任務清單|任務)|建立.{0,16}任務|指派.{0,16}(Muse|毛毛)|自主工具呼叫驗收|工具呼叫驗收/.test(message);
+      const explicitToolIntent = /(查詢|讀取|查看).{0,24}(共同記憶|任務清單|任務)|建立.{0,16}任務|指派.{0,16}(Muse|毛毛)|自主工具呼叫驗收|工具呼叫驗收|正式審核|審核待辦|執行審核|驗收任務/.test(message);
       const history = Array.isArray(body.history) ? body.history.slice(-4) : [];
       const input: any[] = history
         .filter((m: any) => ["user", "assistant"].includes(m?.role) && typeof m?.content === "string")
@@ -370,9 +370,10 @@ Deno.serve(async (req: Request) => {
         { type: "function", name: "bridge_add_log", description: "為 GPT 負責或建立的任務新增稽核紀錄。", parameters: { type: "object", properties: { task_id: { type: "string" }, message: { type: "string" }, event_type: { type: "string" }, details: { type: "object" } }, required: ["task_id", "message"], additionalProperties: false } },
         { type: "function", name: "bridge_add_result", description: "將 GPT 的工作成果寫入指定任務成果區，不會自動完成任務。", parameters: { type: "object", properties: { task_id: { type: "string" }, content: {}, result_type: { type: "string" }, artifact_url: { type: "string" } }, required: ["task_id", "content"], additionalProperties: false } },
         { type: "function", name: "bridge_submit_for_review", description: "將已有成果的 GPT 任務送交闆娘審核。", parameters: { type: "object", properties: { task_id: { type: "string" }, message: { type: "string" } }, required: ["task_id"], additionalProperties: false } },
+        { type: "function", name: "bridge_gpt_worker_tick", description: "執行一輪 GPT 工作引擎：優先審核一筆已提交成果並將正式決策寫回資料庫；若無待審核工作，則處理一筆已排隊的 GPT 專業工作。", parameters: { type: "object", properties: {}, additionalProperties: false } },
       ];
       const activeToolDefs = explicitToolIntent
-        ? toolDefs.filter((tool: any) => ["bridge_memory_list", "bridge_list_tasks", "bridge_create_task", "bridge_propose_memory"].includes(tool.name))
+        ? toolDefs.filter((tool: any) => ["bridge_memory_list", "bridge_list_tasks", "bridge_create_task", "bridge_propose_memory", "bridge_gpt_worker_tick"].includes(tool.name))
         : toolDefs;
       const toolAction: Record<string, string> = {
         bridge_memory_list: "memory_list",
@@ -386,6 +387,7 @@ Deno.serve(async (req: Request) => {
         bridge_add_log: "add_log",
         bridge_add_result: "add_result",
         bridge_submit_for_review: "submit_for_review",
+        bridge_gpt_worker_tick: "gpt_worker_tick",
       };
       const secretMap = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
       const serviceKey = secretMap.default ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
