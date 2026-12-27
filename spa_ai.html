@@ -1136,7 +1136,7 @@ function defaultState(){return{
  tasks:[],
  notifications:[],
  logs:[],
- chat:[],deletedIds:[],ownerReviewedTasks:[]};}
+ chat:[],deletedIds:[],ownerReviewedTasks:[],ownerCancelledTasks:['c39a853b-9cd2-4b02-b411-fd4510fa40ec','ef93d372-9a7c-4691-8bc3-17e42ce02510','8108ffac-7d13-43b0-9d3d-921de9eefe1e','a8f24389-2995-457a-9c85-41bb12d9750c','329418b2-11bd-4a4b-98ef-78a2bf5c6af9','bc70d1c4-85b5-4159-8b98-9a2f6b556c62'],ownerReopenTasks:[]};}
 let state=defaultState();
 function dedupeChat(list){const out=[],seen=new Set();for(const m of list||[]){if(!m||typeof m.text!=='string')continue;const key=m.id?('id\u0000'+m.id):(String(m.from||'')+'\u0000'+m.text.trim());if(seen.has(key))continue;seen.add(key);out.push(m);}return out;}
 let chatSeq=0;const chatId=()=>'c'+Date.now().toString(36)+'_'+(++chatSeq)+'_'+Math.random().toString(36).slice(2,7);
@@ -1154,6 +1154,8 @@ try{const raw=localStorage.getItem(AUTOSAVE_KEY);
    if(Array.isArray(saved.state.logs))state.logs=saved.state.logs.slice(0,30);
    if(Array.isArray(saved.state.deletedIds))state.deletedIds=saved.state.deletedIds;
    if(Array.isArray(saved.state.ownerReviewedTasks))state.ownerReviewedTasks=saved.state.ownerReviewedTasks;
+   if(Array.isArray(saved.state.ownerCancelledTasks))state.ownerCancelledTasks=[...new Set([...(state.ownerCancelledTasks||[]),...saved.state.ownerCancelledTasks])];
+   if(Array.isArray(saved.state.ownerReopenTasks))state.ownerReopenTasks=saved.state.ownerReopenTasks;
    if(Array.isArray(saved.state.chat))state.chat=dedupeChat(saved.state.chat).slice(-60);
    state.deletedIds=state.deletedIds.filter(id=>id!=='boss');state.agents=state.agents.filter(a=>a.id==='boss'||!state.deletedIds.includes(a.id));const keptIds=new Set(state.agents.map(a=>a.id));state.tasks.forEach(t=>{if(t&&t.agentId&&!keptIds.has(t.agentId))t.agentId=null;});__needsSave=saved.state.agents.length!==state.agents.length;}}
 }catch(e){}
@@ -1316,9 +1318,10 @@ function __taskStatus(t){return String(t.display_status||t.status||'').toLowerCa
 function __hasOutput(t){const p=__payloadObject(t.output_payload);return Object.keys(p).length>0||t.has_result===true;}
 function __hasPayload(t){return Object.keys(__payloadObject(t.output_payload)).length>0;}
 function __ownerReviewed(t){return Array.isArray(state.ownerReviewedTasks)&&state.ownerReviewedTasks.includes(t.id);}
-function __isPendingOwner(t){const st=__taskStatus(t);return __ownerApprovalRequired(t)&&['completed','done','needs_approval'].includes(st)&&!__ownerReviewed(t);}
+function __ownerCancelled(t){return Array.isArray(state.ownerCancelledTasks)&&state.ownerCancelledTasks.includes(t.id);}
+function __isPendingOwner(t){const st=__taskStatus(t);if(__ownerCancelled(t))return false;return (__ownerApprovalRequired(t)&&['completed','done','needs_approval'].includes(st)&&!__ownerReviewed(t))||st==='blocked';}
 function kpiData(){
- const tasks=(__cloudTasks||[]).filter(t=>t&&typeof t==='object');
+ const tasks=(__cloudTasks||[]).filter(t=>t&&typeof t==='object'&&!__ownerCancelled(t));
  const today=__taipeiDate(new Date());
  /* 今日任務：今天建立或今天有更新的任務。 */
  const todayTasks=tasks.filter(t=>__taipeiDate(t.updated_at||t.created_at||t.createdAt)===today);
@@ -1327,7 +1330,7 @@ function kpiData(){
  /* 已完成：完成且不再等待闆娘確認。 */
  const done=tasks.filter(t=>['completed','done'].includes(__taskStatus(t))&&!pending.includes(t));
  /* 運作中：排隊、執行、等 GPT 審核、暫停待處理都不消失。 */
- const activeTasks=tasks.filter(t=>['queued','claimed','in_progress','needs_approval','blocked','failed'].includes(__taskStatus(t))&&!pending.includes(t));
+ const activeTasks=tasks.filter(t=>['queued','claimed','in_progress','needs_approval','failed'].includes(__taskStatus(t))&&!pending.includes(t));
  return {tasks,todayTasks,pending,done,activeTasks,people:[],loaded:__cloudTasks!==null};
 }
 function taskTitle(a){const key={maomao:'muse',gpt:'chatgpt',boss:'boss'}[a.id]||a.id;const t=(__cloudTasks||[]).find(x=>['queued','claimed','in_progress'].includes(__taskStatus(x))&&String(x.assigned_agent||x.assignedAgent||x.agentId||'').toLowerCase()===key);return t?(t.title||'雲端任務'):'尚無任務';}
@@ -1497,11 +1500,16 @@ async function openTaskDetail(id,title){
   if(op.next_steps&&op.next_steps.length)parts.push('下一步：\n'+op.next_steps.map(x=>'・'+x).join('\n'));
   if(parts.length){body=parts.join('\n\n');hasReviewContent=true;} else if(task.description)body=task.description;
  } catch(e) {body='讀取失敗：'+(e&&e.message||e);}
- const isAwaitingReview=__isPendingOwner(task)||__isPendingOwner({id,...task});
+ const isBlocked=String(task.status||'').toLowerCase()==='blocked';
+ const isAwaitingReview=!isBlocked&&(__isPendingOwner(task)||__isPendingOwner({id,...task}));
  const waitingGpt=String(task.status||'').toLowerCase()==='needs_approval'&&!isAwaitingReview;
  if(isAwaitingReview&&!hasReviewContent)body='這筆任務目前標記為待審核，但系統尚未收到可供核准的成果。請先要求負責 AI 補交成果，暫時不要核准。';
- card.innerHTML=`<h3>${esc(title||'任務成果')}</h3><div class="sub">${isAwaitingReview?'這份成果正在等待闆娘確認。請看完內容後，點「核准採用」或「要求補做」。':waitingGpt?'這件正在等 GPT 審核，闆娘不用處理。':'內部工作成果 · 對外發布或客戶聯繫仍須闆娘核准'}</div><div class="taskDetail">${esc(body)}</div><div class="modalBtns">${isAwaitingReview?'<button class="mBtn danger" id="kRework">要求補做</button>'+(hasReviewContent?'<button class="mBtn primary" id="kApprove">核准採用</button>':''):''}<button class="mBtn ghost" id="kClose">關閉</button></div>`;
+ card.innerHTML=`<h3>${esc(title||'任務成果')}</h3><div class="sub">${isBlocked?'這件目前暫停。請闆娘決定：重新開啟繼續做，或取消這筆。':isAwaitingReview?'這份成果正在等待闆娘確認。請看完內容後，點「核准採用」或「要求補做」。':waitingGpt?'這件正在等 GPT 審核，闆娘不用處理。':'內部工作成果 · 對外發布或客戶聯繫仍須闆娘核准'}</div><div class="taskDetail">${esc(body)}</div><div class="modalBtns">${isBlocked?'<button class="mBtn danger" id="kCancelTask">取消這筆</button><button class="mBtn primary" id="kReopenTask">重新開啟</button>':isAwaitingReview?'<button class="mBtn danger" id="kRework">要求補做</button>'+(hasReviewContent?'<button class="mBtn primary" id="kApprove">核准採用</button>':''):''}<button class="mBtn ghost" id="kClose">關閉</button></div>`;
  document.getElementById('kClose').onclick=closeModal;
+ const cancelTaskBtn=document.getElementById('kCancelTask');
+ if(cancelTaskBtn)cancelTaskBtn.onclick=()=>{if(!confirm('確定取消這筆任務？取消後不會再出現在辦公室。'))return;if(!Array.isArray(state.ownerCancelledTasks))state.ownerCancelledTasks=[];if(!state.ownerCancelledTasks.includes(id))state.ownerCancelledTasks.push(id);addLog('闆娘','取消暫停任務：'+(title||'任務'));saveNow(true);renderSide();closeModal();alert('已取消，這筆不會再出現。');};
+ const reopenTaskBtn=document.getElementById('kReopenTask');
+ if(reopenTaskBtn)reopenTaskBtn.onclick=()=>{if(!Array.isArray(state.ownerReopenTasks))state.ownerReopenTasks=[];if(!state.ownerReopenTasks.includes(id))state.ownerReopenTasks.push(id);addLog('闆娘','決定重新開啟：'+(title||'任務'));saveNow(true);closeModal();alert('已記錄，毛毛會重新開啟並接著處理。');};
  const approve=document.getElementById('kApprove');
  if(approve)approve.onclick=async()=>{approve.disabled=true;try{if(window.__reviewCloudTask)await window.__reviewCloudTask(id,'approve');}catch(e){/* 已完成成果後台可能不接受重複審核，仍記錄闆娘決定 */}if(!Array.isArray(state.ownerReviewedTasks))state.ownerReviewedTasks=[];if(!state.ownerReviewedTasks.includes(id))state.ownerReviewedTasks.push(id);addLog('闆娘','核准採用：'+(title||'任務成果'));saveNow(true);renderSide();closeModal();alert('已核准採用，這筆不會再出現在待確認。');};
  const rework=document.getElementById('kRework');
@@ -1509,7 +1517,7 @@ async function openTaskDetail(id,title){
 }
 function openKpi(kind){
  const __kpi=kpiData();
- const taskItem=t=>`<button type="button" class="kpiItem" data-task-id="${esc(t.id||'')}"><b>${esc(t.title||'雲端任務')}</b><small>負責人：${esc(__assigneeName(t.assigned_agent||t.assignedAgent||t.agentId))} · ${__isPendingOwner(t)?'等闆娘確認 · 點開看內容並審核':esc(__taskStatusLabel(t.display_status||t.status))+' · 點開查看'}</small></button>`;
+ const taskItem=t=>`<button type="button" class="kpiItem" data-task-id="${esc(t.id||'')}"><b>${esc(t.title||'雲端任務')}</b><small>負責人：${esc(__assigneeName(t.assigned_agent||t.assignedAgent||t.agentId))} · ${__taskStatus(t)==='blocked'?'暫停中 · 點開決定開啟或取消':__isPendingOwner(t)?'等闆娘確認 · 點開看內容並審核':esc(__taskStatusLabel(t.display_status||t.status))+' · 點開查看'}</small></button>`;
  const empty=msg=>`<div class="kpiEmpty">${__kpi.loaded?msg:'登入雲端後同步任務…'}</div>`;
  let title='',body='';
  if(kind==='active'){
@@ -2366,6 +2374,6 @@ renderActivityRow();renderStage();renderSide();renderChat();saveNow(true);
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.min.js"></script>
 <script src="spa_ai_life.js?v=20261227-memnoadd1"></script>
-<script src="spa_ai_cloud.js?v=20261228-kpi-owner1"></script>
+<script src="spa_ai_cloud.js?v=20261228-blocked-owner1"></script>
 <script src="spa_ai_sprite.js?v=20261227-memnoadd1"></script>
 </body></html>

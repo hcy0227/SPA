@@ -686,6 +686,8 @@
       .slice(-1000);
     out.deletedIds = [...new Set([...(remote && remote.deletedIds || []), ...(local && local.deletedIds || [])])];
     out.ownerReviewedTasks = [...new Set([...(remote && remote.ownerReviewedTasks || []), ...(local && local.ownerReviewedTasks || [])])];
+    out.ownerCancelledTasks = [...new Set([...(remote && remote.ownerCancelledTasks || []), ...(local && local.ownerCancelledTasks || [])])];
+    out.ownerReopenTasks = [...new Set([...(remote && remote.ownerReopenTasks || []), ...(local && local.ownerReopenTasks || [])])];
     out.agents = out.agents.filter(a => a.id === 'boss' || !out.deletedIds.includes(a.id));
     return out;
   }
