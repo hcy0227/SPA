@@ -118,10 +118,10 @@ Deno.serve(async (req: Request) => {
 
     if (action === "sweep_stale_tasks") {
       const stale = await sql`
-        select t.id, t.assigned_agent,
+        select t.id, t.status, t.assigned_agent,
           exists(select 1 from ai_ops.results r where r.task_id = t.id) as has_result
         from ai_ops.tasks t
-        where t.status = 'in_progress'
+        where t.status in ('claimed', 'in_progress')
           and coalesce(t.last_heartbeat_at, t.started_at, t.updated_at) < now() - interval '30 minutes'
           and not exists (
             select 1 from ai_ops.task_logs l
@@ -135,13 +135,13 @@ Deno.serve(async (req: Request) => {
         const nextStatus = item.has_result ? "needs_approval" : "blocked";
         const updated = await sql`
           update ai_ops.tasks set status = ${nextStatus}, updated_at = now(), last_heartbeat_at = null
-          where id = ${item.id} and status = 'in_progress'
+          where id = ${item.id} and status = ${item.status}
           returning id, status
         `;
         if (updated.length) {
           await sql`
             insert into ai_ops.task_logs (task_id, actor, event_type, message, details)
-            values (${item.id}, 'system', 'stale_sweep', 'No agent heartbeat for 30 minutes; task moved to a reviewable state.', ${JSON.stringify({previous_status:"in_progress", next_status:nextStatus})}::jsonb)
+            values (${item.id}, 'system', 'stale_sweep', 'No agent heartbeat for 30 minutes; task moved to a reviewable state.', ${JSON.stringify({previous_status:item.status, next_status:nextStatus})}::jsonb)
           `;
           changed.push(updated[0]);
         }
