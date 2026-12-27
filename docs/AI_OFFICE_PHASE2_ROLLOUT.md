@@ -88,3 +88,13 @@ Use the existing supported states: `queued`, `claimed`, `in_progress`, `blocked`
 - Override the provider base URL with `AI_API_BASE_URL` when using another OpenAI-compatible provider. The configured base URL must expose a compatible `/responses` endpoint and support the selected model.
 - No Secret was read or modified. A successful live request still requires a deployment-time health/API smoke test with the already-configured key.
 - Groq's Responses API is documented as beta; check its current model compatibility before changing the default.
+
+
+## Muse Custom Connector schema
+
+The importable OpenAPI document is `docs/muse-phase2-connector-openapi.yaml`.
+
+- Configure the existing Muse agent token as the connector's HTTP Bearer credential; never paste it into the YAML file or commit it.
+- After importing, test `health`, `memory_list`, `heartbeat`, and `submit_for_review` with a non-production/test task first.
+- `sweep_stale_tasks` is Muse-only and must not be scheduled until the existing in-progress queue has been reviewed and the recurring poll has been confirmed.
+- The OpenAPI file describes the deployed Bridge contract; importing it into the external Muse connector still requires an authorized action in that external service.
