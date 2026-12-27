@@ -56,6 +56,7 @@ create table if not exists ai_ops.knowledge_proposals (
   reviewed_by uuid references auth.users(id) on delete set null,
   reviewed_at timestamptz,
   review_note text,
+  request_key text unique,
   created_at timestamptz not null default now(),
   check (
     (action = 'create' and target_knowledge_id is null and expected_version is null)
