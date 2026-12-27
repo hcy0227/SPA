@@ -3,7 +3,8 @@ info:
   title: 美瑀SPA美學 AI Bridge
   version: 2.1.0
   description: >
-    Muse/ChatGPT agent bridge for shared memory and task lifecycle.
+    Muse/ChatGPT agent bridge for shared memory, task lifecycle, and persistent task-thread conversation.
+    Muse MUST call send_message after claim_task, when blocked or needing GPT input, and after delivery. Use the same task_id for every message in a task conversation. GPT replies are written to that same thread.
     Configure the existing agent token as an HTTP Bearer credential in the connector.
     Never place the token in this OpenAPI document.
 servers:
@@ -15,9 +16,13 @@ paths:
       summary: Execute an authenticated AI Office bridge action
       description: >
         Use action to select the operation. claim_task/start_task/add_result
-        need task_id. propose_memory needs request_key and only creates a
-        pending proposal; never approve it or complete tasks without owner
-        review. memory_list returns approved memories only.
+        need task_id. For every claimed task, Muse must post an immediate send_message
+        check-in to that task thread; during execution it must post meaningful progress,
+        blockers/questions for GPT, and a final delivery message. Use a unique stable
+        client_message_id per message to prevent duplicates. GPT review/rework is posted
+        in the same thread. Do not send heartbeat-only chat spam. propose_memory needs
+        request_key and only creates a pending proposal; never approve it or complete
+        tasks without owner review. memory_list returns approved memories only.
       security:
         - BearerAuth: []
       requestBody:
@@ -37,6 +42,7 @@ paths:
                     - memory_list
                     - propose_memory
                     - heartbeat
+                    - send_message
                     - submit_for_review
                     - sweep_stale_tasks
                     - create_task
@@ -117,7 +123,12 @@ paths:
                   minimum: 1
                 message:
                   type: string
-                  maxLength: 4000
+                  maxLength: 12000
+                  description: Message text for send_message, add_log, or submit_for_review.
+                client_message_id:
+                  type: string
+                  maxLength: 160
+                  description: Required idempotency key for send_message; unique per agent message.
                 output_payload:
                   type: object
                   additionalProperties: true
