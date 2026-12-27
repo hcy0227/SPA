@@ -60,6 +60,55 @@
     toastTimer = setTimeout(() => { toast.style.display = 'none'; }, ms || 4500);
   }
   $('aiCloudLogin').addEventListener('click', () => session ? signOut() : openLogin());
+
+  // 排程同步：顯示毛毛這邊的排程名稱與頻率（spa_schedules.json），登入後才載入。
+  function escHtml(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  async function renderSchedules() {
+    const sec = $('sec-schedule');
+    if (!sec) return;
+    if (!session) {
+      sec.innerHTML = '<div class="orgBox"><div class="orgTitle">毛毛的排程</div><div style="padding:10px 4px;font-size:13px;color:#8c7c6c">登入雲端辦公室後，這裡會同步顯示毛毛的排程。</div></div>';
+      return;
+    }
+    sec.innerHTML = '<div class="orgBox"><div class="orgTitle">毛毛的排程</div><div style="padding:10px 4px;font-size:13px;color:#8c7c6c">同步中…</div></div>';
+    try {
+      const res = await fetch('spa_schedules.json?ts=' + Date.now(), { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      const items = (data.schedules || []).map(s =>
+        '<div style="display:flex;justify-content:space-between;gap:10px;padding:9px 4px;border-bottom:1px solid #eee3d3;font-size:13px">' +
+        '<span>' + escHtml(s.title) + '</span>' +
+        '<span style="white-space:nowrap;color:#66866c;font-weight:700">' + escHtml(s.cadence) + (s.enabled === false ? '（暫停）' : '') + '</span></div>'
+      ).join('');
+      sec.innerHTML = '<div class="orgBox"><div class="orgTitle">毛毛的排程</div>' + items +
+        '<div style="padding:9px 4px 2px;font-size:11px;color:#a08b74">同步更新：' + escHtml(data.updated_at || '') + '，只列名稱與頻率。</div></div>';
+    } catch (e) {
+      sec.innerHTML = '<div class="orgBox"><div class="orgTitle">毛毛的排程</div><div style="padding:10px 4px;font-size:13px;color:#b0552f">排程同步載入失敗，請重新整理再試。</div></div>';
+    }
+  }
+  function addScheduleTab() {
+    const nav = $('navTabs'), body = $('sideBody'), addBtn = $('addEmpBtn');
+    if (!nav || !body || $('sec-schedule')) return;
+    const btn = document.createElement('button');
+    btn.className = 'navTab';
+    btn.dataset.tab = 'schedule';
+    btn.title = '排程';
+    btn.innerHTML = '<span class="tabIcon">🗓️</span><span class="tabLabel">排程</span>';
+    if (addBtn) nav.insertBefore(btn, addBtn); else nav.appendChild(btn);
+    const sec = document.createElement('div');
+    sec.className = 'sideSec';
+    sec.id = 'sec-schedule';
+    body.appendChild(sec);
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.navTab[data-tab]').forEach(x => x.classList.toggle('active', x === btn));
+      document.querySelectorAll('.sideSec').forEach(s => s.classList.toggle('active', s.id === 'sec-schedule'));
+      renderSchedules();
+    });
+    renderSchedules();
+  }
+  addScheduleTab();
   $('aiCloudClose').addEventListener('click', closeLogin);
   overlay.addEventListener('click', e => { if (e.target === overlay) closeLogin(); });
 
@@ -110,6 +159,7 @@
       if (session) {
         closeLogin();
         $('aiCloudLogin').textContent = '登出';
+        renderSchedules();
         if (event === 'SIGNED_IN') resolveSignedIn(session);
         if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') {
           status('雲端：登入成功，準備同步…');

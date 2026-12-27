@@ -1,0 +1,24 @@
+{
+  "updated_at": "2026-12-27 14:05",
+  "note": "毛毛這邊的排程同步顯示，只列名稱與頻率，不含執行指令與顧客資料。",
+  "schedules": [
+    {"title": "每5分鐘檢查 AI 辦公室任務", "cadence": "每 5 分鐘", "enabled": true},
+    {"title": "官方 LINE 訊息確認（未讀＋已讀）", "cadence": "每 30 分鐘", "enabled": true},
+    {"title": "毛毛每天換衣服（同步 IG 與辦公室造型）", "cadence": "每天 09:00", "enabled": true},
+    {"title": "IG 每日早上回報", "cadence": "每天 09:00", "enabled": true},
+    {"title": "GPT 雙 AI 交接（領取任務）", "cadence": "每天 09:00", "enabled": true},
+    {"title": "每天提醒三天前客人關心", "cadence": "每天中午前", "enabled": true},
+    {"title": "取消未再預約第7天跟進檢查", "cadence": "每天中午前", "enabled": true},
+    {"title": "每日預約提醒（隔天客人）", "cadence": "每天 15:00", "enabled": true},
+    {"title": "GPT 雙 AI 交接（回報進度）", "cadence": "每天 19:00", "enabled": true},
+    {"title": "每晚準備明日可預約時段限動（先給確認）", "cadence": "每天 20:00", "enabled": true},
+    {"title": "會員日日期檢查", "cadence": "每週一上午", "enabled": true},
+    {"title": "各平台發布時間測試每週回報", "cadence": "每週六 10:00", "enabled": true},
+    {"title": "每7天客人進度回報", "cadence": "每週六中午前", "enabled": true},
+    {"title": "準備 FB 12/28 多張相片草稿", "cadence": "12/27 15:00 一次性", "enabled": true},
+    {"title": "官方 LINE 年末活動今晚續傳", "cadence": "12/27 19:30 一次性", "enabled": true},
+    {"title": "IG 彩妝前後保養輪播發布", "cadence": "12/28 20:00 一次性", "enabled": true},
+    {"title": "準備 FB 12/30 唯美短片草稿", "cadence": "12/29 15:00 一次性", "enabled": true},
+    {"title": "準備 FB 1/1 新年多張相片草稿", "cadence": "12/31 15:00 一次性", "enabled": true}
+  ]
+}
