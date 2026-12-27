@@ -35,6 +35,15 @@ async function authenticate(req: Request) {
   return await response.json();
 }
 
+
+async function officeMember(userId: string) {
+  const rows = await sql.unsafe(
+    "select role from ai_ops.office_members where user_id = $1::uuid and active = true limit 1",
+    [userId],
+  );
+  return rows[0] ?? null;
+}
+
 function extractOutputText(data: any): string {
   const chunks: string[] = [];
   for (const item of data?.output ?? []) {
@@ -57,14 +66,155 @@ Deno.serve(async (req: Request) => {
     const body = await req.json().catch(() => ({}));
     const action = String(body.action ?? "");
 
+
+    if (["memory_list", "memory_add", "memory_review_proposal", "task_list", "task_review"].includes(action)) {
+      const member = await officeMember(String(user.id));
+      if (!member) return json({ error: "此帳號尚未加入 AI 辦公室成員名單。" }, 403, origin);
+    }
+
     if (action === "health") {
       const rows = await sql.unsafe("select agent, active, last_used_at from ai_ops.agent_tokens order by agent");
       return json({
         ok: true,
-        gptConfigured: Boolean(Deno.env.get("OPENAI_API_KEY")),
+        gptConfigured: Boolean(Deno.env.get("GROQ_API_KEY") ?? Deno.env.get("AI_API_KEY") ?? Deno.env.get("OPENAI_API_KEY")),
+        gptProvider: (Deno.env.get("AI_API_BASE_URL") ?? "https://api.groq.com/openai/v1").includes("groq.com") ? "Groq" : "OpenAI-compatible",
+        gptModel: Deno.env.get("AI_MODEL") ?? "openai/gpt-oss-20b",
         museAgentActive: rows.some((r: any) => r.agent === "muse" && r.active),
         museLastSeenAt: rows.find((r: any) => r.agent === "muse")?.last_used_at ?? null,
       }, 200, origin);
+    }
+
+
+
+    if (action === "memory_add") {
+      const member = await officeMember(String(user.id));
+      if (!member || !["owner", "admin"].includes(member.role)) {
+        return json({ error: "只有辦公室管理者可以新增共同記憶。" }, 403, origin);
+      }
+      const memoryKey = String(body.memory_key ?? "").trim();
+      const category = String(body.category ?? "").trim();
+      const title = String(body.title ?? "").trim();
+      const content = String(body.content ?? "").trim();
+      const source = String(body.source ?? "ChatGPT/闆娘手動同步").slice(0, 300);
+      if (!/^[a-z0-9][a-z0-9._-]{2,119}$/.test(memoryKey) || !category || category.length > 80 || !title || title.length > 200 || !content || content.length > 12000) {
+        return json({ error: "記憶欄位格式不正確；memory_key 僅能使用小寫英數、點、底線及連字號。" }, 400, origin);
+      }
+      const saved: any = await sql.begin(async (tx: any) => {
+        const rows = await tx.unsafe(
+          "insert into ai_ops.knowledge (memory_key, category, title, content, source, active, approval_status, visibility, version) values ($1, $2, $3, $4, $5, true, 'approved', 'shared', 1) on conflict (memory_key) where memory_key is not null and active = true do nothing returning *",
+          [memoryKey, category, title, content, source],
+        );
+        if (!rows.length) return { error: "相同 memory_key 已存在，請先檢查現有共同記憶。" };
+        await tx.unsafe(
+          "insert into ai_ops.knowledge_events (event_type, actor_type, actor_id, memory_key, knowledge_id, after_state) values ('memory_created', 'human', $1, $2, $3::uuid, $4::jsonb)",
+          [String(user.id), memoryKey, rows[0].id, JSON.stringify({ category, title, content, version: 1 })],
+        );
+        return { memory: rows[0] };
+      });
+      if (saved.error) return json({ error: saved.error }, 409, origin);
+      return json({ ok: true, memory: saved.memory }, 201, origin);
+    }
+
+    if (action === "memory_list") {
+      const [knowledge, proposals] = await Promise.all([
+        sql.unsafe("select id, memory_key, category, title, content, source, version, updated_at from ai_ops.knowledge where active = true and approval_status = 'approved' and visibility = 'shared' order by updated_at desc limit 100"),
+        sql.unsafe("select id, action, memory_key, category, title, content, source, target_knowledge_id, expected_version, submitted_by, created_at from ai_ops.knowledge_proposals where status = 'pending_approval' order by created_at asc limit 50"),
+      ]);
+      return json({ ok: true, knowledge, pending_proposals: proposals }, 200, origin);
+    }
+
+    if (action === "memory_review_proposal") {
+      const member = await officeMember(String(user.id));
+      if (!member || !["owner", "admin"].includes(member.role)) {
+        return json({ error: "只有辦公室管理者可以審核共同記憶。" }, 403, origin);
+      }
+      const proposalId = String(body.proposal_id ?? "");
+      const decision = String(body.decision ?? "");
+      const note = String(body.note ?? "").slice(0, 1000);
+      if (!proposalId || !["approve", "reject"].includes(decision)) {
+        return json({ error: "需要 proposal_id 與 approve/reject 決定。" }, 400, origin);
+      }
+      const outcome: any = await sql.begin(async (tx: any) => {
+        const rows = await tx.unsafe("select * from ai_ops.knowledge_proposals where id = $1::uuid for update", [proposalId]);
+        if (!rows.length) return { error: "找不到記憶提案。" };
+        const proposal = rows[0];
+        if (proposal.status !== "pending_approval") return { error: "這筆提案已經審核過。" };
+        if (decision === "reject") {
+          await tx.unsafe("update ai_ops.knowledge_proposals set status = 'rejected', reviewed_by = $2::uuid, reviewed_at = now(), review_note = $3 where id = $1::uuid", [proposalId, String(user.id), note]);
+          await tx.unsafe("insert into ai_ops.knowledge_events (event_type, actor_type, actor_id, memory_key, proposal_id, after_state) values ('proposal_rejected', 'human', $1, $2, $3::uuid, $4::jsonb)", [String(user.id), proposal.memory_key, proposalId, JSON.stringify({ note })]);
+          return { rejected: true };
+        }
+        let memory: any;
+        if (proposal.action === "create") {
+          const duplicate = await tx.unsafe("select id from ai_ops.knowledge where memory_key = $1 and active = true limit 1", [proposal.memory_key]);
+          if (duplicate.length) return { error: "相同 memory_key 已存在，請重新整理記憶後再審核。" };
+          const inserted = await tx.unsafe("insert into ai_ops.knowledge (memory_key, category, title, content, source, active, approval_status, visibility, version) values ($1, $2, $3, $4, $5, true, 'approved', 'shared', 1) returning *", [proposal.memory_key, proposal.category, proposal.title, proposal.content, proposal.source]);
+          memory = inserted[0];
+        } else {
+          const currentRows = await tx.unsafe("select * from ai_ops.knowledge where id = $1::uuid for update", [proposal.target_knowledge_id]);
+          if (!currentRows.length) return { error: "原記憶已不存在，不能套用更新提案。" };
+          const current = currentRows[0];
+          if (Number(current.version) !== Number(proposal.expected_version)) return { error: "MEMORY_VERSION_CONFLICT" };
+          const updated = await tx.unsafe("update ai_ops.knowledge set category = $2, title = $3, content = $4, source = $5, version = version + 1, updated_at = now() where id = $1::uuid and version = $6 returning *", [proposal.target_knowledge_id, proposal.category, proposal.title, proposal.content, proposal.source, proposal.expected_version]);
+          if (!updated.length) return { error: "MEMORY_VERSION_CONFLICT" };
+          memory = updated[0];
+        }
+        await tx.unsafe("insert into ai_ops.knowledge_events (event_type, actor_type, actor_id, memory_key, knowledge_id, proposal_id, before_state, after_state) values ($1, 'human', $2, $3, $4::uuid, $5::uuid, $6::jsonb, $7::jsonb)", [proposal.action === "create" ? "memory_created" : "memory_updated", String(user.id), proposal.memory_key, memory.id, proposalId, proposal.action === "create" ? null : JSON.stringify({ version: proposal.expected_version }), JSON.stringify({ category: memory.category, title: memory.title, content: memory.content, version: memory.version })]);
+        await tx.unsafe("update ai_ops.knowledge_proposals set status = 'approved', reviewed_by = $2::uuid, reviewed_at = now(), review_note = $3 where id = $1::uuid", [proposalId, String(user.id), note]);
+        return { approved: true, memory };
+      });
+      if (outcome.error) return json({ error: outcome.error }, outcome.error === "MEMORY_VERSION_CONFLICT" ? 409 : 400, origin);
+      return json({ ok: true, ...outcome }, 200, origin);
+    }
+
+
+    if (action === "task_list") {
+      const member = await officeMember(String(user.id));
+      if (!member || !["owner", "admin"].includes(member.role)) {
+        return json({ error: "只有辦公室管理者可以查看完整任務清單。" }, 403, origin);
+      }
+      // Tasks are created by agent identities (chatgpt/muse), not auth user UUIDs.
+      const rows = await sql.unsafe(
+        "select t.*, case when t.status = 'in_progress' and coalesce(t.last_heartbeat_at, t.started_at, t.updated_at) < now() - interval '30 minutes' then 'stale' else t.status end as display_status, exists(select 1 from ai_ops.results r where r.task_id = t.id) as has_result from ai_ops.tasks t order by t.updated_at desc limit 100",
+      );
+      return json({ ok: true, tasks: rows }, 200, origin);
+    }
+
+    if (action === "task_review") {
+      const member = await officeMember(String(user.id));
+      if (!member || !["owner", "admin"].includes(member.role)) {
+        return json({ error: "只有辦公室管理者可以審核任務。" }, 403, origin);
+      }
+      const taskId = String(body.task_id ?? "");
+      const decision = String(body.decision ?? "");
+      const note = String(body.note ?? "").slice(0, 2000);
+      if (!taskId || !["approve", "rework"].includes(decision)) {
+        return json({ error: "需要 task_id 與 approve/rework 決定。" }, 400, origin);
+      }
+      const rows = await sql.unsafe(
+        "select t.*, exists(select 1 from ai_ops.results r where r.task_id = t.id) as has_result from ai_ops.tasks t where t.id = $1::uuid limit 1",
+        [taskId],
+      );
+      if (!rows.length) return json({ error: "找不到任務或沒有權限。" }, 404, origin);
+      const task = rows[0];
+      if (!["needs_approval", "blocked"].includes(task.status) && !(task.status === "in_progress" && task.has_result)) {
+        return json({ error: "此任務目前不是可審核狀態。" }, 409, origin);
+      }
+      if (decision === "approve" && !task.has_result && (!task.output_payload || Object.keys(task.output_payload).length === 0)) {
+        return json({ error: "目前沒有任務成果可核准，請選擇要求補做。" }, 409, origin);
+      }
+      const expectedStatus = String(task.status);
+      const nextStatus = decision === "approve" ? "completed" : "queued";
+      const updated = await sql.unsafe(
+        "update ai_ops.tasks set status = $2, updated_at = now(), completed_at = case when $2 = 'completed' then now() else null end, reviewed_at = now(), reviewed_by = $3::uuid, review_note = $4, attempts = case when $2 = 'queued' then attempts + 1 else attempts end, last_heartbeat_at = null where id = $1::uuid and status = $5 returning *",
+        [taskId, nextStatus, String(user.id), note, expectedStatus],
+      );
+      if (!updated.length) return json({ error: "任務狀態已變更，請重新整理後再審核。" }, 409, origin);
+      await sql.unsafe(
+        "insert into ai_ops.task_logs (task_id, actor, event_type, message, details) values ($1::uuid, 'human', $2, $3, $4::jsonb)",
+        [taskId, decision === "approve" ? "review_approved" : "review_rework", decision === "approve" ? "闆娘審核通過" : "闆娘要求補做並重新排隊", JSON.stringify({ note })],
+      );
+      return json({ ok: true, task: updated[0] }, 200, origin);
     }
 
     if (action === "sync_load") {
@@ -81,7 +231,7 @@ Deno.serve(async (req: Request) => {
         return json({ error: "同步資料格式不正確。" }, 400, origin);
       }
       const bytes = new TextEncoder().encode(JSON.stringify(payload)).length;
-      if (bytes > 1500000) return json({ error: "同步資料超過 1.5 MB，請先精簡聊天紀錄。" }, 413, origin);
+      if (bytes > 5 * 1024 * 1024) return json({ error: "同步資料超過 5 MB，請先檢查是否包含過大的附件或重複內容。" }, 413, origin);
       const baseRevision = Math.max(0, Number(body.base_revision ?? 0));
       let rows: any[] = [];
       if (baseRevision === 0) {
@@ -106,14 +256,19 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "gpt_chat") {
-      const apiKey = Deno.env.get("OPENAI_API_KEY");
-      if (!apiKey) return json({ error: "尚未設定 OPENAI_API_KEY。請先在 Supabase Edge Function Secrets 設定 OpenAI API Key。" }, 503, origin);
+      // Default to Groq because the existing deployment setup used a Groq key
+      // stored under OPENAI_API_KEY. Override AI_API_BASE_URL for another
+      // OpenAI-compatible provider; never expose these values to the browser.
+      const apiKey = Deno.env.get("GROQ_API_KEY") ?? Deno.env.get("AI_API_KEY") ?? Deno.env.get("OPENAI_API_KEY");
+      if (!apiKey) return json({ error: "尚未設定 AI API Key（GROQ_API_KEY、AI_API_KEY 或既有 OPENAI_API_KEY）。" }, 503, origin);
+      const apiBaseUrl = (Deno.env.get("AI_API_BASE_URL") ?? "https://api.groq.com/openai/v1").replace(/\/+$/, "");
+      const model = Deno.env.get("AI_MODEL") ?? "openai/gpt-oss-20b";
       const message = String(body.message ?? "").trim();
       if (!message) return json({ error: "訊息不可空白。" }, 400, origin);
       if (message.length > 12000) return json({ error: "單則訊息太長，請分段交辦。" }, 413, origin);
 
       const knowledge = await sql.unsafe(
-        "select category, title, content from ai_ops.knowledge where active = true order by updated_at desc limit 25",
+        "select category, title, content from ai_ops.knowledge where active = true and approval_status = 'approved' and visibility = 'shared' order by updated_at desc limit 25",
       );
       const context = knowledge.map((k: any) => "【" + k.category + "｜" + k.title + "】\n" + k.content).join("\n\n");
       const instructions =
@@ -130,11 +285,11 @@ Deno.serve(async (req: Request) => {
         .map((m: any) => ({ role: m.role, content: m.content.slice(0, 4000) }));
       input.push({ role: "user", content: message });
 
-      const openaiResponse = await fetch("https://api.openai.com/v1/responses", {
+      const openaiResponse = await fetch(apiBaseUrl + "/responses", {
         method: "POST",
         headers: { "Authorization": "Bearer " + apiKey, "Content-Type": "application/json" },
         body: JSON.stringify({
-          model: Deno.env.get("OPENAI_MODEL") ?? "gpt-6-luna",
+          model,
           instructions,
           input,
           max_output_tokens: 900,
