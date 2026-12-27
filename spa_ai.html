@@ -830,7 +830,7 @@ body.kb-open #centerChat #chatThread{padding-top:74px!important;scroll-padding-t
 .kg-line{stroke:#c9c9c9;stroke-width:1.4;stroke-dasharray:5 6;animation:kgFlow 1.7s linear infinite}
 .kg-sub{stroke:#dedede;stroke-width:1.1;animation-duration:2.7s}
 @keyframes kgFlow{to{stroke-dashoffset:-22}}
-.kg-dot{fill:#171717;opacity:.75}
+.kg-dot{fill:#171717;opacity:.9;stroke:#fff;stroke-width:1.2}.kg-dot-sub{fill:#525252;opacity:.8}
 .kg-node circle,.kg-node rect{transform-box:fill-box;transform-origin:center;animation:kgBreath 4.6s ease-in-out infinite}
 .kg-center circle{animation-duration:6s}
 @keyframes kgBreath{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
@@ -1020,6 +1020,12 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 .logMore{width:100%;padding:9px;margin-top:8px;border-radius:12px;border:1px solid #d6d3d1;background:#fafaf9;font-size:13px;font-weight:800;color:#404040}
 .kg-sub{stroke-dasharray:4 3!important}
 .orgNode img,.msg .ava img,#logoDot img{image-rendering:auto}
+@media(max-width:900px){#chatInput{font-size:16px}}
+/* 對話框選單與輸入靠左、垂直置中同一列 */
+#chatBar{display:flex;align-items:center;justify-content:flex-start}
+#chatBar select,#chatBar #chatTarget{flex:0 0 auto;align-self:center;margin:0}
+#chatInput{flex:1 1 auto;align-self:center;text-align:left;margin:0;padding:0}
+#chatBar button{align-self:center;flex:0 0 auto}
 </style><style id="sprite-css">
 canvas.spriteAva{display:block;width:100%;height:100%;object-fit:contain}
 .avaFrame canvas.spriteAva{position:absolute;inset:0;width:100%;height:100%}
@@ -1109,7 +1115,7 @@ function defaultState(){return{
   {id:'gpt',name:'GPT',role:'企劃審核夥伴 · ChatGPT',model:'OpenAI GPT-4o',skills:['企劃與策略','任務拆解派發','成果審核','社群數據分析'],permissions:'企劃與審核；未經闆娘核准不發布、不私訊客人、不付款',state:'reviewing',currentTaskId:'t1',aiPrompt:'你是 GPT（ChatGPT），美瑀spa美學的企劃審核夥伴。負責企劃、任務拆解派發與成果審核；未經闆娘核准不發布、不私訊客人、不付款。'}],
  tasks:[{id:'t0',title:'巡店與今日最終確認',agentId:'boss',status:'in_progress'},{id:'t1',title:'審核社群分析與發布時段建議',agentId:'gpt',status:'in_progress'},{id:'t2',title:'今日社群內容與預約提醒整理',agentId:'maomao',status:'in_progress'},{id:'t3',title:'19:00 完整區間回報給 GPT 審核',agentId:'maomao',status:'in_progress'}],
  notifications:[{id:'n1',read:false,title:'待闆娘確認：今日社群內容草稿'}],
- logs:[{time:minsAgo(12),actor:'毛毛',detail:'整理今日社群草稿與預約提醒，發布前先給闆娘確認'},{time:minsAgo(32),actor:'GPT',detail:'審核毛毛提交的社群分析，派發今日任務'}],
+ logs:[],
  chat:[],deletedIds:[]};}
 let state=defaultState();
 function dedupeChat(list){const out=[],seen=new Set();for(const m of list||[]){if(!m||typeof m.text!=='string')continue;const key=m.id?('id\u0000'+m.id):(String(m.from||'')+'\u0000'+m.text.trim());if(seen.has(key))continue;seen.add(key);out.push(m);}return out;}
@@ -1139,7 +1145,7 @@ if(__needsSave)saveNow(true);
 setInterval(()=>{if(!document.hidden)saveNow(false);},6000);window.addEventListener('beforeunload',()=>saveNow(true));
 const agent=id=>state.agents.find(a=>a.id===id);
 const nowHM=()=>{const t=new Date();return String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0');};
-function addLog(actor,detail){state.logs.unshift({time:nowHM(),actor,detail});state.logs=state.logs.slice(0,30);const ls=document.getElementById('sec-log');if(ls&&ls.classList.contains('active'))renderLog();}
+function addLog(actor,detail){if(typeof __logKeep==='function'&&!__logKeep({actor,detail}))return;state.logs.unshift({time:nowHM(),actor,detail});state.logs=state.logs.slice(0,30);const ls=document.getElementById('sec-log');if(ls&&ls.classList.contains('active'))renderLog();}
 const STATE_LABEL={working:'工作中',reviewing:'審核中',tea:'喝茶中',music:'聽音樂中',water:'澆水中',rest:'休息一下',idle:'待命中',chat:'聽你說話',done:'完成 ✓',stretch:'伸懶腰中',talk:'閒聊中',wave:'揮手中'};
 let activity='work',night=false,focusId=null,chatTarget='both';
 const ACTS=[
@@ -1296,7 +1302,7 @@ function knowledgeGraphHTML(){
   const s0=edge(a.x,a.y,b.x,b.y,pR),e0=edge(b.x,b.y,a.x,a.y,pR);
   const d=t[2]==null?`M${f(s0[0])},${f(s0[1])} L${f(e0[0])},${f(e0[1])}`:`M${f(s0[0])},${f(s0[1])} Q${t[2]},${t[3]} ${f(e0[0])},${f(e0[1])}`;
   lines+=`<path class="kg-line" data-kg-line="${t[0]}-${t[1]}" d="${d}" fill="none"/>`;
-  dots+=`<circle class="kg-dot" r="3.2"><animateMotion dur="${(2.7+i*0.45).toFixed(2)}s" begin="${(-i*0.9).toFixed(1)}s" repeatCount="indefinite" path="${d}"/></circle>`;
+  dots+=`<circle class="kg-dot" r="3.4" data-kg-dot="${i}" data-dur="${2700+i*450}" data-off="${i*0.33}"/>`;
  });
  Object.keys(P).forEach(id=>{
   const p=P[id],off=agent(id)?'':' kg-off';
@@ -1315,7 +1321,8 @@ function knowledgeGraphHTML(){
     dPath=`M${f(a[0])},${f(a[1])} L${f(b[0])},${f(b[1])}`;
     joints+=`<circle class="kg-joint" cx="${f(b[0])}" cy="${f(b[1])}" r="2.6"/>`;
    }
-   lines+=`<path class="kg-line kg-sub" data-kg-line="${id}" d="${dPath}" fill="none"/>`;});
+   lines+=`<path class="kg-line kg-sub" data-kg-line="${id}" d="${dPath}" fill="none"/>`;
+   dots+=`<circle class="kg-dot kg-dot-sub" r="2.4" data-kg-dot-sub="${id}-${di}" data-dur="${3400+di*500}" data-off="${(di*0.27+(id==='boss'?0:id==='maomao'?0.13:0.21)).toFixed(2)}"/>`;});
   nodes+=`<g data-kg="${id}" class="${off.trim()}">`
    +p.domains.map(d=>`<g class="kg-node kg-domain"><rect x="${d[0]-pillW/2}" y="${d[1]-12}" width="${pillW}" height="24" rx="12"/></g>`).join('')
    +`<g class="kg-node kg-person"><circle cx="${p.x}" cy="${p.y}" r="${pR}"/><clipPath id="kgClip-${id}"><circle cx="${p.x}" cy="${p.y}" r="${pR-1.5}"/></clipPath><image class="kg-ava" data-kg-img="${id}" href="${(window.__poseSrc&&window.__poseSrc[id])||''}" x="${p.x-(pR-1.5)}" y="${p.y-(pR-1.5)}" width="${(pR-1.5)*2}" height="${(pR-1.5)*2}" preserveAspectRatio="xMidYMid slice" clip-path="url(#kgClip-${id})"/><rect class="kg-label-bg" x="${p.lx-labelW/2}" y="${p.ly-11}" width="${labelW}" height="22" rx="11"/></g></g>`;
@@ -1327,6 +1334,28 @@ function knowledgeGraphHTML(){
  <svg class="kg kgSvg" data-kg-layout="triangle" viewBox="0 0 320 392" role="img" aria-label="知識圖：闆娘、毛毛、GPT 三人串聯與各自知識領域">
  ${nodes}${lines}${joints}${dots}${texts}</svg></div></div>`;
 }
+/* 知識圖光點沿串聯線跑動（JS 驅動，主線+支線，離屏暫停） */
+(function(){
+ function tick(now){
+  requestAnimationFrame(tick);
+  if(document.hidden)return;
+  var svg=document.querySelector('.kgSvg'); if(!svg)return;
+  var sec=document.getElementById('sec-org');
+  if(sec&&!sec.classList.contains('active'))return;
+  var paths=svg.querySelectorAll('.kg-line');
+  var dots=svg.querySelectorAll('[data-kg-dot],[data-kg-dot-sub]');
+  if(!paths.length||paths.length!==dots.length)return;
+  dots.forEach(function(dot,i){
+   var p=paths[i]; var len=p.__kgLen||(p.__kgLen=p.getTotalLength());
+   var dur=+dot.getAttribute('data-dur')||3000, off=+dot.getAttribute('data-off')||0;
+   var t=((now/dur)+off)%1;
+   var pt=p.getPointAtLength(t*len);
+   dot.setAttribute('cx',pt.x.toFixed(1)); dot.setAttribute('cy',pt.y.toFixed(1));
+  });
+ }
+ requestAnimationFrame(tick);
+})();
+
 function renderSide(){
  const __kgCur='triangle';
  const __kgBox0=document.querySelector('#sec-org .kgWrap')?document.querySelector('#sec-org .kgWrap').closest('.orgBox'):null;
@@ -1362,13 +1391,11 @@ function renderSide(){
 /* 紀錄過濾（2026-12-27）：只留工作紀錄，情境/回覆/測試雜訊不顯示（不刪後端資料） */
 function __logKeep(l){
  if(!l||!l.detail)return false;
- const d=String(l.detail),a=String(l.actor||'');
- if(a==='辦公室')return false;
- if(/^回覆闆娘/.test(d))return false;
- if(/打字整理|喝杯熱茶|辦公室忙碌|休息一下|聽音樂|澆花|伸懶腰|閒聊|揮手|待命中/.test(d))return false;
- if(/test|測試|驗收|同步紀錄|snapshot|health|memory_list/i.test(d))return false;
- return true;
+ const d=String(l.detail);
+ /* 白名單：只留闆娘看得懂的工作紀錄，其餘（情境/回覆/互聊/測試/同步/登入/舊示範）不顯示 */
+ return /新增 AI 員工|新增助理|刪除員工|更新了獨立 AI 設定|設定變更|排程.{0,12}(修改|新增|刪除|啟用|停用|同步完成)|任務.{0,16}(完成|指派|派發|待確認|已領取|失敗|審核)|完成任務|派發.{0,8}任務|待闆娘確認|待確認事項/.test(d);
 }
+window.__logKeep=__logKeep;
 let __logShowAll=false;
 function renderLog(){
  const sec=document.getElementById('sec-log');if(!sec)return;
@@ -2207,6 +2234,6 @@ renderActivityRow();renderStage();renderSide();renderChat();saveNow(true);
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.min.js"></script>
 <script src="spa_ai_life.js?v=20261227-perf1"></script>
-<script src="spa_ai_cloud.js?v=20261227-kglines1"></script>
-<script src="spa_ai_sprite.js?v=sprite1"></script>
+<script src="spa_ai_cloud.js?v=20261227-logedge1"></script>
+<script src="spa_ai_sprite.js?v=sprite2"></script>
 </body></html>

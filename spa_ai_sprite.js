@@ -4,7 +4,7 @@
 (function(){
 'use strict';
 var MANIFEST={"boss-idle": {"frames": 16, "fps": 12, "cell": 320, "cols": 4}, "boss-working": {"frames": 16, "fps": 12, "cell": 320, "cols": 4}, "boss-break": {"frames": 16, "fps": 12, "cell": 320, "cols": 4}, "boss-chat": {"frames": 16, "fps": 12, "cell": 320, "cols": 4}, "gpt-idle": {"frames": 16, "fps": 12, "cell": 320, "cols": 4}, "gpt-working": {"frames": 16, "fps": 12, "cell": 320, "cols": 4}, "gpt-break": {"frames": 16, "fps": 12, "cell": 320, "cols": 4}, "gpt-chat": {"frames": 16, "fps": 12, "cell": 320, "cols": 4}, "boss-water": {"frames": 16, "fps": 12, "cell": 320, "cols": 4}, "boss-music": {"frames": 16, "fps": 12, "cell": 320, "cols": 4}, "gpt-water": {"frames": 16, "fps": 12, "cell": 320, "cols": 4}, "gpt-music": {"frames": 16, "fps": 12, "cell": 320, "cols": 4}, "mao-water": {"frames": 16, "fps": 12, "cell": 320, "cols": 4}, "mao-music": {"frames": 16, "fps": 12, "cell": 320, "cols": 4}, "boss-stretch": {"frames": 16, "fps": 12, "cell": 320, "cols": 4}, "gpt-stretch": {"frames": 16, "fps": 12, "cell": 320, "cols": 4}, "mao-idle": {"frames": 50, "fps": 10, "cell": 252, "cols": 5}, "mao-working": {"frames": 50, "fps": 10, "cell": 252, "cols": 5}, "mao-making": {"frames": 50, "fps": 10, "cell": 252, "cols": 5}, "mao-waking": {"frames": 50, "fps": 10, "cell": 252, "cols": 5}, "mao-milestone": {"frames": 50, "fps": 10, "cell": 252, "cols": 5}};
-var VER='sprite1';
+var VER='sprite2';
 var sheets={}, instances=new Set(), stats={drawn:0,skipped:0,frame:{},pose:{}};
 window.__spriteStats=stats;
 function sheetName(id,poseKey){
@@ -47,8 +47,8 @@ function draw(inst,now){
    loadSheet(name).then(function(im){ if(inst.imgName===name){inst.img=im;inst.lastFrame=-1;} });
    return;
  }
- var dpr=Math.min(window.devicePixelRatio||1,2);
- var bw=Math.round(cw*dpr), bh=Math.round(ch*dpr);
+ var dpr=Math.min(window.devicePixelRatio||1,3);
+ var bw=Math.min(640,Math.round(cw*dpr)), bh=Math.min(640,Math.round(ch*dpr));
  if(inst.el.width!==bw||inst.el.height!==bh){inst.el.width=bw;inst.el.height=bh;}
  var ctx=inst.el.getContext('2d');
  var sx=(frame%meta.cols)*meta.cell, sy=Math.floor(frame/meta.cols)*meta.cell;

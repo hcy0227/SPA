@@ -628,7 +628,9 @@
     const logs = [...(remote && remote.logs || []), ...(local && local.logs || [])];
     const logMap = new Map();
     logs.forEach(x => logMap.set([x.time,x.actor,x.detail].join('|'), x));
-    out.logs = [...logMap.values()].slice(0, 30);
+    out.logs = [...logMap.values()]
+      .filter(x => !(window.__logKeep) || window.__logKeep(x))
+      .slice(0, 30);
     const chats = [...(remote && remote.chat || []), ...(local && local.chat || [])];
     const chatMap = new Map();
     chats.forEach(x => chatMap.set(x.id ? 'id:'+x.id : [x.from,x.text].join('|'), x));
