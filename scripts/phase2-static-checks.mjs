@@ -255,3 +255,11 @@ test("Content editor blocks unsupported medical language, fictional customer cas
   assert.match(bridge, /content editor output contains unsupported medical\/customer-case\/promotion claims/);
   assert.match(bridge, /不得使用「肌膚評估、肌膚檢測、問診、診斷/);
 });
+
+
+test("Content editor validator catches affirmative unsupported medical actions and fabricated promotional/customer details", async () => {
+  const bridge = await read("../supabase/functions/beauty-spa-ai-bridge/index.ts");
+  assert.match(bridge, /進行\|完成\|安排\|提供\|包含\|會做/);
+  assert.match(bridge, /小林\|某位顧客\|真實顧客故事/);
+  assert.match(bridge, /不得使用醫療診斷式表述/);
+});
