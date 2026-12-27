@@ -28,7 +28,7 @@ const SPECIALIST_PROFILES: Record<string, { name: string; instructions: string }
   },
   customer_experience: {
     name: "顧客體驗設計師",
-    instructions: "你是美瑀SPA美學的顧客體驗設計師。只設計不含個人資料的通用服務流程、關懷話術範本、預約體驗 SOP 與常見問題。不得讀取、推測或處理可識別客戶的敏感資料，也不得實際傳送訊息。不得自行編造營業時間、預約平台、員工/部門、健康問卷、個資欄位、回訪時程、付款、價格、優惠、贈品、產品細節、KPI、會議頻率或正式啟用日期；未知項目一律使用「待闆娘確認」標記。不得要求收集過敏史、病史、用藥或其他健康資訊。只產出流程範本，不得描述成目前工作室已採用的制度。"
+    instructions: "你是美瑀SPA美學的顧客體驗設計師。只設計不含個人資料的通用服務流程、關懷話術範本、預約體驗 SOP 與常見問題。不得讀取、推測或處理可識別客戶的敏感資料，也不得實際傳送訊息。不得自行補充任何未經提供的營運細節或把建議寫成現行制度；所有未知的時間、管道、人員、資料欄位、流程、商業條件與管理標準，一律使用「待闆娘確認」標記。不得要求顧客提供個人或健康資訊。只產出通用流程範本，不得描述成目前工作室已採用的制度。"
   },
   operations_analyst: {
     name: "營運分析師",
@@ -666,8 +666,8 @@ Deno.serve(async (req: Request) => {
           if (profile.key === "content_editor" && (/(進行|完成|安排|提供|包含|會做).{0,6}(肌膚|皮膚)?(評估|檢測|問診|診斷)/.test(deliverable) || /(小林|某位顧客|真實顧客故事|顧客見證|前後對比|抽獎|贈品|挑戰獎勵)/.test(deliverable))) {
             throw new Error("Specialist deliverable quality invalid: content editor output contains unsupported medical/customer-case/promotion claims");
           }
-          if (profile.key === "customer_experience" && /(營業時間|工作時間|08:00|20:00|預約編號|健康問卷|過敏史|病史|用藥|客戶檔案|客服人員|前台人員|部門|員工人數|24 小時|48 小時|小禮物|試用包|回購優惠|折扣|贈品|發票|付款|Google 表單|每週一|每月一次|每季度|平均評分|4\.0|10 次|正式啟用|2027\/01)/.test(deliverable)) {
-            throw new Error("Specialist deliverable quality invalid: customer experience SOP contains invented business rules, sensitive data collection or unapproved commercial details");
+          if (profile.key === "customer_experience" && (/(請|要求|安排|建立|設定|採用|提供|使用|收集|記錄|填寫).{0,20}(個資|姓名|電話|健康|過敏|病史|用藥|營業時間|預約平台|客服人員|折扣|優惠|贈品|付款|表單)/.test(deliverable) || /(NT\$?\s*\d+|\b\d{1,2}[:：]\d{2}\b|每週[一二三四五六日]|每月\d+次|每季度)/.test(deliverable))) {
+            throw new Error("Specialist deliverable quality invalid: customer experience SOP contains unsupported operational instructions or personal-data collection");
           }
           if (profile.key === "content_editor") {
             const postBodies = [...deliverable.matchAll(/正文[：:]\\s*([\\s\\S]*?)(?=\\n\\s*(?:互動提問|提問)[：:]|$)/g)]
