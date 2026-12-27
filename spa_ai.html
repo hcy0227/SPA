@@ -1313,13 +1313,14 @@ function __truthyFlag(v){return v===true||v===1||String(v).toLowerCase()==='true
 function __ownerApprovalRequired(t){const ip=__payloadObject(t.input_payload),op=__payloadObject(t.output_payload);return __truthyFlag(t.owner_approval_required)||__truthyFlag(t.requires_owner_approval)||__truthyFlag(ip.requires_owner_approval)||__truthyFlag(ip.owner_approval_required)||__truthyFlag(op.requires_owner_approval)||__truthyFlag(op.owner_approval_required);}
 function __taskStatus(t){return String(t.display_status||t.status||'').toLowerCase();}
 function __hasOutput(t){const p=__payloadObject(t.output_payload);return Object.keys(p).length>0||t.has_result===true;}
+function __hasPayload(t){return Object.keys(__payloadObject(t.output_payload)).length>0;}
 function kpiData(){
  const tasks=(__cloudTasks||[]).filter(t=>t&&typeof t==='object');
  const today=__taipeiDate(new Date());
  /* 今日任務只看台灣時區建立日期，與任務目前狀態無關。 */
  const todayTasks=tasks.filter(t=>__taipeiDate(t.created_at||t.createdAt)===today);
  /* 待確認只代表需要闆娘核准；GPT 審核中的任務不可混進來。 */
- const pending=tasks.filter(t=>__ownerApprovalRequired(t)&&__taskStatus(t)!=='cancelled');
+ const pending=tasks.filter(t=>__ownerApprovalRequired(t)&&['completed','done','needs_approval'].includes(__taskStatus(t)));
  /* 已完成需排除仍待闆娘核准的交付物。 */
  const done=tasks.filter(t=>['completed','done'].includes(__taskStatus(t))&&!pending.includes(t));
  /* GPT 審核中的成果（needs_approval）仍屬工作流程；被退回且已有成果可補做的任務也列入運作中。 */
@@ -1328,7 +1329,7 @@ function kpiData(){
   if(ownerPending)return false;
   if(['queued','claimed','in_progress'].includes(st))return true;
   if(st==='needs_approval'&&__hasOutput(t))return true;
-  if(st==='blocked'&&__hasOutput(t)&&__truthyFlag(__payloadObject(t.input_payload).requires_gpt_review))return true;
+  if(st==='blocked'&&__hasPayload(t)&&__truthyFlag(__payloadObject(t.input_payload).requires_gpt_review))return true;
   return false;
  });
  return {tasks,todayTasks,pending,done,activeTasks,people:[],loaded:__cloudTasks!==null};
