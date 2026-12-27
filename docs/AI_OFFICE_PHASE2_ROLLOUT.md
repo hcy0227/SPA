@@ -53,6 +53,15 @@ The live project audit found no `cron.job` or `net.http_request_queue` relation 
 
 The actual five-minute execution loop must be owned by Muse's own recurring automation (poll, claim, execute, report). A Supabase Cron job can supplement this with health/stale-task checks, but cannot wake an external Muse agent unless Muse exposes a supported trigger endpoint.
 
+
+## Cloud snapshot size-limit incident (2026-12-27)
+
+- Production function logs showed repeated HTTP 413 responses for `ai-office-api` sync requests. The request bodies were approximately 4.24–4.25 MB, while the previous API guard rejected snapshot payloads above 1.5 MB.
+- This explains the repeated cloud-sync failures without requiring an authentication or database outage; the same function also returned successful 200 responses.
+- This branch raises the snapshot payload guard to 5 MiB so the observed payload fits without deleting or truncating existing chat/history data.
+- The browser now displays the actual sync error text in a toast instead of only showing a generic failure state.
+- The live Edge Function has not been redeployed under this PR's safety boundary. The 5 MiB fix takes effect only after a separately approved deployment. No existing snapshot rows were modified during diagnosis.
+
 ## Verification checklist
 
 - [ ] Apply the schema proposal in a non-production/test project first.
