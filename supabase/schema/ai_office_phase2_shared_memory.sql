@@ -27,7 +27,8 @@ alter table ai_ops.knowledge
   add column if not exists approval_status text not null default 'approved',
   add column if not exists visibility text not null default 'shared';
 
-do $phase2$1begin
+do $phase2$
+begin
   if not exists (select 1 from pg_constraint where conname = 'knowledge_version_positive' and conrelid = 'ai_ops.knowledge'::regclass) then
     alter table ai_ops.knowledge add constraint knowledge_version_positive check (version >= 1);
   end if;
