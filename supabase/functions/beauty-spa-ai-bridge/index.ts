@@ -410,8 +410,8 @@ Deno.serve(async (req: Request) => {
                 (title, description, task_type, assigned_agent, status, priority, input_payload, created_by, idempotency_key)
                 values (
                   ${String(parsed.muse_task?.title ?? "Muse 專業員工協作追蹤").slice(0, 200)},
-                  ${String(parsed.muse_task?.description ?? "請追蹤 input_payload.specialist_task_ids 中的專業工作包；逐筆確認 GPT 執行結果與審核狀態，彙整已核准成果、阻塞原因及待闆娘核准項目。不得代替專業員工或 GPT 偽造結果，也不得執行對外發布、客戶聯繫、價格或金流操作。").slice(0, 8000)},
-                  'coordination', 'muse', 'queued', ${task.priority}, ${JSON.stringify(coordinatorPayload)}::jsonb, 'chatgpt', ${coordinatorKey}
+                  ${(String(parsed.muse_task?.description ?? "請追蹤下列專業工作包；逐筆使用 get_task 讀取狀態、log 與 result，直到所有子任務完成審核或明確 blocked/failed。彙整已核准成果、阻塞原因及待闆娘核准項目，再提交正式審核。不得提前完成協調任務，不得偽造結果，也不得執行對外發布、客戶聯繫、價格或金流操作。") + "\\n專業工作包 ID：" + createdChildren.map((child: any) => child.id).join(", ")).slice(0, 8000)},
+                  'general', 'muse', 'queued', ${task.priority}, ${JSON.stringify(coordinatorPayload)}::jsonb, 'chatgpt', ${coordinatorKey}
                 ) returning *`;
               await insertLog(coordinatorRows[0].id, "chatgpt", "task_created", "Muse coordinator task created for specialist work packages", { parent_task_id: task.id, specialist_task_ids: createdChildren.map((child: any) => child.id) });
             }
@@ -555,7 +555,8 @@ Deno.serve(async (req: Request) => {
       const rows = await sql`select * from ai_ops.tasks where id = ${body.task_id} limit 1`;
       if (!rows.length) return reply({ error: "Task not found" }, 404);
       const task = rows[0];
-      if (task.assigned_agent !== agent && task.created_by !== agent) return reply({ error: "Forbidden" }, 403);
+      const museMayTrackSpecialist = agent === "muse" && task.input_payload?.workflow === "specialist_work" && task.input_payload?.work_scope === "internal_only";
+      if (task.assigned_agent !== agent && task.created_by !== agent && !museMayTrackSpecialist) return reply({ error: "Forbidden" }, 403);
       const [logs, results] = await Promise.all([
         sql`select * from ai_ops.task_logs where task_id = ${task.id} order by created_at`,
         sql`select * from ai_ops.results where task_id = ${task.id} order by created_at`,
