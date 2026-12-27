@@ -38,7 +38,7 @@ begin
   if not exists (select 1 from pg_constraint where conname = 'knowledge_visibility_check' and conrelid = 'ai_ops.knowledge'::regclass) then
     alter table ai_ops.knowledge add constraint knowledge_visibility_check check (visibility in ('shared', 'private'));
   end if;
-end $;
+end $phase2$;
 
 alter table ai_ops.knowledge enable row level security;
 revoke all on ai_ops.knowledge from public, anon, authenticated;
