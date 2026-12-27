@@ -2358,17 +2358,7 @@ renderActivityRow();renderStage();renderSide();renderChat();saveNow(true);
   delete prevState[id];clearTimeout(timers[id]);
   if(window.__lifeRefresh)window.__lifeRefresh();
  };
- /* 使用者打字：闆娘替身打字中 */
- var userT=null;
- if(inp){
-  inp.addEventListener('input',function(){
-   if(inp.value.trim()){window.__showTyping('boss',0);clearTimeout(userT);userT=setTimeout(function(){window.__hideTyping('boss');},2200);}
-   else window.__hideTyping('boss');
-  });
-  inp.addEventListener('blur',function(){setTimeout(function(){if(!inp.value.trim())window.__hideTyping('boss');},300);});
- }
- var send=document.getElementById('chatSend');
- if(send)send.addEventListener('click',function(){window.__hideTyping('boss');},true);
+ /* 闆娘本人就是聊天室輸入者，不再讓闆娘替身同步顯示打字動畫；AI 員工仍保留各自的回覆打字狀態。 */
 })();
 
 
