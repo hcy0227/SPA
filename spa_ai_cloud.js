@@ -210,7 +210,7 @@
     const clean = {};
     Object.keys(value).forEach(key => {
       // Older sync versions accidentally expanded a JSON string into character-index keys.
-      if (!/^(0|[1-9]\\d*)$/.test(key)) clean[key] = value[key];
+      if (!/^(0|[1-9]\d*)$/.test(key)) clean[key] = value[key];
     });
     return clean;
   }
