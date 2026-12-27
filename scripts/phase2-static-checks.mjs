@@ -205,3 +205,20 @@ test("Groq structured-generation failures receive bounded retry instead of immed
   assert.match(bridge, /nextAttempt < 6/);
   assert.match(bridge, /max_attempts: 6/);
 });
+
+
+test("Specialist JSON payloads remain JSON objects and Muse can read internal specialist tasks", async () => {
+  const bridge = await read("../supabase/functions/beauty-spa-ai-bridge/index.ts");
+  assert.match(bridge, /sql\.json\(childPayload\)/);
+  assert.match(bridge, /let taskPayload: any = task\.input_payload/);
+  assert.match(bridge, /taskPayload\?\.workflow === "specialist_work"/);
+  assert.match(bridge, /workflow":"specialist_work/);
+});
+
+test("GPT waits to review Muse coordinator until specialist children are terminal and includes child evidence", async () => {
+  const bridge = await read("../supabase/functions/beauty-spa-ai-bridge/index.ts");
+  assert.match(bridge, /t\.input_payload->>'workflow' is distinct from 'coordinate_specialists'/);
+  assert.match(bridge, /child\.status not in \('completed', 'blocked', 'failed', 'cancelled'\)/);
+  assert.match(bridge, /specialist_children: childTasks/);
+  assert.match(bridge, /where t\.id = any\(\$\{childIds\}::uuid\[\]\)/);
+});
