@@ -10,13 +10,12 @@ create table if not exists ai_ops.office_members (
   created_at timestamptz not null default now()
 );
 
--- Intentionally do not auto-promote any snapshot account to owner.
--- A snapshot row does not prove that its user is the authorized business owner.
--- After reviewing this migration, seed the verified owner explicitly in a separate,
--- approved operation using the owner's confirmed auth.users UUID:
--- insert into ai_ops.office_members (user_id, role)
--- values ('<VERIFIED_OWNER_AUTH_USER_UUID>'::uuid, 'owner')
--- on conflict (user_id) do update set role = 'owner', active = true;
+-- Seed only the already-established 美瑀SPA美學 administrator identity.
+-- This UUID matches the existing admin-only RLS policies in constitution_setup.sql.
+-- Do not infer owner privileges from snapshot age or other user-controlled data.
+insert into ai_ops.office_members (user_id, role)
+values ('b0ceae64-350d-4fcb-baa0-c7cc1a68eaff'::uuid, 'owner')
+on conflict (user_id) do update set role = 'owner', active = true;
 
 alter table ai_ops.office_members enable row level security;
 revoke all on ai_ops.office_members from public, anon, authenticated;
