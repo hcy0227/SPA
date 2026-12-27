@@ -67,6 +67,49 @@ Deno.serve(async (req: Request) => {
     const action = String(body.action ?? "");
 
 
+    if (action === "gpt_bridge") {
+      const member = await officeMember(String(user.id));
+      if (!member || !["owner", "admin"].includes(member.role)) {
+        return json({ error: "只有辦公室管理者可以透過 GPT 工作端呼叫 AI Bridge。" }, 403, origin);
+      }
+      const bridgeAction = String(body.bridge_action ?? "");
+      const allowedBridgeActions = new Set([
+        "health", "memory_list", "propose_memory", "claim_task", "start_task",
+        "heartbeat", "add_log", "add_result", "submit_for_review",
+      ]);
+      if (!allowedBridgeActions.has(bridgeAction)) {
+        return json({ error: "不允許的 GPT Bridge 操作。" }, 400, origin);
+      }
+      const secretMap = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
+      const serviceKey = secretMap.default ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+      if (!serviceKey) {
+        return json({ error: "伺服器尚未取得 Supabase server secret，GPT Bridge 暫不可用。" }, 503, origin);
+      }
+      const payload = body.bridge_payload && typeof body.bridge_payload === "object" && !Array.isArray(body.bridge_payload)
+        ? { ...body.bridge_payload }
+        : {};
+      payload.action = bridgeAction;
+      if (bridgeAction === "propose_memory") payload.source = "chatgpt";
+      const bridgeResponse = await fetch(supabaseUrl + "/functions/v1/beauty-spa-ai-bridge", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": serviceKey,
+          "x-office-agent": "chatgpt",
+        },
+        body: JSON.stringify(payload),
+      });
+      const bridgeData = await bridgeResponse.json().catch(() => ({}));
+      return json({
+        ok: bridgeResponse.ok,
+        bridge_status: bridgeResponse.status,
+        bridge_action: bridgeAction,
+        agent: "chatgpt",
+        auth_mode: "server_to_server",
+        result: bridgeData,
+      }, bridgeResponse.ok ? 200 : bridgeResponse.status, origin);
+    }
+
     if (["memory_list", "memory_add", "memory_review_proposal", "task_list", "task_review"].includes(action)) {
       const member = await officeMember(String(user.id));
       if (!member) return json({ error: "此帳號尚未加入 AI 辦公室成員名單。" }, 403, origin);
