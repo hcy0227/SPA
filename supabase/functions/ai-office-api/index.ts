@@ -305,7 +305,7 @@ Deno.serve(async (req: Request) => {
       }
       const apiKey = Deno.env.get("GROQ_API_KEY") ?? Deno.env.get("AI_API_KEY") ?? Deno.env.get("OPENAI_API_KEY");
       if (!apiKey) return json({ error: "尚未設定 AI API Key（GROQ_API_KEY、AI_API_KEY 或既有 OPENAI_API_KEY）。" }, 503, origin);
-      const apiBaseUrl = (Deno.env.get("AI_API_BASE_URL") ?? "https://api.groq.com/openai/v1").replace(/\\/+$/, "");
+      const apiBaseUrl = (Deno.env.get("AI_API_BASE_URL") ?? "https://api.groq.com/openai/v1").replace(/\/+$/, "");
       const model = Deno.env.get("AI_MODEL") ?? "openai/gpt-oss-20b";
       const message = String(body.message ?? "").trim();
       if (!message) return json({ error: "訊息不可空白。" }, 400, origin);
