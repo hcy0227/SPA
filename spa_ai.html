@@ -1127,11 +1127,11 @@ const GPT_SVG=`<svg class="main" viewBox="0 0 300 380" xmlns="http://www.w3.org/
 function minsAgo(n){const t=new Date(Date.now()-n*60000);return String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0');}
 function defaultState(){return{
  agents:[
-  {id:'boss',name:'闆娘',role:'經營者 · 最終決定',model:'闆娘本人',skills:['最終決定','服務品質','顧客關係','品牌方向'],permissions:'闆娘本人：所有發布、傳訊息、付款與重大決定由闆娘核准',state:'working',currentTaskId:'t0',aiPrompt:'你是闆娘，美瑀spa美學經營者，溫柔專業，最終決定者。'},
-  {id:'maomao',name:'毛毛',role:'店裡夥伴 · 社群／預約／執行',model:'Meta Muse',skills:['IG／FB／Threads 經營','官方 LINE 預約處理','顧客關心草稿','任務實際執行與核對'],permissions:'已授權例行工作直接執行；發布／傳訊息／付款前先給闆娘確認',state:'working',currentTaskId:'t2',aiPrompt:'你是毛毛，美瑀spa美學的店裡夥伴，毛茸茸奶油白色圓潤小生物。負責社群經營、官方 LINE 預約、顧客關心與實際執行；溫馨活潑、做完回報證據。'},
-  {id:'gpt',name:'GPT',role:'企劃審核夥伴 · ChatGPT',model:'OpenAI GPT-4o',skills:['企劃與策略','任務拆解派發','成果審核','社群數據分析'],permissions:'企劃與審核；未經闆娘核准不發布、不私訊客人、不付款',state:'reviewing',currentTaskId:'t1',aiPrompt:'你是 GPT（ChatGPT），美瑀spa美學的企劃審核夥伴。負責企劃、任務拆解派發與成果審核；未經闆娘核准不發布、不私訊客人、不付款。'}],
- tasks:[{id:'t0',title:'巡店與今日最終確認',agentId:'boss',status:'in_progress'},{id:'t1',title:'審核社群分析與發布時段建議',agentId:'gpt',status:'in_progress'},{id:'t2',title:'今日社群內容與預約提醒整理',agentId:'maomao',status:'in_progress'},{id:'t3',title:'19:00 完整區間回報給 GPT 審核',agentId:'maomao',status:'in_progress'}],
- notifications:[{id:'n1',read:false,title:'待闆娘確認：今日社群內容草稿'}],
+  {id:'boss',name:'闆娘',role:'經營者 · 最終決定',model:'闆娘本人',skills:['最終決定','服務品質','顧客關係','品牌方向'],permissions:'闆娘本人：所有發布、傳訊息、付款與重大決定由闆娘核准',state:'working',currentTaskId:null,aiPrompt:'你是闆娘，美瑀spa美學經營者，溫柔專業，最終決定者。'},
+  {id:'maomao',name:'毛毛',role:'店裡夥伴 · 社群／預約／執行',model:'Meta Muse',skills:['IG／FB／Threads 經營','官方 LINE 預約處理','顧客關心草稿','任務實際執行與核對'],permissions:'已授權例行工作直接執行；發布／傳訊息／付款前先給闆娘確認',state:'working',currentTaskId:null,aiPrompt:'你是毛毛，美瑀spa美學的店裡夥伴，毛茸茸奶油白色圓潤小生物。負責社群經營、官方 LINE 預約、顧客關心與實際執行；溫馨活潑、做完回報證據。'},
+  {id:'gpt',name:'GPT',role:'企劃審核夥伴 · ChatGPT',model:'OpenAI GPT-4o',skills:['企劃與策略','任務拆解派發','成果審核','社群數據分析'],permissions:'企劃與審核；未經闆娘核准不發布、不私訊客人、不付款',state:'reviewing',currentTaskId:null,aiPrompt:'你是 GPT（ChatGPT），美瑀spa美學的企劃審核夥伴。負責企劃、任務拆解派發與成果審核；未經闆娘核准不發布、不私訊客人、不付款。'}],
+ tasks:[],
+ notifications:[],
  logs:[],
  chat:[],deletedIds:[]};}
 let state=defaultState();
@@ -1146,8 +1146,8 @@ try{const raw=localStorage.getItem(AUTOSAVE_KEY);
    saved.state.agents.forEach(a=>{if(a&&a.id)byId[a.id]=a;});
     state.agents=def.agents.map(d=>byId[d.id]?Object.assign({},d,byId[d.id]):d)
       .concat(saved.state.agents.filter((a,i,arr)=>a&&typeof a.id==='string'&&a.id.startsWith('ai_')&&arr.findIndex(x=>x&&x.id===a.id)===i));
-   if(Array.isArray(saved.state.tasks))state.tasks=saved.state.tasks;
-   if(Array.isArray(saved.state.notifications))state.notifications=saved.state.notifications;
+   if(Array.isArray(saved.state.tasks))state.tasks=saved.state.tasks.filter(t=>t&&!['t0','t1','t2','t3'].includes(t.id));
+   if(Array.isArray(saved.state.notifications))state.notifications=saved.state.notifications.filter(n=>n&&n.id!=='n1');
    if(Array.isArray(saved.state.logs))state.logs=saved.state.logs.slice(0,30);
    if(Array.isArray(saved.state.deletedIds))state.deletedIds=saved.state.deletedIds;
    if(Array.isArray(saved.state.chat))state.chat=dedupeChat(saved.state.chat).slice(-60);
@@ -1298,7 +1298,25 @@ function applyActivity(logIt=true){
  renderSide();
 }
 function renderActivityRow(){/* 活動按鈕已移除：狀態由任務／聊天自動同步 */}
-function taskTitle(a){const t=state.tasks.find(x=>x.id===a.currentTaskId);return t?t.title:'尚無任務';}
+
+/* 組織 4 框與雲端任務同步（2026-12-27）：同一來源 task_list，數字=明細筆數，不用本機假任務 */
+let __cloudTasks=null;
+window.__setCloudTasks=function(list){__cloudTasks=Array.isArray(list)?list:[];try{renderSide();}catch(e){}};
+const __assigneeName=a=>({muse:'毛毛',maomao:'毛毛',chatgpt:'GPT',gpt:'GPT',boss:'闆娘',owner:'闆娘'}[String(a||'').toLowerCase()]||(a?String(a):'未指派'));
+const __taskStatusLabel=s=>({queued:'排隊中',claimed:'已領取',in_progress:'進行中',needs_approval:'待確認',blocked:'暫停中',completed:'已完成',done:'已完成',failed:'失敗',cancelled:'已取消'}[s]||s||'進行中');
+function __taipeiDate(v){if(!v)return '';const d=new Date(v);if(isNaN(d))return '';try{return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);}catch(e){return d.toISOString().slice(0,10);}}
+function kpiData(){
+ const tasks=(__cloudTasks||[]).filter(t=>t&&typeof t==='object');
+ const today=__taipeiDate(new Date());
+ const todayTasks=tasks.filter(t=>__taipeiDate(t.created_at||t.createdAt||t.updated_at||t.updatedAt)===today);
+ const pending=tasks.filter(t=>t.status==='needs_approval');
+ const done=tasks.filter(t=>t.status==='completed'||t.status==='done');
+ const activeTasks=tasks.filter(t=>t.status==='claimed'||t.status==='in_progress');
+ const people=[];const seen=new Set();
+ activeTasks.forEach(t=>{const k=String(t.assigned_agent||t.assignedAgent||t.agentId||'');if(!seen.has(k)){seen.add(k);people.push({name:__assigneeName(k),tasks:activeTasks.filter(x=>String(x.assigned_agent||x.assignedAgent||x.agentId||'')===k)});}});
+ return {tasks,todayTasks,pending,done,activeTasks,people,loaded:__cloudTasks!==null};
+}
+function taskTitle(a){const key={maomao:'muse',gpt:'chatgpt',boss:'boss'}[a.id]||a.id;const t=(__cloudTasks||[]).find(x=>(x.status==='claimed'||x.status==='in_progress')&&String(x.assigned_agent||x.assignedAgent||x.agentId||'').toLowerCase()===key);return t?(t.title||'雲端任務'):'尚無任務';}
 
 function knowledgeGraphHTML(){
  const P={
@@ -1379,14 +1397,15 @@ function renderSide(){
  const __kgCur='triangle';
  const __kgBox0=document.querySelector('#sec-org .kgWrap')?document.querySelector('#sec-org .kgWrap').closest('.orgBox'):null;
  const __kgBox=(__kgBox0&&__kgBox0.querySelector('.kgSvg')&&__kgBox0.querySelector('.kgSvg').dataset.kgLayout===__kgCur)?__kgBox0:null;
- const active=state.agents.length; /* 生活化狀態也算運作中 */
- const done=state.tasks.filter(t=>t.status==='done').length;
- const pending=state.notifications.filter(n=>!n.read).length;
+ const __kpi=kpiData();
+ const active=__kpi.people.length;
+ const done=__kpi.done.length;
+ const pending=__kpi.pending.length;
  const depts=[['社群經營','毛毛'],['預約處理','毛毛'],['顧客關懷','毛毛'],['實際執行','毛毛'],['企劃策略','GPT'],['成果審核','GPT']].concat(state.agents.filter(a=>a.id!=='maomao'&&a.id!=='gpt'&&a.id!=='boss').map(a=>[a.role,a.name]));
  document.getElementById('sec-org').innerHTML=`
   <div class="kpiGrid">
    <div class="kpi" data-kpi="active" role="button" tabindex="0" title="點我看運作中明細"><b>${active}</b><span>運作中</span></div>
-   <div class="kpi" data-kpi="tasks" role="button" tabindex="0" title="點我看今日任務明細"><b>${state.tasks.length}</b><span>今日任務</span></div>
+   <div class="kpi" data-kpi="tasks" role="button" tabindex="0" title="點我看今日任務明細"><b>${__kpi.todayTasks.length}</b><span>今日任務</span></div>
    <div class="kpi" data-kpi="pending" role="button" tabindex="0" title="點我看待確認明細"><b>${pending}</b><span>待確認</span></div>
    <div class="kpi" data-kpi="done" role="button" tabindex="0" title="點我看已完成明細"><b>${done}</b><span>已完成</span></div>
   </div>
@@ -1431,24 +1450,22 @@ function renderLog(){
 }
 
 function openKpi(kind){
- const taskStatus=t=>t.status==='done'?'已完成':(!t.agentId?'未指派':'進行中');
- const ownerName=t=>{const a=t.agentId?agent(t.agentId):null;return a?a.name:'未指派';};
- const taskItem=t=>`<div class="kpiItem"><b>${esc(t.title)}</b><small>負責人：${esc(ownerName(t))} · ${taskStatus(t)}</small></div>`;
+ const __kpi=kpiData();
+ const taskItem=t=>`<div class="kpiItem"><b>${esc(t.title||'雲端任務')}</b><small>負責人：${esc(__assigneeName(t.assigned_agent||t.assignedAgent||t.agentId))} · ${esc(__taskStatusLabel(t.status))}</small></div>`;
+ const empty=msg=>`<div class="kpiEmpty">${__kpi.loaded?msg:'登入雲端後同步任務…'}</div>`;
  let title='',body='';
  if(kind==='active'){
   title='運作中';
-  body=state.agents.length?state.agents.map(a=>`<div class="kpiItem"><b>${esc(a.name)}</b><small>${esc(window.__lifeLabel?window.__lifeLabel(a.id):(STATE_LABEL[a.state]||'待命中'))} · 目前任務：${esc(taskTitle(a))}</small></div>`).join(''):'<div class="kpiEmpty">目前沒有運作中的 AI</div>';
+  body=__kpi.people.length?__kpi.people.map(p=>`<div class="kpiItem"><b>${esc(p.name)}</b><small>正在執行：${esc(p.tasks.map(t=>t.title||'雲端任務').join('、'))}</small></div>`).join(''):empty('目前沒有正在執行的任務');
  }else if(kind==='tasks'){
   title='今日任務';
-  body=state.tasks.length?state.tasks.map(taskItem).join(''):'<div class="kpiEmpty">目前還沒有今日任務</div>';
+  body=__kpi.todayTasks.length?__kpi.todayTasks.map(taskItem).join(''):empty('今天還沒有雲端任務');
  }else if(kind==='pending'){
   title='待確認';
-  const list=state.notifications.filter(n=>!n.read);
-  body=list.length?list.map(n=>`<div class="kpiItem"><b>${esc(n.title||'待確認項目')}</b><small>尚未確認</small></div>`).join(''):'<div class="kpiEmpty">目前沒有待確認項目</div>';
+  body=__kpi.pending.length?__kpi.pending.map(taskItem).join(''):empty('目前沒有待確認項目');
  }else{
   title='已完成';
-  const list=state.tasks.filter(t=>t.status==='done');
-  body=list.length?list.map(taskItem).join(''):'<div class="kpiEmpty">目前還沒有已完成任務</div>';
+  body=__kpi.done.length?__kpi.done.map(taskItem).join(''):empty('目前還沒有已完成任務');
  }
  document.getElementById('modalCard').innerHTML=`
   <h3>${title}</h3><div class="sub">點外面或按關閉即可回到辦公室</div>
@@ -1523,12 +1540,10 @@ function openAddAgent(){
   const role=document.getElementById('nRole').value.trim()||'AI 員工';
   if(!name){alert('請先填名字');document.getElementById('nName').focus();return;}
   const id='ai_'+Date.now().toString(36);
-  const taskId='t_'+id;
   state.agents.push({id,name,role,model:document.getElementById('nModel').value,
    skills:[role],permissions:'未經闆娘核准不發布、不私訊客人、不付款、不改帳號設定',
-   state:'idle',currentTaskId:taskId,color:selColor,avatarStyle:selStyle,
+   state:'idle',currentTaskId:null,color:selColor,avatarStyle:selStyle,
    aiPrompt:document.getElementById('nPrompt').value.trim()||`你是${name}，美瑀spa美學的${role}。未經闆娘核准不發布、不私訊客人、不付款。`});
-  state.tasks.push({id:taskId,title:role+'：待闆娘交辦',agentId:id,status:'in_progress'});
   focusId=id;chatTarget=id;
   addLog('闆娘',`新增 AI 員工 ${name}（${role}），已同步到辦公室`);
   closeModal();renderStage();renderSide();renderChat();saveNow(true);
@@ -2267,7 +2282,7 @@ renderActivityRow();renderStage();renderSide();renderChat();saveNow(true);
    不再用含 working 的固定輪替蓋掉生活狀態（2026-12-27 闆娘指示）。 */
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.min.js"></script>
-<script src="spa_ai_life.js?v=20261227-stretchwave1"></script>
-<script src="spa_ai_cloud.js?v=20261227-stretchwave1"></script>
-<script src="spa_ai_sprite.js?v=20261227-stretchwave1"></script>
+<script src="spa_ai_life.js?v=20261227-orgkpi1"></script>
+<script src="spa_ai_cloud.js?v=20261227-orgkpi1"></script>
+<script src="spa_ai_sprite.js?v=20261227-orgkpi1"></script>
 </body></html>

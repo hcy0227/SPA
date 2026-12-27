@@ -671,8 +671,8 @@
   function mergeState(remote, local) {
     const out = Object.assign({}, remote || {}, local || {});
     out.agents = mergeArrayById(remote && remote.agents, local && local.agents);
-    out.tasks = mergeArrayById(remote && remote.tasks, local && local.tasks);
-    out.notifications = mergeArrayById(remote && remote.notifications, local && local.notifications);
+    out.tasks = mergeArrayById(remote && remote.tasks, local && local.tasks).filter(t => t && !['t0','t1','t2','t3'].includes(t.id));
+    out.notifications = mergeArrayById(remote && remote.notifications, local && local.notifications).filter(n => n && n.id !== 'n1');
     const logs = [...(remote && remote.logs || []), ...(local && local.logs || [])];
     const logMap = new Map();
     logs.forEach(x => { const k=[x.actor,x.detail].join('|'); if(!logMap.has(k)) logMap.set(k, x); });
@@ -752,7 +752,17 @@
     lastSynced = snapshotText();
   }
 
+
+  async function refreshCloudTasks() {
+    if (!session) return;
+    try {
+      const data = await api({ action: 'task_list' });
+      const list = Array.isArray(data) ? data : (data.tasks || data.items || []);
+      if (window.__setCloudTasks) window.__setCloudTasks(list);
+    } catch (e) { console.warn('[美瑀SPA task_list]', e); }
+  }
   async function refreshHealth() {
+    refreshCloudTasks();
     try {
       const h = await api({ action: 'health' });
       if (!h.gptConfigured) status('雲端✓ GPT待設定');
