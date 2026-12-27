@@ -1440,6 +1440,21 @@ renderActivityRow();renderStage();renderSide();renderChat();saveNow(true);
    [['maomao','我泡了熱茶，大家休息五分鐘 ☕'],['boss','好，慢慢來'],['gpt','休息完我繼續審核']],
    [['gpt','闆娘，下週執行表我排好了'],['boss','好，素材提早跟我說'],['maomao','需要準備的我列好了 🤍']]
   ];
+ /* 清掉聊天窗裡舊的互聊台詞（2026-12-27 闆娘核准）：只刪與互聊場景完全相同的台詞，
+    使用者本人訊息、語音、雲端真 AI 回覆都不動 */
+ var __sceneLineSet=new Set();
+ SCENES.forEach(function(scene){scene.forEach(function(line){__sceneLineSet.add(line[0]+'\u0000'+line[1]);});});
+ window.__isOldInterChatLine=function(m){
+  return !!(m&&!m.type&&!m.quote&&!m.audio&&!(typeof m.id==='string'&&m.id.indexOf('cloud_')===0)
+    &&__sceneLineSet.has(m.from+'\u0000'+m.text));
+ };
+ window.__cleanOldInterChat=function(){
+  var before=state.chat.length;
+  state.chat=state.chat.filter(function(m){return !window.__isOldInterChatLine(m);});
+  if(state.chat.length!==before){renderChat();saveNow(true);}
+  return before-state.chat.length;
+ };
+ window.__cleanOldInterChat();
  function lean(id){
   var el=document.querySelector('.profile[data-id="'+id+'"]');if(!el)return;
   var cls=id==='boss'?'life-lean-r':id==='gpt'?'life-lean-l':(Math.random()<0.5?'life-lean-l':'life-lean-r');
@@ -1662,5 +1677,5 @@ setInterval(function(){if(document.hidden)return;idx=(idx+1)%seq.length;
 });},9000);})();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.min.js"></script>
-<script src="spa_ai_cloud.js?v=20261227-bubble1"></script>
+<script src="spa_ai_cloud.js?v=20261227-bubble2"></script>
 </body></html>

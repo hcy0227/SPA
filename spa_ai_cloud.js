@@ -190,6 +190,7 @@
 
   function safeSnapshot() {
     const copy = JSON.parse(JSON.stringify(state));
+    if (window.__isOldInterChatLine) copy.chat = (copy.chat || []).filter(m => !window.__isOldInterChatLine(m));
     (copy.chat || []).forEach(m => { if (m && m.audio) delete m.audio; });
     return copy;
   }
@@ -227,7 +228,9 @@
     const chats = [...(remote && remote.chat || []), ...(local && local.chat || [])];
     const chatMap = new Map();
     chats.forEach(x => chatMap.set(x.id ? 'id:'+x.id : [x.from,x.text].join('|'), x));
-    out.chat = [...chatMap.values()].slice(-60);
+    out.chat = [...chatMap.values()]
+      .filter(m => !(window.__isOldInterChatLine && window.__isOldInterChatLine(m)))
+      .slice(-60);
     out.deletedIds = [...new Set([...(remote && remote.deletedIds || []), ...(local && local.deletedIds || [])])];
     out.agents = out.agents.filter(a => a.id === 'boss' || !out.deletedIds.includes(a.id));
     return out;
