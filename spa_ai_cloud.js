@@ -276,7 +276,9 @@
     sec.id = 'sec-schedule';
     body.appendChild(sec);
     btn.addEventListener('click', () => {
+      document.body.classList.remove('collapsed');
       document.querySelectorAll('.navTab[data-tab]').forEach(x => x.classList.toggle('active', x === btn));
+      const ab = $('addEmpBtn'); if (ab) ab.classList.remove('active');
       document.querySelectorAll('.sideSec').forEach(s => s.classList.toggle('active', s.id === 'sec-schedule'));
       renderSchedules();
     });
@@ -370,7 +372,9 @@
     sec.id = 'sec-memory';
     body.appendChild(sec);
     btn.addEventListener('click', () => {
+      document.body.classList.remove('collapsed');
       document.querySelectorAll('.navTab[data-tab]').forEach(x => x.classList.toggle('active', x === btn));
+      const ab = $('addEmpBtn'); if (ab) ab.classList.remove('active');
       document.querySelectorAll('.sideSec').forEach(s => s.classList.toggle('active', s.id === 'sec-memory'));
       renderMemory();
     });
