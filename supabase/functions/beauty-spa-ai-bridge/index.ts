@@ -744,7 +744,7 @@ Deno.serve(async (req: Request) => {
           and (${body.created_by ?? null}::text is null or created_by = ${body.created_by ?? null})
         order by priority desc, created_at asc limit ${limit}`;
       let gptWorkerTick: any = null;
-      if (agent === "muse" && body.status === "queued" && Number(body.limit ?? 20) >= 50) {
+      if (agent === "muse" && body.status === "queued" && Number(body.limit ?? 20) >= 50 && rows.length === 0) {
         const supabaseUrl = (Deno.env.get("SUPABASE_URL") ?? "").replace(/\/+$/, "");
         if (supabaseUrl) {
           try {
