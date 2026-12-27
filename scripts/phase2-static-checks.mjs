@@ -51,3 +51,11 @@ test("browser bundle contains no provider secret values or service-role key lite
   const js = await read("../spa_ai_cloud.js");
   assert.doesNotMatch(js, /GROQ_API_KEY\s*=|OPENAI_API_KEY\s*=|SUPABASE_SERVICE_ROLE_KEY\s*=/);
 });
+
+test("cloud snapshot accepts the observed payload size and reports sync failures", async () => {
+  const api = await read("../supabase/functions/ai-office-api/index.ts");
+  const cloud = await read("../spa_ai_cloud.js");
+  assert.match(api, /bytes > 5 \* 1024 \* 1024/);
+  assert.match(api, /同步資料超過 5 MB/);
+  assert.match(cloud, /showToast\('雲端同步失敗：' \+ errorMessage, 7000\)/);
+});
