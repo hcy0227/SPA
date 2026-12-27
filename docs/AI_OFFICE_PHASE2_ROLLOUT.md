@@ -55,7 +55,7 @@ The actual five-minute execution loop must be owned by Muse's own recurring auto
 ## Verification checklist
 
 - [ ] Apply the schema proposal in a non-production/test project first.
-- [ ] Confirm the earliest existing office snapshot account was seeded as the sole initial owner; grant additional members explicitly through a reviewed owner/admin process.
+- [ ] Before enabling owner-only UI/API actions, identify the business owner's auth.users UUID through a trusted account-verification step; do not infer ownership from snapshot age or row order.
 - [ ] Add a human memory entry in the office tab; verify it appears in GPT's approved knowledge context.
 - [ ] Submit a Muse memory proposal; verify it remains pending until owner approval.
 - [ ] Approve a proposal; verify the version and audit event are written.
@@ -67,7 +67,7 @@ The actual five-minute execution loop must be owned by Muse's own recurring auto
 ## Proposed rollout after PR review
 
 1. Review the SQL and API changes in this PR.
-2. Confirm the office owner membership bootstrap from the existing office snapshot.
+2. Verify the business owner's auth.users UUID out of band, then add that one account explicitly as the initial owner; do not auto-promote an account based on snapshot ordering.
 3. Apply the SQL schema proposal through the approved migration process.
 4. Deploy the Edge Functions separately after checking the active model/provider configuration. Do not change Secrets as part of this PR.
 5. Verify memory proposal → owner approval → GPT/Muse read.
