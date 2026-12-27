@@ -884,14 +884,25 @@
     if ((text.startsWith('{') && text.endsWith('}')) || (text.startsWith('[') && text.endsWith(']'))) {
       try {
         const parsed = JSON.parse(text);
-        if (parsed && typeof parsed === 'object') text = JSON.stringify(parsed, null, 2);
+        if (parsed && typeof parsed === 'object') text = String(parsed.note || parsed.message || '');
       } catch (_) {}
     }
+    // 闆娘規則 2026-12-28：聊天窗只留人看得懂的自然對話。
+    text = text.replace(/^\[[a-z_]+\]\s*[^\n]*\n?/i, '');
+    text = text.replace(/【GPT 正式審核｜APPROVE】/g, '我看過了，審核通過。');
+    text = text.replace(/【GPT 正式審核｜REWORK】/g, '我看過了，有幾個地方需要補上。');
+    text = text.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '');
+    text = text.replace(/HTTP\s*\d{3}/gi, '');
+    text = text.replace(/\b(list_task_messages|send_message|task_event|needs_approval|internal_only|owner_approval_required|bridge_version|client_message_id)\b/g, '');
+    text = text.replace(/[ \t]{2,}/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
     return text;
   }
   function normalizeOfficeChat() {
     if (!Array.isArray(state.chat)) return false;
     let changed = false;
+    const beforeCount = state.chat.length;
+    state.chat = state.chat.filter(m => !m || (m.message_type !== 'task_event' && m.message_type !== 'review'));
+    if (state.chat.length !== beforeCount) changed = true;
     state.chat.forEach(m => {
       if (!m || typeof m.text !== 'string') return;
       const formatted = normalizeOfficeText(m.text);
@@ -910,6 +921,7 @@
       if (!data || data.ok !== true || !Array.isArray(data.messages)) throw new Error("共同訊息中心回傳格式不正確");
       let changed = false;
       for (const row of data.messages) {
+        if (row.message_type && row.message_type !== 'chat') continue;
         const id = "office_msg_" + row.id;
         if ((state.chat || []).some(m => m && m.id === id)) continue;
         const from = row.sender === "owner" ? "me" : row.sender === "chatgpt" ? "gpt" : row.sender === "muse" ? "maomao" : "system";
@@ -919,7 +931,8 @@
         state.chat.push({ id, from, text: body, created_at: row.created_at, thread_key: row.thread_key, task_id: row.task_id, message_type: row.message_type });
         changed = true;
       }
-      if (changed) { state.chat = state.chat.slice(-1000); normalizeOfficeChat(); renderChat(); saveNow(true); }
+      if (normalizeOfficeChat()) changed = true;
+      if (changed) { state.chat = state.chat.slice(-1000); renderChat(); saveNow(true); }
       window.__officeMessageCenter = { ok: true, count: data.messages.length, checked_at: new Date().toISOString() };
     } catch (e) {
       window.__officeMessageCenter = { ok: false, error: String(e && e.message || e), checked_at: new Date().toISOString() };
