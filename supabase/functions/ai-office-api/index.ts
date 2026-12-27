@@ -35,6 +35,15 @@ async function authenticate(req: Request) {
   return await response.json();
 }
 
+
+async function officeMember(userId: string) {
+  const rows = await sql.unsafe(
+    "select role from ai_ops.office_members where user_id = $1::uuid and active = true limit 1",
+    [userId],
+  );
+  return rows[0] ?? null;
+}
+
 function extractOutputText(data: any): string {
   const chunks: string[] = [];
   for (const item of data?.output ?? []) {
