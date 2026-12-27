@@ -807,6 +807,24 @@ body.kb-open #profileBar{top:calc(8px + env(safe-area-inset-top))!important}
 body.kb-open .lifeBubble{display:none!important}
 body.kb-open #centerChat::before{height:128px!important}
 body.kb-open #centerChat #chatThread{padding-top:74px!important;scroll-padding-top:74px}
+
+/* ===== AI 回覆排版修正：段落、標題、清單與程式區塊 ===== */
+#chatThread .msg .txt{white-space:normal;overflow-wrap:anywhere;word-break:break-word}
+#chatThread .txt .md-p{margin:0 0 10px}
+#chatThread .txt .md-p:last-child{margin-bottom:0}
+#chatThread .txt .md-h{font-weight:850;line-height:1.45;margin:12px 0 7px}
+#chatThread .txt .md-h:first-child{margin-top:0}
+#chatThread .txt h2.md-h{font-size:1.12em}
+#chatThread .txt h3.md-h{font-size:1.05em}
+#chatThread .txt ul,#chatThread .txt ol{margin:5px 0 10px;padding-left:1.45em}
+#chatThread .txt li{padding-left:2px;margin:3px 0}
+#chatThread .txt .md-quote{margin:7px 0;padding:7px 11px;border-left:3px solid #a3a3a3;background:#f5f5f4;border-radius:0 9px 9px 0}
+#chatThread .txt pre{margin:8px 0;padding:10px 12px;border-radius:10px;background:#f0f0ee;color:#262626;white-space:pre-wrap;overflow-wrap:anywhere;font:12.5px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace}
+#chatThread .txt code.md-inline{padding:1px 5px;border-radius:5px;background:#f0f0ee;color:#262626;font: .92em ui-monospace,SFMono-Regular,Consolas,monospace}
+#chatThread .txt a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.msg.me .txt .md-quote{background:rgba(255,255,255,.14);border-left-color:rgba(255,255,255,.7)}
+.msg.me .txt pre,.msg.me .txt code.md-inline{background:rgba(255,255,255,.16);color:inherit}
+
 </style></head><body>
 
 <aside id="sidebar">
@@ -1137,14 +1155,49 @@ document.getElementById('addEmpBtn').addEventListener('click',function(){
 function closeModal(){document.getElementById('modal').classList.remove('open');}
 document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal();});
 /* 聊天 */
+
+function chatInline(text){
+ let s=esc(String(text??''));
+ // 僅允許安全的 http(s) 連結，其他內容一律視為純文字。
+ s=s.replace(/(https?:\\/\\/[^\\s<]+)/g,(url)=>{const clean=url.replace(/[),.!?，。！？；：]+$/,'');const tail=url.slice(clean.length);return '<a href="'+clean+'" target="_blank" rel="noopener noreferrer">'+clean+'</a>'+tail;});
+ s=s.replace(/`([^`\\n]+)`/g,'<code class="md-inline">$1</code>');
+ s=s.replace(/\\*\\*(.+?)\\*\\*/g,'<strong>$1</strong>');
+ s=s.replace(/(^|[^*])\\*([^*\\n]+)\\*(?!\\*)/g,'$1<em>$2</em>');
+ return s;
+}
+function formatChatText(value,allowMarkdown){
+ const raw=String(value??'').replace(/\\r\\n?/g,'\\n');
+ if(!allowMarkdown)return esc(raw).replace(/\\n/g,'<br>');
+ const lines=raw.split('\\n'),out=[];
+ let paragraph=[],listType='',listItems=[],codeLines=[],inCode=false;
+ const flushParagraph=()=>{if(paragraph.length){out.push('<p class="md-p">'+chatInline(paragraph.join(' '))+'</p>');paragraph=[];}};
+ const flushList=()=>{if(listItems.length){out.push('<'+listType+'>'+listItems.map(x=>'<li>'+chatInline(x)+'</li>').join('')+'</'+listType+'>');listItems=[];listType='';}};
+ const flushCode=()=>{if(codeLines.length){out.push('<pre><code>'+esc(codeLines.join('\\n'))+'</code></pre>');codeLines=[];}};
+ for(const line of lines){
+  if(/^\\s*```/.test(line)){flushParagraph();flushList();if(inCode){flushCode();inCode=false;}else inCode=true;continue;}
+  if(inCode){codeLines.push(line);continue;}
+  if(!line.trim()){flushParagraph();flushList();continue;}
+  const heading=line.match(/^\\s{0,3}(#{1,3})\\s+(.+)$/);
+  if(heading){flushParagraph();flushList();const level=Math.min(3,heading[1].length);out.push('<h'+level+' class="md-h">'+chatInline(heading[2])+'</h'+level+'>');continue;}
+  const bullet=line.match(/^\\s*[-*+]\\s+(.+)$/);
+  const numbered=line.match(/^\\s*\\d+[.)、]\\s+(.+)$/);
+  if(bullet||numbered){flushParagraph();const type=bullet?'ul':'ol';if(listType&&listType!==type)flushList();listType=type;listItems.push((bullet||numbered)[1]);continue;}
+  const quote=line.match(/^\\s*>\\s?(.*)$/);
+  if(quote){flushParagraph();flushList();out.push('<div class="md-quote">'+chatInline(quote[1])+'</div>');continue;}
+  flushList();paragraph.push(line.trim());
+ }
+ flushParagraph();flushList();if(inCode)flushCode();
+ return out.join('')||'';
+}
+
 function voiceBars(seed){let h=0;for(const c of String(seed))h=(h*31+c.charCodeAt(0))>>>0;let out='';for(let i=0;i<22;i++){h=(h*1103515245+12345)>>>0;out+='<i style="height:'+(6+(h%15))+'px"></i>';}return out;}
 function renderChat(){
  const box=document.getElementById('chatThread');state.chat=dedupeChat(state.chat);
  box.innerHTML=state.chat.map(m=>{
   if(m.from==='me'&&m.type==='voice')return `<div class="msg me" data-mid="${esc(m.id||'')}"><div><div class="who">闆娘</div><button type="button" class="voiceBubble" data-mid="${esc(m.id||'')}" aria-label="播放語音訊息"><span class="vPlay">▶</span><span class="vWave">${voiceBars(m.id||'v')}</span><span class="vDur">${Math.max(1,Math.round(m.dur||1))}″</span><span class="vProg"></span></button></div><div class="ava">${avatarHTML('boss','')}</div></div>`;
-  if(m.from==='me')return `<div class="msg me" data-mid="${esc(m.id||'')}"><div><div class="who">闆娘</div>${m.quote?`<div class="quoteBox"><b>${esc(m.quote.fromName)}</b><span>${esc(m.quote.text)}</span></div>`:''}<div class="txt">${esc(m.text)}</div></div><div class="ava">${avatarHTML('boss','')}</div></div>`;
+  if(m.from==='me')return `<div class="msg me" data-mid="${esc(m.id||'')}"><div><div class="who">闆娘</div>${m.quote?`<div class="quoteBox"><b>${esc(m.quote.fromName)}</b><span>${esc(m.quote.text)}</span></div>`:''}<div class="txt">${formatChatText(m.text,false)}</div></div><div class="ava">${avatarHTML('boss','')}</div></div>`;
   const a=agent(m.from);if(!a)return'';
-  return `<div class="msg" data-mid="${esc(m.id||'')}"><div class="ava">${avatarHTML(a.id,'')}</div><div><div class="who">${esc(a.name)}</div>${m.quote?`<div class="quoteBox"><b>${esc(m.quote.fromName)}</b><span>${esc(m.quote.text)}</span></div>`:''}<div class="txt">${esc(m.text)}</div></div></div>`;
+  return `<div class="msg" data-mid="${esc(m.id||'')}"><div class="ava">${avatarHTML(a.id,'')}</div><div><div class="who">${esc(a.name)}</div>${m.quote?`<div class="quoteBox"><b>${esc(m.quote.fromName)}</b><span>${esc(m.quote.text)}</span></div>`:''}<div class="txt">${formatChatText(m.text,true)}</div></div></div>`;
  }).join('');
  box.scrollTop=box.scrollHeight;
 }
