@@ -1544,7 +1544,7 @@ function openDetail(id){
  const a=agent(id);if(!a)return;
  // 舊資料／自訂員工可能以字串保存專長；統一整理，避免點開細項時 .map 直接報錯。
  const toList=value=>Array.isArray(value)?value.filter(x=>x!=null&&String(x).trim()).map(x=>String(x).trim())
-  :typeof value==='string'?value.split(/[、,，;；\\n]+/).map(x=>x.trim()).filter(Boolean):[];
+  :typeof value==='string'?value.split(/[、,，;；]|\r?\n/).map(x=>x.trim()).filter(Boolean):[];
  const skills=toList(a.skills);
  const models=[...new Set([a.model,'Meta Muse','OpenAI GPT-4o','OpenAI GPT-4o mini','Claude Sonnet','Gemini Pro'].filter(x=>typeof x==='string'&&x.trim()))];
  const safeText=value=>value==null||value===''?'尚未設定':String(value);
