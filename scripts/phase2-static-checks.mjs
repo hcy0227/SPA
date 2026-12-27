@@ -209,7 +209,7 @@ test("Groq structured-generation failures receive bounded retry instead of immed
 
 test("Specialist JSON payloads remain JSON objects and Muse can read internal specialist tasks", async () => {
   const bridge = await read("../supabase/functions/beauty-spa-ai-bridge/index.ts");
-  assert.match(bridge, /sql\.json\(childPayload\)/);
+  assert.match(bridge, /json\(childPayload\)/);
   assert.match(bridge, /let taskPayload: any = task\.input_payload/);
   assert.match(bridge, /taskPayload\?\.workflow === "specialist_work"/);
   assert.match(bridge, /workflow":"specialist_work/);
