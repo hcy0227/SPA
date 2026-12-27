@@ -204,6 +204,7 @@ Deno.serve(async (req: Request) => {
         "update ai_ops.tasks set status = $2, updated_at = now(), completed_at = case when $2 = 'completed' then now() else null end, reviewed_at = now(), reviewed_by = $3::uuid, review_note = $4, attempts = case when $2 = 'queued' then attempts + 1 else attempts end, last_heartbeat_at = null where id = $1::uuid and created_by = $3 returning *",
         [taskId, nextStatus, String(user.id), note],
       );
+      if (!updated.length) return json({ error: "任務狀態已變更，請重新整理後再審核。" }, 409, origin);
       await sql.unsafe(
         "insert into ai_ops.task_logs (task_id, actor, event_type, message, details) values ($1::uuid, 'human', $2, $3, $4::jsonb)",
         [taskId, decision === "approve" ? "review_approved" : "review_rework", decision === "approve" ? "闆娘審核通過" : "闆娘要求補做並重新排隊", JSON.stringify({ note })],
