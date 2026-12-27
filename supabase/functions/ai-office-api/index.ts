@@ -67,7 +67,7 @@ Deno.serve(async (req: Request) => {
     const action = String(body.action ?? "");
 
 
-    if (["memory_list", "memory_review_proposal", "task_list", "task_review"].includes(action)) {
+    if (["memory_list", "memory_add", "memory_review_proposal", "task_list", "task_review"].includes(action)) {
       const member = await officeMember(String(user.id));
       if (!member) return json({ error: "此帳號尚未加入 AI 辦公室成員名單。" }, 403, origin);
     }
@@ -82,6 +82,32 @@ Deno.serve(async (req: Request) => {
       }, 200, origin);
     }
 
+
+
+    if (action === "memory_add") {
+      const member = await officeMember(String(user.id));
+      if (!member || !["owner", "admin"].includes(member.role)) {
+        return json({ error: "只有辦公室管理者可以新增共同記憶。" }, 403, origin);
+      }
+      const memoryKey = String(body.memory_key ?? "").trim();
+      const category = String(body.category ?? "").trim();
+      const title = String(body.title ?? "").trim();
+      const content = String(body.content ?? "").trim();
+      const source = String(body.source ?? "ChatGPT/闆娘手動同步").slice(0, 300);
+      if (!/^[a-z0-9][a-z0-9._-]{2,119}$/.test(memoryKey) || !category || category.length > 80 || !title || title.length > 200 || !content || content.length > 12000) {
+        return json({ error: "記憶欄位格式不正確；memory_key 僅能使用小寫英數、點、底線及連字號。" }, 400, origin);
+      }
+      const rows = await sql.unsafe(
+        "insert into ai_ops.knowledge (memory_key, category, title, content, source, active, approval_status, visibility, version) values ($1, $2, $3, $4, $5, true, 'approved', 'shared', 1) on conflict (memory_key) where memory_key is not null and active = true do nothing returning *",
+        [memoryKey, category, title, content, source],
+      );
+      if (!rows.length) return json({ error: "相同 memory_key 已存在，請先檢查現有共同記憶。" }, 409, origin);
+      await sql.unsafe(
+        "insert into ai_ops.knowledge_events (event_type, actor_type, actor_id, memory_key, knowledge_id, after_state) values ('memory_created', 'human', $1, $2, $3::uuid, $4::jsonb)",
+        [String(user.id), memoryKey, rows[0].id, JSON.stringify({ category, title, content, version: 1 })],
+      );
+      return json({ ok: true, memory: rows[0] }, 201, origin);
+    }
 
     if (action === "memory_list") {
       const [knowledge, proposals] = await Promise.all([
@@ -160,7 +186,7 @@ Deno.serve(async (req: Request) => {
       if (!["needs_approval", "blocked"].includes(task.status) && !(task.status === "in_progress" && task.has_result)) {
         return json({ error: "此任務目前不是可審核狀態。" }, 409, origin);
       }
-      if (decision === "rework" && Number(task.attempts) >= Number(task.max_attempts)) {
+      if (decision === "approve" && !task.has_result && (!task.output_payload || Object.keys(task.output_payload).length === 0)) {\n        return json({ error: "目前沒有任務成果可核准，請選擇要求補做。" }, 409, origin);\n      }\n      if (decision === "rework" && Number(task.attempts) >= Number(task.max_attempts)) {
         return json({ error: "此任務已達最大重試次數，請先人工調整任務。" }, 409, origin);
       }
       const nextStatus = decision === "approve" ? "completed" : "queued";
