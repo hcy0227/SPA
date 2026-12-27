@@ -429,7 +429,7 @@
         if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') {
           status('雲端：登入成功，準備同步…');
           // Defer Supabase calls outside the auth callback to avoid auth-lock deadlocks.
-          setTimeout(() => { syncFromCloud(); startOfficeMessagePolling(); }, 0);
+          setTimeout(async () => { await syncFromCloud(); startOfficeMessagePolling(); }, 0);
         }
       } else if (event === 'SIGNED_OUT' || event === 'INITIAL_SESSION') {
         revision = 0;
@@ -891,8 +891,8 @@
   }
   function pushMessage(from, text, fixedId) {
     const id = fixedId || ('cloud_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,7));
-    if (fixedId && (state.chat || []).some(m => m && m.id === fixedId)) return;
-    state.chat.push({ id, from, text });
+    if ((state.chat || []).some(m => m && (m.id === id || (m.from === from && String(m.text || '') === String(text || '') && Math.abs(new Date(m.created_at || Date.now()).getTime() - Date.now()) < 20000)))) return;
+    state.chat.push({ id, from, text, created_at: new Date().toISOString() });
     state.chat = state.chat.slice(-60);
     renderChat(); saveNow(true);
   }
