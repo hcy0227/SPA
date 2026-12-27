@@ -671,6 +671,12 @@ body.kb-open #centerChat::before{height:150px}
 .quoteBox b{display:block;color:#262626;font-size:12px}
 .quoteBox span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
 .msg.me .quoteBox{background:rgba(0,0,0,.07)}
+.msgMenuBtn{flex:0 0 auto;align-self:center;width:30px;height:30px;border:none;border-radius:999px;background:transparent;color:#8a7a68;font-size:18px;font-weight:900;cursor:pointer;line-height:1}
+.msgMenuBtn:hover,.msgMenuBtn:focus{background:rgba(0,0,0,.07);color:#262626}
+#msgMenu{position:fixed;z-index:9999;display:none;min-width:132px;padding:6px;border-radius:14px;background:#fffdf8;border:1px solid rgba(0,0,0,.1);box-shadow:0 12px 32px rgba(60,45,30,.2)}
+#msgMenu.show{display:block}
+#msgMenu button{display:block;width:100%;padding:10px 12px;border:none;border-radius:10px;background:transparent;text-align:left;font-size:14px;font-weight:700;color:#3f352b;cursor:pointer}
+#msgMenu button:hover,#msgMenu button:focus{background:rgba(0,0,0,.06)}
 #quoteBar{display:none;align-items:center;gap:9px;margin:0 2px 8px;padding:9px 12px;border-radius:16px;background:rgba(255,255,255,.92);border:1px solid rgba(0,0,0,.08);box-shadow:0 6px 20px rgba(0,0,0,.08);font-size:13px}
 #quoteBar.show{display:flex}
 #quoteBar .qText{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#525252}
@@ -1696,11 +1702,10 @@ function renderChat(){
  const box=document.getElementById('chatThread');state.chat=dedupeChat(state.chat);
  const __follow=!__chatUserScrolled||__chatNearBottom(box);const __keepTop=box.scrollTop;
  box.innerHTML=state.chat.map(m=>{
-  if(m.from==='me'&&m.type==='voice')return `<div class="msg me" data-mid="${esc(m.id||'')}"><div><div class="who">闆娘</div><button type="button" class="voiceBubble" data-mid="${esc(m.id||'')}" aria-label="播放語音訊息"><span class="vPlay">▶</span><span class="vWave">${voiceBars(m.id||'v')}</span><span class="vDur">${Math.max(1,Math.round(m.dur||1))}″</span><span class="vProg"></span></button></div><div class="ava">${avatarHTML('boss','')}</div></div>`;
-  if(m.from==='me')return `<div class="msg me" data-mid="${esc(m.id||'')}"><div><div class="who">闆娘</div>${m.quote?`<div class="quoteBox"><b>${esc(m.quote.fromName)}</b><span>${esc(m.quote.text)}</span></div>`:''}<div class="txt">${formatChatText(m.text,false)}</div></div><div class="ava">${avatarHTML('boss','')}</div></div>`;
+  if(m.from==='me'&&m.type==='voice')return `<div class="msg me" data-mid="${esc(m.id||'')}"><div><div class="who">闆娘</div><button type="button" class="msgMenuBtn" data-menu-mid="${esc(m.id||'')}" aria-label="訊息選項">…</button><button type="button" class="voiceBubble" data-mid="${esc(m.id||'')}" aria-label="播放語音訊息"><span class="vPlay">▶</span><span class="vWave">${voiceBars(m.id||'v')}</span><span class="vDur">${Math.max(1,Math.round(m.dur||1))}″</span><span class="vProg"></span></button></div><div class="ava">${avatarHTML('boss','')}</div></div>`;
+  if(m.from==='me')return `<div class="msg me" data-mid="${esc(m.id||'')}"><div><div class="who">闆娘</div>${m.quote?`<div class="quoteBox"><b>${esc(m.quote.fromName)}</b><span>${esc(m.quote.text)}</span></div>`:''}<div class="txt">${formatChatText(m.text,false)}</div></div><button type="button" class="msgMenuBtn" data-menu-mid="${esc(m.id||'')}" aria-label="訊息選項">…</button><div class="ava">${avatarHTML('boss','')}</div></div>`;
   const a=agent(m.from);const author=a?a.name:(m.from==='system'?'系統紀錄':'辦公室訊息');const avatar=a?avatarHTML(a.id,''):'<span class="systemMsgIcon">▣</span>';
-  const typeLabel=m.message_type==='review'?'正式審核':m.message_type==='task_event'?'任務事件':m.message_type==='chat'?'聊天室':'紀錄';
-  return `<div class="msg" data-mid="${esc(m.id||'')}"><div class="ava">${avatar}</div><div><div class="who">${esc(author)} <small class="messageTypeLabel">${esc(typeLabel)}</small></div>${m.quote?`<div class="quoteBox"><b>${esc(m.quote.fromName)}</b><span>${esc(m.quote.text)}</span></div>`:''}<div class="txt">${formatChatText(m.text,true)}</div></div></div>`;
+  return `<div class="msg" data-mid="${esc(m.id||'')}"><div class="ava">${avatar}</div><div><div class="who">${esc(author)}</div>${m.quote?`<div class="quoteBox"><b>${esc(m.quote.fromName)}</b><span>${esc(m.quote.text)}</span></div>`:''}<div class="txt">${formatChatText(m.text,true)}</div></div><button type="button" class="msgMenuBtn" data-menu-mid="${esc(m.id||'')}" aria-label="訊息選項">…</button></div>`;
  }).join('');
  if(__follow)__chatScrollBottom(box);else box.scrollTop=__keepTop;
  __chatFirstRender=false;
@@ -2273,6 +2278,33 @@ renderActivityRow();renderStage();renderSide();renderChat();saveNow(true);
   pending={fromName:name,text:msg.type==='voice'?('🎤 語音訊息 '+(msg.dur||1)+'秒'):String(msg.text||'').slice(0,90)};
   paintQuote();if(inp)inp.focus();
  }
+ var menu=document.createElement('div');menu.id='msgMenu';menu.setAttribute('role','menu');
+ menu.innerHTML='<button type="button" data-act="reply">回覆</button><button type="button" data-act="copy">複製</button>';
+ document.body.appendChild(menu);
+ var menuMsg=null;
+ function closeMenu(){menu.classList.remove('show');menuMsg=null;}
+ document.addEventListener('click',function(e){
+  var btn=e.target.closest&&e.target.closest('.msgMenuBtn[data-menu-mid]');
+  if(btn){e.preventDefault();e.stopPropagation();
+   menuMsg=state.chat.find(function(x){return x.id===btn.dataset.menuMid;});
+   if(!menuMsg)return;
+   var r=btn.getBoundingClientRect();
+   menu.classList.add('show');
+   var mw=menu.offsetWidth,mh=menu.offsetHeight;
+   menu.style.left=Math.max(8,Math.min(r.left,window.innerWidth-mw-8))+'px';
+   menu.style.top=(r.bottom+mh+8>window.innerHeight?Math.max(8,r.top-mh-4):r.bottom+4)+'px';
+   return;}
+  var act=e.target.closest&&e.target.closest('#msgMenu button[data-act]');
+  if(act&&menuMsg){var msg=menuMsg;closeMenu();
+   if(act.dataset.act==='reply'){setQuote(msg);}
+   else{var text=msg.type==='voice'?('語音訊息 '+(msg.dur||1)+'秒'):String(msg.text||'');
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).catch(function(){});}
+    else{var ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');}catch(_){}ta.remove();}
+    act.textContent='已複製';setTimeout(function(){act.textContent='複製';},900);}
+   return;}
+  if(!e.target.closest||!e.target.closest('#msgMenu'))closeMenu();
+ },true);
+ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeMenu();});
  var thread=document.getElementById('chatThread');
  /* 右滑跟手（觸控＋滑鼠拖曳）、長按回覆 */
  var drag=null,longT=null;
@@ -2298,7 +2330,7 @@ renderActivityRow();renderStage();renderSide();renderChat();saveNow(true);
   clearTimeout(longT);if(!drag)return;
   var m=drag.el,dx=drag.dx;m.classList.remove('swiping');m.classList.add('snapback');m.style.transform='';
   setTimeout(function(){m.classList.remove('snapback');},300);
-  if(dx>=46){var msg=state.chat.find(function(x){return x.id===m.dataset.mid;});setQuote(msg);}
+  if(dx>=64){var msg=state.chat.find(function(x){return x.id===m.dataset.mid;});setQuote(msg);}
   drag=null;
  }
  thread.addEventListener('pointerup',endDrag);
@@ -2374,6 +2406,6 @@ renderActivityRow();renderStage();renderSide();renderChat();saveNow(true);
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.min.js"></script>
 <script src="spa_ai_life.js?v=20261227-memnoadd1"></script>
-<script src="spa_ai_cloud.js?v=20261228-swipe-reply1"></script>
+<script src="spa_ai_cloud.js?v=20261228-msgmenu1"></script>
 <script src="spa_ai_sprite.js?v=20261227-memnoadd1"></script>
 </body></html>
