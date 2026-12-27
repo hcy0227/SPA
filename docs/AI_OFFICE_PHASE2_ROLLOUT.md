@@ -11,6 +11,8 @@ This PR prepares the Phase 2 implementation only. It does not apply SQL to the l
 - Agent bridge: `memory_list`, `propose_memory`, `heartbeat`, `submit_for_review`, and `sweep_stale_tasks`.
 - Agent proposals use an idempotency key and expected version for updates.
 - Muse task results can be reviewed in the office chat; the owner can approve completion or return the task to the queue.
+- `task_review` uses a compare-and-set status condition so a concurrent task transition is not overwritten.
+- Global stale-task maintenance is restricted to the authenticated `muse` agent token; other agent tokens receive 403.
 
 ## Shared memory
 
@@ -53,14 +55,14 @@ The actual five-minute execution loop must be owned by Muse's own recurring auto
 ## Verification checklist
 
 - [ ] Apply the schema proposal in a non-production/test project first.
-- [ ] Confirm the existing office snapshot account was seeded as the office owner.
+- [ ] Confirm the earliest existing office snapshot account was seeded as the sole initial owner; grant additional members explicitly through a reviewed owner/admin process.
 - [ ] Add a human memory entry in the office tab; verify it appears in GPT's approved knowledge context.
 - [ ] Submit a Muse memory proposal; verify it remains pending until owner approval.
 - [ ] Approve a proposal; verify the version and audit event are written.
 - [ ] Have Muse claim/start a task; verify heartbeat timestamp changes.
 - [ ] Submit a result for review; verify the task becomes `needs_approval`.
 - [ ] Approve/rework from office chat; verify status and task log.
-- [ ] Verify stale sweep only changes tasks after 30 minutes without heartbeat/log activity.
+- [ ] Verify stale sweep only changes tasks after 30 minutes without heartbeat/log activity and rejects non-Muse agent tokens.
 
 ## Proposed rollout after PR review
 
