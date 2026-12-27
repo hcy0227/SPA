@@ -330,16 +330,16 @@ Deno.serve(async (req: Request) => {
       input.push({ role: "user", content: message });
 
       const toolDefs = [
-        { type: "function", name: "bridge_memory_list", description: "讀取已核准的 GPT/Muse 共同記憶。", parameters: { type: "object", properties: {}, additionalProperties: false }, strict: true },
-        { type: "function", name: "bridge_propose_memory", description: "建立共同記憶新增或更新提案；只會進入待審核，不會直接寫入已核准記憶。", parameters: { type: "object", properties: { memory_key: { type: "string" }, category: { type: "string" }, title: { type: "string" }, content: { type: "string" }, request_key: { type: "string" }, proposal_action: { type: "string", enum: ["create", "update"] }, target_knowledge_id: { type: "string" }, expected_version: { type: "integer" } }, required: ["memory_key", "category", "title", "content", "request_key"], additionalProperties: false }, strict: true },
-        { type: "function", name: "bridge_list_tasks", description: "讀取 GPT 工作端目前可處理的任務清單。", parameters: { type: "object", properties: { status: { type: "string" }, limit: { type: "integer" } }, additionalProperties: false }, strict: true },
-        { type: "function", name: "bridge_get_task", description: "讀取指定任務、執行紀錄及成果。", parameters: { type: "object", properties: { task_id: { type: "string" } }, required: ["task_id"], additionalProperties: false }, strict: true },
-        { type: "function", name: "bridge_claim_task", description: "領取指派給 GPT 的 queued 任務。", parameters: { type: "object", properties: { task_id: { type: "string" } }, required: ["task_id"], additionalProperties: false }, strict: true },
-        { type: "function", name: "bridge_start_task", description: "開始執行已領取且指派給 GPT 的任務。", parameters: { type: "object", properties: { task_id: { type: "string" } }, required: ["task_id"], additionalProperties: false }, strict: true },
-        { type: "function", name: "bridge_heartbeat", description: "更新 GPT 任務心跳。", parameters: { type: "object", properties: { task_id: { type: "string" } }, required: ["task_id"], additionalProperties: false }, strict: true },
-        { type: "function", name: "bridge_add_log", description: "為 GPT 負責或建立的任務新增稽核紀錄。", parameters: { type: "object", properties: { task_id: { type: "string" }, message: { type: "string" }, event_type: { type: "string" }, details: { type: "object" } }, required: ["task_id", "message"], additionalProperties: false }, strict: true },
-        { type: "function", name: "bridge_add_result", description: "將 GPT 的工作成果寫入指定任務成果區，不會自動完成任務。", parameters: { type: "object", properties: { task_id: { type: "string" }, content: {}, result_type: { type: "string" }, artifact_url: { type: "string" } }, required: ["task_id", "content"], additionalProperties: false }, strict: true },
-        { type: "function", name: "bridge_submit_for_review", description: "將已有成果的 GPT 任務送交闆娘審核。", parameters: { type: "object", properties: { task_id: { type: "string" }, message: { type: "string" } }, required: ["task_id"], additionalProperties: false }, strict: true },
+        { type: "function", name: "bridge_memory_list", description: "讀取已核准的 GPT/Muse 共同記憶。", parameters: { type: "object", properties: {}, additionalProperties: false } },
+        { type: "function", name: "bridge_propose_memory", description: "建立共同記憶新增或更新提案；只會進入待審核，不會直接寫入已核准記憶。", parameters: { type: "object", properties: { memory_key: { type: "string" }, category: { type: "string" }, title: { type: "string" }, content: { type: "string" }, request_key: { type: "string" }, proposal_action: { type: "string", enum: ["create", "update"] }, target_knowledge_id: { type: "string" }, expected_version: { type: "integer" } }, required: ["memory_key", "category", "title", "content", "request_key"], additionalProperties: false } },
+        { type: "function", name: "bridge_list_tasks", description: "讀取 GPT 工作端目前可處理的任務清單。", parameters: { type: "object", properties: { status: { type: "string" }, limit: { type: "integer" } }, additionalProperties: false } },
+        { type: "function", name: "bridge_get_task", description: "讀取指定任務、執行紀錄及成果。", parameters: { type: "object", properties: { task_id: { type: "string" } }, required: ["task_id"], additionalProperties: false } },
+        { type: "function", name: "bridge_claim_task", description: "領取指派給 GPT 的 queued 任務。", parameters: { type: "object", properties: { task_id: { type: "string" } }, required: ["task_id"], additionalProperties: false } },
+        { type: "function", name: "bridge_start_task", description: "開始執行已領取且指派給 GPT 的任務。", parameters: { type: "object", properties: { task_id: { type: "string" } }, required: ["task_id"], additionalProperties: false } },
+        { type: "function", name: "bridge_heartbeat", description: "更新 GPT 任務心跳。", parameters: { type: "object", properties: { task_id: { type: "string" } }, required: ["task_id"], additionalProperties: false } },
+        { type: "function", name: "bridge_add_log", description: "為 GPT 負責或建立的任務新增稽核紀錄。", parameters: { type: "object", properties: { task_id: { type: "string" }, message: { type: "string" }, event_type: { type: "string" }, details: { type: "object" } }, required: ["task_id", "message"], additionalProperties: false } },
+        { type: "function", name: "bridge_add_result", description: "將 GPT 的工作成果寫入指定任務成果區，不會自動完成任務。", parameters: { type: "object", properties: { task_id: { type: "string" }, content: {}, result_type: { type: "string" }, artifact_url: { type: "string" } }, required: ["task_id", "content"], additionalProperties: false } },
+        { type: "function", name: "bridge_submit_for_review", description: "將已有成果的 GPT 任務送交闆娘審核。", parameters: { type: "object", properties: { task_id: { type: "string" }, message: { type: "string" } }, required: ["task_id"], additionalProperties: false } },
       ];
       const toolAction: Record<string, string> = {
         bridge_memory_list: "memory_list",
@@ -376,7 +376,7 @@ Deno.serve(async (req: Request) => {
           body: JSON.stringify({
             model, instructions, input,
             tools: toolDefs,
-            tool_choice: "auto",
+            tool_choice: round === maxToolRounds ? "none" : "auto",
             max_output_tokens: 1200,
             reasoning: { effort: "low" },
             store: false,
