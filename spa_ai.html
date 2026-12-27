@@ -1485,42 +1485,28 @@ async function openTaskDetail(id,title){
  card.innerHTML=`<h3>${esc(title||'任務成果')}</h3><div class="sub">正在從雲端讀取成果…</div><div class="modalBtns"><button class="mBtn ghost" id="kClose">關閉</button></div>`;
  document.getElementById('modal').classList.add('open');
  document.getElementById('kClose').onclick=closeModal;
- let body='目前讀不到成果，請確認已登入雲端後再試。';
- let hasReviewContent=false;
- try{
-  const r=await window.__fetchTaskDetail(id);
-  const task=r.task||{}; let op=task.output_payload||{};
+ let body='目前讀不到成果，請確認已登入雲端後再試。', task={}, hasReviewContent=false;
+ try {
+  const r=await window.__fetchTaskDetail(id); task=r.task||{}; let op=task.output_payload||{};
   if(typeof op==='string'){try{op=JSON.parse(op);}catch(e){op={deliverable:op};}}
   const parts=[];
-  /* 成果選取：排除 GPT 審核紀錄，取最新一筆實際成果（後台 results 為新到舊） */
-  const res=(r.results||[]).filter(x=>x.result_type!=='gpt_review')
-    .sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')))
-    .map(x=>typeof x.content==='string'?x.content:(typeof x.text==='string'?x.text:'')).filter(Boolean);
+  const res=(r.results||[]).filter(x=>x.result_type!=='gpt_review').sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||''))).map(x=>typeof x.content==='string'?x.content:(typeof x.text==='string'?x.text:'')).filter(Boolean);
   const latestRes=res[0]||'';
-  if(op.work_package){
-   if(op.deliverable&&String(op.deliverable).length>=60)parts.push(__cleanDeliverable(op.deliverable));
-   parts.push(__cleanDeliverable(__fmtWorkPackage(op.work_package)));
-  }else{
-   const main=(latestRes.length>String(op.deliverable||'').length)?latestRes:(op.deliverable||latestRes);
-   if(main)parts.push(__cleanDeliverable(main));
-  }
+  if(op.work_package){if(op.deliverable&&String(op.deliverable).length>=60)parts.push(__cleanDeliverable(op.deliverable));parts.push(__cleanDeliverable(__fmtWorkPackage(op.work_package)));}
+  else {const main=(latestRes.length>String(op.deliverable||'').length)?latestRes:(op.deliverable||latestRes);if(main)parts.push(__cleanDeliverable(main));}
   if(op.limitations&&op.limitations.length)parts.push('限制：\n'+op.limitations.map(x=>'・'+x).join('\n'));
   if(op.next_steps&&op.next_steps.length)parts.push('下一步：\n'+op.next_steps.map(x=>'・'+x).join('\n'));
-  if(parts.length){body=parts.join('\n\n');hasReviewContent=true;}
-  else if(task.description)body=task.description;
- }catch(e){ body='讀取失敗：'+(e&&e.message||e); }
-  const isAwaitingReview=String(task.status||'').toLowerCase()==='needs_approval';
-  const reviewable=isAwaitingReview&&hasReviewContent;
-  if(isAwaitingReview&&!hasReviewContent)body='這筆任務目前標記為待審核，但系統尚未收到可供核准的成果。請先要求負責 AI 補交成果，暫時不要核准。';
-  card.innerHTML=\`<h3>\${esc(title||'任務成果')}</h3><div class="sub">\${reviewable?'這份成果正在等待闆娘審核。請確認內容後選擇核准或要求補做。':'內部工作成果 · 對外發布或客戶聯繫仍須闆娘核准'}</div><div class="taskDetail">\${esc(body)}</div><div class="modalBtns">\${isAwaitingReview?'<button class="mBtn danger" id="kRework">要求補做</button>'+(hasReviewContent?'<button class="mBtn primary" id="kApprove">核准完成</button>':''):''}<button class="mBtn ghost" id="kClose">關閉</button></div>\`;
-  document.getElementById('kClose').onclick=closeModal;
-  const approve=document.getElementById('kApprove');
-  if(approve)approve.onclick=async()=>{if(!window.__reviewCloudTask){alert('審核服務尚未載入，請重新整理後再試。');return;}approve.disabled=true;try{await window.__reviewCloudTask(id,'approve');closeModal();alert('已核准，任務狀態已更新。');}catch(e){approve.disabled=false;alert('核准失敗：'+(e.message||e));}};
-  const rework=document.getElementById('kRework');
-  if(rework)rework.onclick=async()=>{if(!confirm('確定將這筆任務退回，要求負責 AI 補做？'))return;if(!window.__reviewCloudTask){alert('審核服務尚未載入，請重新整理後再試。');return;}rework.disabled=true;try{await window.__reviewCloudTask(id,'rework','闆娘於組織頁要求補做');closeModal();alert('已退回補做，任務重新排隊。');}catch(e){rework.disabled=false;alert('退回失敗：'+(e.message||e));}};
+  if(parts.length){body=parts.join('\n\n');hasReviewContent=true;} else if(task.description)body=task.description;
+ } catch(e) {body='讀取失敗：'+(e&&e.message||e);}
+ const isAwaitingReview=String(task.status||'').toLowerCase()==='needs_approval';
+ if(isAwaitingReview&&!hasReviewContent)body='這筆任務目前標記為待審核，但系統尚未收到可供核准的成果。請先要求負責 AI 補交成果，暫時不要核准。';
+ card.innerHTML=`<h3>${esc(title||'任務成果')}</h3><div class="sub">${isAwaitingReview?'這份成果正在等待闆娘審核。請確認內容後選擇核准或要求補做。':'內部工作成果 · 對外發布或客戶聯繫仍須闆娘核准'}</div><div class="taskDetail">${esc(body)}</div><div class="modalBtns">${isAwaitingReview?'<button class="mBtn danger" id="kRework">要求補做</button>'+(hasReviewContent?'<button class="mBtn primary" id="kApprove">核准完成</button>':''):''}<button class="mBtn ghost" id="kClose">關閉</button></div>`;
  document.getElementById('kClose').onclick=closeModal;
+ const approve=document.getElementById('kApprove');
+ if(approve)approve.onclick=async()=>{if(!window.__reviewCloudTask){alert('審核服務尚未載入，請重新整理後再試。');return;}approve.disabled=true;try{await window.__reviewCloudTask(id,'approve');closeModal();alert('已核准，任務狀態已更新。');}catch(e){approve.disabled=false;alert('核准失敗：'+(e.message||e));}};
+ const rework=document.getElementById('kRework');
+ if(rework)rework.onclick=async()=>{if(!confirm('確定將這筆任務退回，要求負責 AI 補做？'))return;if(!window.__reviewCloudTask){alert('審核服務尚未載入，請重新整理後再試。');return;}rework.disabled=true;try{await window.__reviewCloudTask(id,'rework','闆娘於組織頁要求補做');closeModal();alert('已退回補做，任務重新排隊。');}catch(e){rework.disabled=false;alert('退回失敗：'+(e.message||e));}};
 }
-
 function openKpi(kind){
  const __kpi=kpiData();
  const taskItem=t=>`<button type="button" class="kpiItem" data-task-id="${esc(t.id||'')}"><b>${esc(t.title||'雲端任務')}</b><small>負責人：${esc(__assigneeName(t.assigned_agent||t.assignedAgent||t.agentId))} · ${esc(__taskStatusLabel(t.display_status||t.status))} · 點開查看並審核</small></button>`;
