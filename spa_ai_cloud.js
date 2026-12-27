@@ -12,6 +12,8 @@
     '#aiCloudDock{position:fixed;z-index:65;top:calc(env(safe-area-inset-top,0px) + 10px);right:12px;display:flex;gap:7px;align-items:center}' +
     '#aiCloudStatus,#aiCloudLogin{border:1px solid #d8c9b5;background:rgba(255,253,248,.96);color:#4a3f35;border-radius:999px;padding:8px 12px;font:600 12px/1.2 system-ui;box-shadow:0 4px 14px #6b59401c;backdrop-filter:blur(12px)}' +
     '#aiCloudStatus{max-width:160px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+    '#aiBridgeVerify{border:1px solid #66866c;background:#66866c;color:#fff;border-radius:999px;padding:8px 11px;font:700 12px/1.2 system-ui;cursor:pointer}' +
+    '#aiBridgeVerify:disabled{opacity:.55;cursor:wait}' +
     '#aiCloudOverlay{position:fixed;inset:0;z-index:300;background:#34291f88;display:none;align-items:center;justify-content:center;padding:18px}' +
     '#aiCloudCard{width:min(420px,100%);background:#fffdf8;border:1px solid #eadfce;border-radius:20px;padding:22px;color:#4a3f35;box-shadow:0 20px 60px #0003;font-family:system-ui}' +
     '#aiCloudCard h3{font-size:18px;margin:0 0 8px}' +
@@ -41,7 +43,7 @@
 
   const dock = document.createElement('div');
   dock.id = 'aiCloudDock';
-  dock.innerHTML = '<span id="aiCloudStatus">雲端：初始化中</span><button id="aiCloudLogin" type="button">登入同步</button>';
+  dock.innerHTML = '<span id="aiCloudStatus">雲端：初始化中</span><button id="aiBridgeVerify" type="button" title="執行 GPT Bridge 驗收">GPT驗收</button><button id="aiCloudLogin" type="button">登入同步</button>';
   document.body.appendChild(dock);
 
   const overlay = document.createElement('div');
@@ -627,6 +629,60 @@
     if (data && data.error) throw new Error(data.error);
     return data;
   }
+
+  let bridgeVerifyBusy = false;
+  $('aiBridgeVerify').addEventListener('click', async () => {
+    if (!session) { openLogin(); hint('請先登入雲端辦公室，再執行 GPT Bridge 驗收。'); return; }
+    if (bridgeVerifyBusy) return;
+    bridgeVerifyBusy = true;
+    const button = $('aiBridgeVerify');
+    button.disabled = true;
+    button.textContent = '驗收中…';
+    const taskId = 'dd00fbc2-3331-4862-8cfc-2d007d5a5b11';
+    const evidence = {};
+    try {
+      const callBridge = async (bridgeAction, bridgePayload) => {
+        const response = await api({ action: 'gpt_bridge', bridge_action: bridgeAction, bridge_payload: bridgePayload || {} });
+        evidence[bridgeAction] = { http_status: response.bridge_status, ok: response.ok, auth_mode: response.auth_mode };
+        if (!response.ok) throw new Error(bridgeAction + ' 失敗（HTTP ' + response.bridge_status + '）');
+        return response.result;
+      };
+      const health = await callBridge('health');
+      if (!health || health.agent !== 'chatgpt') throw new Error('Bridge 回報的 Agent 身分不是 chatgpt。');
+      const memory = await callBridge('memory_list');
+      evidence.memory_count = (memory.knowledge || []).length;
+      const claim = await callBridge('claim_task', { task_id: taskId });
+      evidence.claim_status = claim.task && claim.task.status;
+      await callBridge('start_task', { task_id: taskId });
+      const proposal = await callBridge('propose_memory', {
+        proposal_action: 'create',
+        memory_key: 'test.phase2-acceptance',
+        category: '專案系統',
+        title: 'Phase 2 共同記憶驗收測試',
+        content: '2026-12-27 驗收：GPT 寫入、Muse 讀取並回寫成果、GPT 再讀取，全程留版本與稽核事件。',
+        request_key: 'phase2-acceptance-20261227'
+      });
+      evidence.proposal_id = proposal && proposal.proposal && proposal.proposal.id;
+      evidence.duplicate = !!(proposal && proposal.duplicate);
+      await callBridge('add_result', {
+        task_id: taskId,
+        result_type: 'text',
+        content: evidence,
+        message: 'GPT Bridge 驗收步驟已執行；任務保留待審，不自動完成。'
+      });
+      pushMessage('gpt', 'GPT Bridge 驗收已送出。實際證據：' + JSON.stringify(evidence, null, 2) +
+        '\n注意：本次使用伺服器對伺服器授權，不會更新舊的 chatgpt Agent Token last_used_at；記憶提案仍需闆娘核准。');
+      showToast('GPT Bridge 驗收完成，請查看待審提案');
+    } catch (error) {
+      pushMessage('gpt', 'GPT Bridge 驗收中止：' + (error && error.message ? error.message : String(error)) +
+        '\n已完成步驟：' + JSON.stringify(evidence, null, 2));
+      showToast('GPT Bridge 驗收未完成，請查看錯誤紀錄', 7000);
+    } finally {
+      bridgeVerifyBusy = false;
+      button.disabled = false;
+      button.textContent = 'GPT驗收';
+    }
+  });
 
   async function syncFromCloud() {
     if (!session || syncBusy) return;
