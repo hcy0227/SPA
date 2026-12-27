@@ -4,6 +4,14 @@
 
 This PR prepares the Phase 2 implementation only. It does not apply SQL to the live Supabase project, deploy Edge Functions, change Edge Function Secrets, or modify existing task/knowledge rows.
 
+## Implemented API/UI in this branch
+
+- The office UI now has a **共同記憶** tab for owner-authored entries and review of agent proposals.
+- `ai-office-api`: `memory_list`, `memory_add`, `memory_review_proposal`, `task_list`, and `task_review`.
+- Agent bridge: `memory_list`, `propose_memory`, `heartbeat`, `submit_for_review`, and `sweep_stale_tasks`.
+- Agent proposals use an idempotency key and expected version for updates.
+- Muse task results can be reviewed in the office chat; the owner can approve completion or return the task to the queue.
+
 ## Shared memory
 
 - Reuse `ai_ops.knowledge`; do not replace or truncate it.
@@ -11,7 +19,7 @@ This PR prepares the Phase 2 implementation only. It does not apply SQL to the l
 - Muse/agent-authored changes are proposals until an office owner approves them.
 - Keep a version number and append-only audit events for every approved change.
 - Keep the `ai_ops` schema private; do not grant browser roles direct table access.
-- ChatGPT product Memory is not directly accessible to this API. Only content explicitly synchronized through an authenticated action can be shared.
+- ChatGPT product Memory is not directly accessible to this API. Only content explicitly entered in the office memory tab or explicitly proposed through the authenticated agent bridge can be shared. Direct automatic synchronization from this ChatGPT conversation still requires a supported connector/action and is not claimed by this PR.
 
 ## Task lifecycle
 
@@ -30,6 +38,18 @@ Use the existing supported states: `queued`, `claimed`, `in_progress`, `blocked`
 The live project audit found no `cron.job` or `net.http_request_queue` relation at the time of inspection. Therefore the displayed five-minute schedule must remain marked as planned, not enabled.
 
 The actual five-minute execution loop must be owned by Muse's own recurring automation (poll, claim, execute, report). A Supabase Cron job can supplement this with health/stale-task checks, but cannot wake an external Muse agent unless Muse exposes a supported trigger endpoint.
+
+## Verification checklist
+
+- [ ] Apply the schema proposal in a non-production/test project first.
+- [ ] Confirm the existing office snapshot account was seeded as the office owner.
+- [ ] Add a human memory entry in the office tab; verify it appears in GPT's approved knowledge context.
+- [ ] Submit a Muse memory proposal; verify it remains pending until owner approval.
+- [ ] Approve a proposal; verify the version and audit event are written.
+- [ ] Have Muse claim/start a task; verify heartbeat timestamp changes.
+- [ ] Submit a result for review; verify the task becomes `needs_approval`.
+- [ ] Approve/rework from office chat; verify status and task log.
+- [ ] Verify stale sweep only changes tasks after 30 minutes without heartbeat/log activity.
 
 ## Proposed rollout after PR review
 
