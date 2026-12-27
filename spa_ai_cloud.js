@@ -429,13 +429,14 @@
         if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') {
           status('雲端：登入成功，準備同步…');
           // Defer Supabase calls outside the auth callback to avoid auth-lock deadlocks.
-          setTimeout(() => syncFromCloud(), 0);
+          setTimeout(() => { syncFromCloud(); startOfficeMessagePolling(); }, 0);
         }
       } else if (event === 'SIGNED_OUT' || event === 'INITIAL_SESSION') {
         revision = 0;
         lastSynced = '';
         if (!isCallback) status('雲端：未登入');
         $('aiCloudLogin').textContent = '登入同步';
+        if (officeMessagePoll) { clearInterval(officeMessagePoll); officeMessagePoll = null; }
       }
     });
 
@@ -857,6 +858,37 @@
     bar.insertBefore(select, input);
   }
 
+  let officeMessagePoll = null;
+  let officeMessageBusy = false;
+  async function refreshOfficeMessages() {
+    if (!session || officeMessageBusy) return;
+    officeMessageBusy = true;
+    try {
+      const data = await api({ action: "chat_messages" });
+      if (!data || data.ok !== true || !Array.isArray(data.messages)) throw new Error("共同訊息中心回傳格式不正確");
+      let changed = false;
+      for (const row of data.messages) {
+        const id = "office_msg_" + row.id;
+        if ((state.chat || []).some(m => m && m.id === id)) continue;
+        const from = row.sender === "owner" ? "me" : row.sender === "chatgpt" ? "gpt" : row.sender === "muse" ? "maomao" : "system";
+        const body = String(row.body || "");
+        const duplicate = (state.chat || []).some(m => m && m.from === from && String(m.text || "") === body && Math.abs(new Date(m.created_at || Date.now()).getTime() - new Date(row.created_at).getTime()) < 20000);
+        if (duplicate) continue;
+        state.chat.push({ id, from, text: body, created_at: row.created_at, thread_key: row.thread_key, task_id: row.task_id, message_type: row.message_type });
+        changed = true;
+      }
+      if (changed) { state.chat = state.chat.slice(-60); renderChat(); saveNow(true); }
+      window.__officeMessageCenter = { ok: true, count: data.messages.length, checked_at: new Date().toISOString() };
+    } catch (e) {
+      window.__officeMessageCenter = { ok: false, error: String(e && e.message || e), checked_at: new Date().toISOString() };
+      console.warn("[美瑀SPA shared chat]", e);
+    } finally { officeMessageBusy = false; }
+  }
+  function startOfficeMessagePolling() {
+    if (officeMessagePoll) clearInterval(officeMessagePoll);
+    refreshOfficeMessages();
+    officeMessagePoll = setInterval(() => { if (!document.hidden) refreshOfficeMessages(); }, 5000);
+  }
   function pushMessage(from, text, fixedId) {
     const id = fixedId || ('cloud_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,7));
     if (fixedId && (state.chat || []).some(m => m && m.id === fixedId)) return;
@@ -1134,6 +1166,9 @@
     input.value = '';
     sendBusy = true;
     pushMessage('me', message);
+    const clientMessageId = 'owner_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 9);
+    try { await api({ action: 'chat_send', message, client_message_id: clientMessageId }); }
+    catch (e) { showToast('訊息已顯示，但雲端訊息保存失敗：' + e.message, 6500); }
     const target = $('aiOfficeTarget') ? $('aiOfficeTarget').value : selectedAgent;
     selectedAgent = target;
     try { localStorage.setItem('aiOfficeChatTarget', target); } catch (_) {}
