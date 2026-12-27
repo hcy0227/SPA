@@ -43,6 +43,7 @@ paths:
                     - propose_memory
                     - heartbeat
                     - send_message
+                    - list_task_messages
                     - submit_for_review
                     - sweep_stale_tasks
                     - create_task
@@ -125,6 +126,10 @@ paths:
                   type: string
                   maxLength: 12000
                   description: Message text for send_message, add_log, or submit_for_review.
+                before:
+                  type: string
+                  format: date-time
+                  description: Optional cursor for list_task_messages.
                 client_message_id:
                   type: string
                   maxLength: 160
