@@ -1481,10 +1481,18 @@ async function openTaskDetail(id,title){
   const task=r.task||{}; let op=task.output_payload||{};
   if(typeof op==='string'){try{op=JSON.parse(op);}catch(e){op={deliverable:op};}}
   const parts=[];
-  if(op.deliverable)parts.push(__cleanDeliverable(op.deliverable));
-  if(op.work_package)parts.push(__cleanDeliverable(__fmtWorkPackage(op.work_package)));
-  const res=(r.results||[]).map(x=>x.content||x.text||'').filter(Boolean);
-  if(!parts.length&&res.length)parts.push(__cleanDeliverable(res[res.length-1]));
+  /* 成果選取：排除 GPT 審核紀錄，取最新一筆實際成果（後台 results 為新到舊） */
+  const res=(r.results||[]).filter(x=>x.result_type!=='gpt_review')
+    .sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')))
+    .map(x=>typeof x.content==='string'?x.content:(typeof x.text==='string'?x.text:'')).filter(Boolean);
+  const latestRes=res[0]||'';
+  if(op.work_package){
+   if(op.deliverable&&String(op.deliverable).length>=60)parts.push(__cleanDeliverable(op.deliverable));
+   parts.push(__cleanDeliverable(__fmtWorkPackage(op.work_package)));
+  }else{
+   const main=(latestRes.length>String(op.deliverable||'').length)?latestRes:(op.deliverable||latestRes);
+   if(main)parts.push(__cleanDeliverable(main));
+  }
   if(op.limitations&&op.limitations.length)parts.push('限制：\n'+op.limitations.map(x=>'・'+x).join('\n'));
   if(op.next_steps&&op.next_steps.length)parts.push('下一步：\n'+op.next_steps.map(x=>'・'+x).join('\n'));
   if(parts.length)body=parts.join('\n\n');
