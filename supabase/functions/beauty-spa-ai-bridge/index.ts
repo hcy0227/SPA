@@ -117,6 +117,8 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "sweep_stale_tasks") {
+      // The recurring Muse worker is the sole agent permitted to run global stale-task maintenance.
+      if (agent !== "muse") return reply({ error: "Only the Muse scheduler may run stale-task maintenance" }, 403);
       const stale = await sql`
         select t.id, t.status, t.assigned_agent,
           exists(select 1 from ai_ops.results r where r.task_id = t.id) as has_result
