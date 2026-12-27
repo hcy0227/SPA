@@ -233,6 +233,20 @@ Deno.serve(async (req: Request) => {
       return json({ ok: true, tasks: rows }, 200, origin);
     }
 
+    if (action === "work_logs") {
+      const member = await officeMember(String(user.id));
+      if (!member || !["owner", "admin"].includes(member.role)) {
+        return json({ error: "只有辦公室管理者可以查看工作紀錄。" }, 403, origin);
+      }
+      const rows = await sql.unsafe(
+        "select l.id, l.task_id, l.actor, l.event_type, l.message, l.details, l.created_at, t.title as task_title from ai_ops.task_logs l left join ai_ops.tasks t on t.id = l.task_id order by l.created_at desc limit 200",
+      );
+      const results = await sql.unsafe(
+        "select r.id, r.task_id, r.agent as actor, r.result_type as event_type, r.content, r.created_at, t.title as task_title from ai_ops.results r left join ai_ops.tasks t on t.id = r.task_id order by r.created_at desc limit 100",
+      );
+      return json({ ok: true, logs: rows, results }, 200, origin);
+    }
+
     if (action === "task_review") {
       const member = await officeMember(String(user.id));
       if (!member || !["owner", "admin"].includes(member.role)) {
