@@ -76,7 +76,9 @@ Deno.serve(async (req: Request) => {
       const rows = await sql.unsafe("select agent, active, last_used_at from ai_ops.agent_tokens order by agent");
       return json({
         ok: true,
-        gptConfigured: Boolean(Deno.env.get("OPENAI_API_KEY")),
+        gptConfigured: Boolean(Deno.env.get("GROQ_API_KEY") ?? Deno.env.get("AI_API_KEY") ?? Deno.env.get("OPENAI_API_KEY")),
+        gptProvider: (Deno.env.get("AI_API_BASE_URL") ?? "https://api.groq.com/openai/v1").includes("groq.com") ? "Groq" : "OpenAI-compatible",
+        gptModel: Deno.env.get("AI_MODEL") ?? "openai/gpt-oss-20b",
         museAgentActive: rows.some((r: any) => r.agent === "muse" && r.active),
         museLastSeenAt: rows.find((r: any) => r.agent === "muse")?.last_used_at ?? null,
       }, 200, origin);
@@ -250,8 +252,13 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "gpt_chat") {
-      const apiKey = Deno.env.get("OPENAI_API_KEY");
-      if (!apiKey) return json({ error: "尚未設定 OPENAI_API_KEY。請先在 Supabase Edge Function Secrets 設定 OpenAI API Key。" }, 503, origin);
+      // Default to Groq because the existing deployment setup used a Groq key
+      // stored under OPENAI_API_KEY. Override AI_API_BASE_URL for another
+      // OpenAI-compatible provider; never expose these values to the browser.
+      const apiKey = Deno.env.get("GROQ_API_KEY") ?? Deno.env.get("AI_API_KEY") ?? Deno.env.get("OPENAI_API_KEY");
+      if (!apiKey) return json({ error: "尚未設定 AI API Key（GROQ_API_KEY、AI_API_KEY 或既有 OPENAI_API_KEY）。" }, 503, origin);
+      const apiBaseUrl = (Deno.env.get("AI_API_BASE_URL") ?? "https://api.groq.com/openai/v1").replace(/\\/+$/, "");
+      const model = Deno.env.get("AI_MODEL") ?? "openai/gpt-oss-20b";
       const message = String(body.message ?? "").trim();
       if (!message) return json({ error: "訊息不可空白。" }, 400, origin);
       if (message.length > 12000) return json({ error: "單則訊息太長，請分段交辦。" }, 413, origin);
@@ -274,11 +281,11 @@ Deno.serve(async (req: Request) => {
         .map((m: any) => ({ role: m.role, content: m.content.slice(0, 4000) }));
       input.push({ role: "user", content: message });
 
-      const openaiResponse = await fetch("https://api.openai.com/v1/responses", {
+      const openaiResponse = await fetch(apiBaseUrl + "/responses", {
         method: "POST",
         headers: { "Authorization": "Bearer " + apiKey, "Content-Type": "application/json" },
         body: JSON.stringify({
-          model: Deno.env.get("OPENAI_MODEL") ?? "gpt-6-luna",
+          model,
           instructions,
           input,
           max_output_tokens: 900,
