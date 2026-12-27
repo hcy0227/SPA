@@ -97,16 +97,20 @@ Deno.serve(async (req: Request) => {
       if (!/^[a-z0-9][a-z0-9._-]{2,119}$/.test(memoryKey) || !category || category.length > 80 || !title || title.length > 200 || !content || content.length > 12000) {
         return json({ error: "記憶欄位格式不正確；memory_key 僅能使用小寫英數、點、底線及連字號。" }, 400, origin);
       }
-      const rows = await sql.unsafe(
-        "insert into ai_ops.knowledge (memory_key, category, title, content, source, active, approval_status, visibility, version) values ($1, $2, $3, $4, $5, true, 'approved', 'shared', 1) on conflict (memory_key) where memory_key is not null and active = true do nothing returning *",
-        [memoryKey, category, title, content, source],
-      );
-      if (!rows.length) return json({ error: "相同 memory_key 已存在，請先檢查現有共同記憶。" }, 409, origin);
-      await sql.unsafe(
-        "insert into ai_ops.knowledge_events (event_type, actor_type, actor_id, memory_key, knowledge_id, after_state) values ('memory_created', 'human', $1, $2, $3::uuid, $4::jsonb)",
-        [String(user.id), memoryKey, rows[0].id, JSON.stringify({ category, title, content, version: 1 })],
-      );
-      return json({ ok: true, memory: rows[0] }, 201, origin);
+      const saved: any = await sql.begin(async (tx: any) => {
+        const rows = await tx.unsafe(
+          "insert into ai_ops.knowledge (memory_key, category, title, content, source, active, approval_status, visibility, version) values ($1, $2, $3, $4, $5, true, 'approved', 'shared', 1) on conflict (memory_key) where memory_key is not null and active = true do nothing returning *",
+          [memoryKey, category, title, content, source],
+        );
+        if (!rows.length) return { error: "相同 memory_key 已存在，請先檢查現有共同記憶。" };
+        await tx.unsafe(
+          "insert into ai_ops.knowledge_events (event_type, actor_type, actor_id, memory_key, knowledge_id, after_state) values ('memory_created', 'human', $1, $2, $3::uuid, $4::jsonb)",
+          [String(user.id), memoryKey, rows[0].id, JSON.stringify({ category, title, content, version: 1 })],
+        );
+        return { memory: rows[0] };
+      });
+      if (saved.error) return json({ error: saved.error }, 409, origin);
+      return json({ ok: true, memory: saved.memory }, 201, origin);
     }
 
     if (action === "memory_list") {
