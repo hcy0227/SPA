@@ -1306,15 +1306,17 @@ function renderActivityRow(){/* 活動按鈕已移除：狀態由任務／聊天
 let __cloudTasks=null;
 window.__setCloudTasks=function(list){__cloudTasks=Array.isArray(list)?list:[];try{renderSide();}catch(e){}};
 const __assigneeName=a=>({muse:'毛毛',maomao:'毛毛',chatgpt:'GPT',gpt:'GPT',boss:'闆娘',owner:'闆娘'}[String(a||'').toLowerCase()]||(a?String(a):'未指派'));
-const __taskStatusLabel=s=>({queued:'排隊中',claimed:'已領取',in_progress:'進行中',needs_approval:'待確認',blocked:'暫停中',completed:'已完成',done:'已完成',failed:'失敗',cancelled:'已取消'}[s]||s||'進行中');
+const __taskStatusLabel=s=>({queued:'排隊中',claimed:'已領取',in_progress:'進行中',needs_approval:'等GPT審核',blocked:'暫停中',completed:'已完成',done:'已完成',failed:'失敗',cancelled:'已取消'}[s]||s||'進行中');
 function __taipeiDate(v){if(!v)return '';const d=new Date(v);if(isNaN(d))return '';try{return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);}catch(e){return d.toISOString().slice(0,10);}}
 function kpiData(){
  const tasks=(__cloudTasks||[]).filter(t=>t&&typeof t==='object');
  const today=__taipeiDate(new Date());
  const todayTasks=tasks.filter(t=>t.status!=='completed'&&t.status!=='done'&&__taipeiDate(t.created_at||t.createdAt||t.updated_at||t.updatedAt)===today);
- const pending=tasks.filter(t=>t.status==='needs_approval');
+ const ownerWait=t=>{const ip=t.input_payload||{},op=t.output_payload||{};return t.owner_approval_required===true||t.requires_owner_approval===true||ip.requires_owner_approval===true||ip.owner_approval_required===true||op.owner_approval_required===true;};
+ /* 待確認只放真的等闆娘確認的；等GPT審核/重做中歸運作中，已驗收歸已完成 */
+ const pending=tasks.filter(t=>t.status==='needs_approval'&&ownerWait(t));
  const done=tasks.filter(t=>t.status==='completed'||t.status==='done');
- const activeTasks=tasks.filter(t=>t.status==='claimed'||t.status==='in_progress');
+ const activeTasks=tasks.filter(t=>t.status==='claimed'||t.status==='in_progress'||t.status==='blocked'||(t.status==='needs_approval'&&!ownerWait(t)));
  const people=[];const seen=new Set();
  activeTasks.forEach(t=>{const k=String(t.assigned_agent||t.assignedAgent||t.agentId||'');if(!seen.has(k)){seen.add(k);people.push({name:__assigneeName(k),tasks:activeTasks.filter(x=>String(x.assigned_agent||x.assignedAgent||x.agentId||'')===k)});}});
  return {tasks,todayTasks,pending,done,activeTasks,people,loaded:__cloudTasks!==null};
