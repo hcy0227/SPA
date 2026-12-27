@@ -874,8 +874,9 @@
   // 統一聊天訊息格式：修正模型常見的字面 \\n、JSON 物件與過長連續字串。
   function normalizeOfficeText(value) {
     let text = String(value == null ? '' : value);
-    text = text.replace(/\\\\r\\\\n/g, '\\n').replace(/\\\\n/g, '\\n').replace(/\\\\r/g, '\\n');
-    text = text.replace(/\\r\\n?/g, '\\n').replace(/[\\t ]+\\n/g, '\\n').replace(/\\n{3,}/g, '\\n\\n').trim();
+    // Convert literal escaped line breaks from model output into real line breaks.
+    text = text.replace(/\\r\\n/g, '\n').replace(/\\n/g, '\n').replace(/\\r/g, '\n');
+    text = text.replace(/\r\n?/g, '\n').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
     if ((text.startsWith('{') && text.endsWith('}')) || (text.startsWith('[') && text.endsWith(']'))) {
       try {
         const parsed = JSON.parse(text);
