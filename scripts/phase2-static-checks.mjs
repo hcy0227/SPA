@@ -174,7 +174,7 @@ test("Phase 3 structured JSON calls use provider JSON mode", async () => {
   const bridge = await read("../supabase/functions/beauty-spa-ai-bridge/index.ts");
   const helper = bridge.match(/async function callGptJsonModel\([\s\S]*?\n\}/)?.[0] ?? "";
   assert.match(helper, /\/chat\/completions/);
-  assert.match(helper, /response_format: \{ type: "json_object" \}/);
+  assert.match(helper, /response_format: \{ type: "json_schema"/);
   assert.match(helper, /max_completion_tokens: 4200/);
   assert.match(helper, /choices\?\.\[0\]\?\.message\?\.content/);
 });
