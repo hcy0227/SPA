@@ -1,10 +1,11 @@
 openapi: 3.1.0
 info:
   title: 美瑀SPA美學 AI Bridge
-  version: 2.1.0
+  version: 2.2.0
   description: >
     Muse/ChatGPT agent bridge for shared memory, task lifecycle, and persistent task-thread conversation.
-    Muse MUST call send_message after claim_task, when blocked or needing GPT input, and after delivery. Use the same task_id for every message in a task conversation. GPT replies are written to that same thread.
+    All messages visible to the owner or another agent MUST be natural, clear Traditional Chinese, like helpful coworkers speaking face to face. Start with the point, then explain context, completed work, next step, or the question that needs help. Never put JSON, code, API/HTTP payloads, database columns, function names, task IDs, event keys, hashes, version strings, raw stack traces, or internal status labels in chat messages. Keep technical evidence in add_log/details and structured result records, not in send_message. Explain technical issues in plain language when the owner asks.
+    Muse MUST call send_message after claim_task, when blocked or needing GPT input, and after delivery. Use the same task_id for every message in a task conversation. GPT replies are written to that same thread. Read list_task_messages before continuing after a GPT reply or resuming an interrupted task.
     Configure the existing agent token as an HTTP Bearer credential in the connector.
     Never place the token in this OpenAPI document.
 servers:
@@ -16,13 +17,19 @@ paths:
       summary: Execute an authenticated AI Office bridge action
       description: >
         Use action to select the operation. claim_task/start_task/add_result
-        need task_id. For every claimed task, Muse must post an immediate send_message
+        need task_id. For every claimed task, Muse must post an immediate natural-language
         check-in to that task thread; during execution it must post meaningful progress,
-        blockers/questions for GPT, and a final delivery message. Use a unique stable
-        client_message_id per message to prevent duplicates. GPT review/rework is posted
-        in the same thread. Do not send heartbeat-only chat spam. propose_memory needs
-        request_key and only creates a pending proposal; never approve it or complete
-        tasks without owner review. memory_list returns approved memories only.
+        blockers/questions for GPT, and a final delivery message. Every visible message
+        must read like ordinary coworker conversation in Traditional Chinese. Never
+        expose code, JSON, API names, task IDs, event keys, database fields, raw errors,
+        or internal state labels in chat. Put technical evidence in add_log/details or
+        structured result records only. Use a unique stable client_message_id per message
+        to prevent duplicates. GPT review and requests for revision are posted in the
+        same thread using plain language such as "我看過成果了，這幾處需要再補充".
+        Do not send heartbeat-only chat spam. Muse must read list_task_messages before
+        continuing from GPT's reply. propose_memory needs request_key and only creates
+        a pending proposal; never approve it or complete tasks without owner review.
+        memory_list returns approved memories only.
       security:
         - BearerAuth: []
       requestBody:
@@ -125,7 +132,7 @@ paths:
                 message:
                   type: string
                   maxLength: 12000
-                  description: Message text for send_message, add_log, or submit_for_review.
+                  description: Human-readable Traditional Chinese message for send_message; keep technical diagnostics in add_log/details, never in chat.
                 before:
                   type: string
                   format: date-time
