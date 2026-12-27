@@ -12,9 +12,13 @@ create table if not exists ai_ops.office_members (
 
 -- Bootstrap the already-established office account(s) from existing private snapshots.
 -- No snapshot or user data is deleted or overwritten.
+-- Grant initial owner access only to the earliest existing office snapshot account.
+-- Additional members must be explicitly added by an existing owner/admin workflow.
 insert into ai_ops.office_members (user_id, role)
 select user_id, 'owner'
 from ai_ops.office_snapshots
+order by updated_at asc, user_id asc
+limit 1
 on conflict (user_id) do nothing;
 
 alter table ai_ops.office_members enable row level security;
