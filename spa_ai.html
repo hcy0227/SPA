@@ -1512,7 +1512,7 @@ async function openTaskDetail(id,title){
   const isAwaitingReview=String(task.status||'').toLowerCase()==='needs_approval';
   const reviewable=isAwaitingReview&&hasReviewContent;
   if(isAwaitingReview&&!hasReviewContent)body='這筆任務目前標記為待審核，但系統尚未收到可供核准的成果。請先要求負責 AI 補交成果，暫時不要核准。';
-  card.innerHTML=\`<h3>\${esc(title||'任務成果')}</h3><div class="sub">\${reviewable?'這份成果正在等待闆娘審核。請確認內容後選擇核准或要求補做。':'內部工作成果 · 對外發布或客戶聯繫仍須闆娘核准'}</div><div class="taskDetail">\${esc(body)}</div><div class="modalBtns">\${reviewable?'<button class="mBtn danger" id="kRework">要求補做</button><button class="mBtn primary" id="kApprove">核准完成</button>':''}<button class="mBtn ghost" id="kClose">關閉</button></div>\`;
+  card.innerHTML=\`<h3>\${esc(title||'任務成果')}</h3><div class="sub">\${reviewable?'這份成果正在等待闆娘審核。請確認內容後選擇核准或要求補做。':'內部工作成果 · 對外發布或客戶聯繫仍須闆娘核准'}</div><div class="taskDetail">\${esc(body)}</div><div class="modalBtns">\${isAwaitingReview?'<button class="mBtn danger" id="kRework">要求補做</button>'+(hasReviewContent?'<button class="mBtn primary" id="kApprove">核准完成</button>':''):''}<button class="mBtn ghost" id="kClose">關閉</button></div>\`;
   document.getElementById('kClose').onclick=closeModal;
   const approve=document.getElementById('kApprove');
   if(approve)approve.onclick=async()=>{if(!window.__reviewCloudTask){alert('審核服務尚未載入，請重新整理後再試。');return;}approve.disabled=true;try{await window.__reviewCloudTask(id,'approve');closeModal();alert('已核准，任務狀態已更新。');}catch(e){approve.disabled=false;alert('核准失敗：'+(e.message||e));}};
@@ -2380,6 +2380,6 @@ renderActivityRow();renderStage();renderSide();renderChat();saveNow(true);
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.min.js"></script>
 <script src="spa_ai_life.js?v=20261227-memnoadd1"></script>
-<script src="spa_ai_cloud.js?v=20261228-chatformat2"></script>
+<script src="spa_ai_cloud.js?v=20261228-taskreview1"></script>
 <script src="spa_ai_sprite.js?v=20261227-memnoadd1"></script>
 </body></html>
