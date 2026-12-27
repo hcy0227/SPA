@@ -1088,13 +1088,14 @@
     try {
       if (onStatus) onStatus('working');
       const result = await api({ action: 'gpt_chat', message, history });
-      pushMessage('gpt', result.reply || 'GPT 沒有回傳文字，請再試一次。');
+      if (!result.reply) { if (onStatus) onStatus('failed'); return false; }
+      pushMessage('gpt', result.reply);
       poseDone('gpt');
       if (onStatus) onStatus('done');
       return true;
     } catch (e) {
       console.warn('[美瑀SPA GPT chat]', e);
-      pushMessage('gpt', 'GPT 目前暫時無法回覆，闆娘可以稍後再試。這次沒有收到 GPT 回覆。');
+      // GPT 不在時不回覆闆娘（2026-12-28 闆娘指定），只留狀態列。
       if (onStatus) onStatus('failed');
       return false;
     } finally {
@@ -1129,7 +1130,7 @@
       poseDone('gpt');
     } catch (e) {
       console.warn('[美瑀SPA GPT planning]', e);
-      pushMessage('gpt', 'GPT 目前暫時無法完成規劃，因此這次沒有交接給毛毛，也沒有開始執行。');
+      // GPT 不在時不回覆闆娘，也不盲目派工。
       if (onStatus) onStatus('failed');
       return false;
     } finally { hideTyping('gpt'); }
@@ -1168,7 +1169,7 @@
             poseDone('gpt');
           } catch (e) {
             console.warn('[美瑀SPA GPT review]', e);
-            pushMessage('gpt', '成果已取得，但 GPT 目前暫時無法完成自動驗收；這份成果仍未通過驗收。');
+            // GPT 不在時不回覆闆娘；成果狀態仍由下方標示為未驗收。
           } finally { hideTyping('gpt'); }
         }
         if (result.status === 'needs_approval') showTaskReview(taskId, result.status, result.hasResult);
@@ -1244,7 +1245,7 @@
     } else if (target === 'gpt') {
       status('GPT：思考中…');
       const ok = await sendToGpt(messageForAi, history, null);
-      status(ok ? 'GPT：已連線 ✓' : 'GPT：暫時無法回覆');
+      status(ok ? 'GPT：已連線 ✓' : 'GPT：暫時不在');
     } else {
       status('毛毛：任務派送中…');
       const ok = await sendToMaomao(messageForAi, history, s2 => {
