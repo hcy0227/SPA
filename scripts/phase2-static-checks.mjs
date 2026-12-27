@@ -315,3 +315,12 @@ test("Content editor enforces four Threads body lengths of 80 to 140 characters"
   assert.match(bridge, /body\.length < 80 \|\| body\.length > 140/);
   assert.match(bridge, /each of 4 Threads正文 must be 80-140 characters/);
 });
+
+
+test("Customer experience SOP blocks invented hours, staff, health data, commercial terms and schedules", async () => {
+  const bridge = await read("../supabase/functions/beauty-spa-ai-bridge/index.ts");
+  assert.match(bridge, /profile\.key === "customer_experience"/);
+  assert.match(bridge, /健康問卷\|過敏史\|病史\|用藥/);
+  assert.match(bridge, /customer experience SOP contains invented business rules/);
+  assert.match(bridge, /不得自行編造營業時間、預約平台、員工\/部門/);
+});
