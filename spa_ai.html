@@ -1306,21 +1306,31 @@ function renderActivityRow(){/* 活動按鈕已移除：狀態由任務／聊天
 let __cloudTasks=null;
 window.__setCloudTasks=function(list){__cloudTasks=Array.isArray(list)?list:[];try{renderSide();}catch(e){}};
 const __assigneeName=a=>({muse:'毛毛',maomao:'毛毛',chatgpt:'GPT',gpt:'GPT',boss:'闆娘',owner:'闆娘'}[String(a||'').toLowerCase()]||(a?String(a):'未指派'));
-const __taskStatusLabel=s=>({queued:'排隊中',claimed:'已領取',in_progress:'進行中',stale:'逾時未回報',needs_approval:'待確認',blocked:'暫停中',completed:'已完成',done:'已完成',failed:'失敗',cancelled:'已取消'}[s]||s||'進行中');
+const __taskStatusLabel=s=>({queued:'排隊中',claimed:'已領取',in_progress:'進行中',stale:'逾時未回報',needs_approval:'待 GPT 審核',blocked:'待補做／暫停',completed:'已完成',done:'已完成',failed:'失敗',cancelled:'已取消'}[s]||s||'進行中');
 function __taipeiDate(v){if(!v)return '';const d=new Date(v);if(isNaN(d))return '';try{return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);}catch(e){return d.toISOString().slice(0,10);}}
 function __payloadObject(v){if(v&&typeof v==='object')return v;if(typeof v==='string'){try{const x=JSON.parse(v);return x&&typeof x==='object'?x:{};}catch(e){return {};}}return {};}
-function __ownerApprovalRequired(t){const ip=__payloadObject(t.input_payload),op=__payloadObject(t.output_payload);return t.owner_approval_required===true||t.requires_owner_approval===true||ip.requires_owner_approval===true||ip.owner_approval_required===true||op.requires_owner_approval===true||op.owner_approval_required===true;}
+function __truthyFlag(v){return v===true||v===1||String(v).toLowerCase()==='true';}
+function __ownerApprovalRequired(t){const ip=__payloadObject(t.input_payload),op=__payloadObject(t.output_payload);return __truthyFlag(t.owner_approval_required)||__truthyFlag(t.requires_owner_approval)||__truthyFlag(ip.requires_owner_approval)||__truthyFlag(ip.owner_approval_required)||__truthyFlag(op.requires_owner_approval)||__truthyFlag(op.owner_approval_required);}
 function __taskStatus(t){return String(t.display_status||t.status||'').toLowerCase();}
+function __hasOutput(t){const p=__payloadObject(t.output_payload);return Object.keys(p).length>0||t.has_result===true;}
 function kpiData(){
  const tasks=(__cloudTasks||[]).filter(t=>t&&typeof t==='object');
  const today=__taipeiDate(new Date());
- /* 今日任務以台灣日期的建立日計算，包含今日已完成及待確認項目 */
+ /* 今日任務只看台灣時區建立日期，與任務目前狀態無關。 */
  const todayTasks=tasks.filter(t=>__taipeiDate(t.created_at||t.createdAt)===today);
- /* 待確認優先辨識實際的闆娘核准旗標，不受任務是否已完成 GPT 審核影響 */
- const pending=tasks.filter(t=>__ownerApprovalRequired(t)||__taskStatus(t)==='needs_approval');
- const done=tasks.filter(t=>(t.status==='completed'||t.status==='done')&&!__ownerApprovalRequired(t));
- /* 運作中只計算真正排隊或執行中的任務；逾時、暫停、待確認不冒充正在運作 */
- const activeTasks=tasks.filter(t=>['queued','claimed','in_progress'].includes(__taskStatus(t))&&!pending.includes(t));
+ /* 待確認只代表需要闆娘核准；GPT 審核中的任務不可混進來。 */
+ const pending=tasks.filter(t=>__ownerApprovalRequired(t)&&__taskStatus(t)!=='cancelled');
+ /* 已完成需排除仍待闆娘核准的交付物。 */
+ const done=tasks.filter(t=>['completed','done'].includes(__taskStatus(t))&&!pending.includes(t));
+ /* GPT 審核中的成果（needs_approval）仍屬工作流程；被退回且已有成果可補做的任務也列入運作中。 */
+ const activeTasks=tasks.filter(t=>{
+  const st=__taskStatus(t),ownerPending=pending.includes(t);
+  if(ownerPending)return false;
+  if(['queued','claimed','in_progress'].includes(st))return true;
+  if(st==='needs_approval'&&__hasOutput(t))return true;
+  if(st==='blocked'&&__hasOutput(t)&&__payloadObject(t.input_payload).requires_gpt_review===true)return true;
+  return false;
+ });
  return {tasks,todayTasks,pending,done,activeTasks,people:[],loaded:__cloudTasks!==null};
 }
 function taskTitle(a){const key={maomao:'muse',gpt:'chatgpt',boss:'boss'}[a.id]||a.id;const t=(__cloudTasks||[]).find(x=>['queued','claimed','in_progress'].includes(__taskStatus(x))&&String(x.assigned_agent||x.assignedAgent||x.agentId||'').toLowerCase()===key);return t?(t.title||'雲端任務'):'尚無任務';}
@@ -1514,7 +1524,7 @@ function openKpi(kind){
   body=__kpi.activeTasks.length?__kpi.activeTasks.map(taskItem).join(''):empty('目前沒有排隊或執行中的任務');
  }else if(kind==='tasks'){
   title='今日任務';
-  body=__kpi.todayTasks.length?__kpi.todayTasks.map(taskItem).join(''):empty('今天沒有未完成任務');
+  body=__kpi.todayTasks.length?__kpi.todayTasks.map(taskItem).join(''):empty('今天尚未建立任務');
  }else if(kind==='pending'){
   title='待確認';
   body=__kpi.pending.length?__kpi.pending.map(taskItem).join(''):empty('目前沒有待確認項目');
