@@ -777,6 +777,7 @@
 
   async function refreshHealth() {
     refreshCloudTasks();
+    refreshWorkLogs();
     try {
       const h = await api({ action: 'health' });
       if (!h.gptConfigured) status('雲端✓ GPT待設定');
