@@ -105,7 +105,7 @@
       status('雲端：未登入');
       const redirectError = authRedirectError();
       if (redirectError) {
-        hint('登入驗證未完成：' + decodeURIComponent(redirectError.replace(/\+/g, ' ')) +
+        hint('登入驗證未完成：' + redirectError +
           '。請在原本開啟 AI 辦公室的 Safari 瀏覽器中重新操作。');
       }
       openLogin();
