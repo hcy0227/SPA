@@ -15,7 +15,7 @@ const dbUrl = Deno.env.get("SUPABASE_DB_URL");
 if (!dbUrl) throw new Error("SUPABASE_DB_URL is not configured");
 const sql = postgres(dbUrl, { max: 1, prepare: false });
 const json = (value: unknown) => sql.json(value as any);
-const BRIDGE_VERSION = "2026-12-27-office-phase3-json-mode-1";
+const BRIDGE_VERSION = "2026-12-27-office-phase4-review-lock-1";
 
 const SPECIALIST_PROFILES: Record<string, { name: string; instructions: string }> = {
   marketing_strategy: {
@@ -461,14 +461,21 @@ Deno.serve(async (req: Request) => {
           )
         order by t.updated_at asc limit 1`;
       if (reviewable.length) {
-        const task = reviewable[0];
+        const candidate = reviewable[0];
+        // Reserve the review slot before calling the model so overlapping Muse/GPT ticks
+        // cannot generate duplicate formal review results for the same task.
+        const reserved = await sql`update ai_ops.tasks set status = 'in_progress', updated_at = now(), last_heartbeat_at = now()
+          where id = ${candidate.id} and status = 'needs_approval' returning *`;
+        if (!reserved.length) return reply({ ok: true, action_taken: "review_conflict", task_id: candidate.id, tick_started_at: tickStartedAt });
+        const task = reserved[0];
+        await insertLog(task.id, "chatgpt", "gpt_review_started", "GPT 已保留審核工作，正在依正式交付證據判定。", { tick_started_at: tickStartedAt });
         const [logs, results] = await Promise.all([
           sql`select actor, event_type, message, details, created_at from ai_ops.task_logs where task_id = ${task.id} order by created_at`,
           sql`select agent, result_type, content, created_at from ai_ops.results where task_id = ${task.id} order by created_at`,
         ]);
         const childIds = task.input_payload?.workflow === "coordinate_specialists" && Array.isArray(task.input_payload?.specialist_task_ids)
           ? task.input_payload.specialist_task_ids.slice(0, 4) : [];
-        const childTasks = childIds.length ? await `
+        const childTasks = childIds.length ? await sql`
           select t.id, t.title, t.status, t.assigned_agent, t.output_payload,
             coalesce((select json_agg(json_build_object('agent', r.agent, 'result_type', r.result_type, 'content', r.content, 'created_at', r.created_at) order by r.created_at)
               from ai_ops.results r where r.task_id = t.id), '[]'::json) as results,
@@ -486,12 +493,12 @@ Deno.serve(async (req: Request) => {
           );
         } catch (error) {
           const message = error instanceof Error ? error.message : "GPT review model failed";
-          const prior = await `select count(*)::int as count from ai_ops.task_logs where task_id = ${task.id} and event_type = 'review_retry_scheduled'`;
+          const prior = await sql`select count(*)::int as count from ai_ops.task_logs where task_id = ${task.id} and event_type = 'review_retry_scheduled'`;
           const reviewAttempt = Number((prior[0] as any)?.count ?? 0) + 1;
           const shouldRetryReview = reviewAttempt <= 3;
-          if (!shouldRetryReview) {
-            await `update ai_ops.tasks set status = 'blocked', updated_at = now(), last_heartbeat_at = null where id = ${task.id} and status = 'needs_approval'`;
-          }
+          const retryStatus = shouldRetryReview ? "needs_approval" : "blocked";
+          await sql`update ai_ops.tasks set status = ${retryStatus}, updated_at = now(), last_heartbeat_at = null
+            where id = ${task.id} and status = 'in_progress'`;
           await insertLog(task.id, "chatgpt", shouldRetryReview ? "review_retry_scheduled" : "blocked", message,
             { review_attempt: reviewAttempt, max_review_attempts: 3, next_status: shouldRetryReview ? "needs_approval" : "blocked" });
           return reply({ ok: false, action_taken: shouldRetryReview ? "gpt_review_retry_scheduled" : "gpt_review_blocked",
@@ -509,7 +516,7 @@ Deno.serve(async (req: Request) => {
             completed_at = case when ${nextStatus} = 'completed' then now() else null end,
             attempts = case when ${nextStatus} = 'queued' then attempts + 1 else attempts end,
             last_heartbeat_at = null
-          where id = ${task.id} and status = 'needs_approval' returning *`;
+          where id = ${task.id} and status = 'in_progress' returning *`;
         if (!updated.length) return reply({ ok: true, action_taken: "review_conflict", task_id: task.id, tick_started_at: tickStartedAt });
         await insertLog(task.id, "chatgpt", "gpt_review", note, { decision, improvements, result_id: result.id, model: model.model, response_id: model.response_id });
         return reply({ ok: true, action_taken: "gpt_review", task: updated[0], review, review_result_id: result.id, tick_started_at: tickStartedAt });
