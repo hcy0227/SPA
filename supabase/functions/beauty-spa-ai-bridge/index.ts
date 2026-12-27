@@ -449,7 +449,7 @@ Deno.serve(async (req: Request) => {
           const parsed = parseModelJson(model.text);
           const deliverable = String(parsed.deliverable ?? "").trim();
           if (!deliverable) throw new Error("Specialist returned no deliverable");
-          const ownerGate = payload.requires_owner_approval === true || parsed.owner_approval_required === true;
+          const ownerGate = payload.requires_owner_approval === true || parsed.owner_approval_required === true || ["content_editor", "customer_experience"].includes(profile.key);
           const specialistResult = {
             specialist_role: profile.key,
             specialist_name: profile.name,
