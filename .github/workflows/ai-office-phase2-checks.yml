@@ -1,4 +1,4 @@
-name: AI Office Phase 2 checks
+name: AI Office Phase 2–3 checks
 
 on:
   pull_request:
@@ -33,7 +33,7 @@ jobs:
       - name: Validate office JavaScript syntax
         run: node --check spa_ai_cloud.js
 
-      - name: Run Phase 2 static regression tests
+      - name: Run AI Office static regression tests
         run: node --test scripts/phase2-static-checks.mjs
 
       - name: Validate schedule JSON

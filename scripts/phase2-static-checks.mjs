@@ -104,3 +104,39 @@ test("single-agent GPT and Muse modes remain available", async () => {
   assert.match(cloud, /target === 'gpt'[\s\S]*?sendToGpt\(message, history/);
   assert.match(cloud, /sendToMaomao\(message, history/);
 });
+
+
+test("Phase 3 registers real model-backed specialist roles with bounded scopes", async () => {
+  const bridge = await read("../supabase/functions/beauty-spa-ai-bridge/index.ts");
+  for (const role of ["marketing_strategy", "content_editor", "customer_experience", "operations_analyst", "brand_guardian"]) {
+    assert.ok(bridge.includes(role), "missing role " + role);
+  }
+  assert.match(bridge, /function specialistProfile\(role: unknown\)/);
+  assert.match(bridge, /callGptModel\([\s\S]*?profile\.instructions/);
+  assert.match(bridge, /specialist_deliverable/);
+  assert.match(bridge, /status = 'needs_approval'/);
+});
+
+test("Phase 3 planner creates idempotent specialist work packages and a Muse coordinator", async () => {
+  const bridge = await read("../supabase/functions/beauty-spa-ai-bridge/index.ts");
+  assert.match(bridge, /specialist_tasks/);
+  assert.match(bridge, /workflow: "specialist_work"/);
+  assert.match(bridge, /workflow: "coordinate_specialists"/);
+  assert.match(bridge, /-specialist-/);
+  assert.match(bridge, /-muse-coordinator/);
+  assert.match(bridge, /specialist_task_ids/);
+});
+
+test("specialist work receives a separate evidence-based GPT review", async () => {
+  const bridge = await read("../supabase/functions/beauty-spa-ai-bridge/index.ts");
+  assert.match(bridge, /t\.assigned_agent = 'chatgpt' and t\.input_payload->>'workflow' = 'specialist_work'/);
+  assert.match(bridge, /insertResult\(task\.id, "chatgpt", review, "gpt_review"\)/);
+  assert.match(bridge, /decision === "approve"/);
+});
+
+test("customer-facing content and customer-care templates retain owner approval gates", async () => {
+  const bridge = await read("../supabase/functions/beauty-spa-ai-bridge/index.ts");
+  assert.match(bridge, /\["content_editor", "customer_experience"\]\.includes\(profile\.key\)/);
+  assert.match(bridge, /對外發布、傳送或實際套用前必須取得闆娘核准/);
+  assert.match(bridge, /不得執行公開發布、廣告投放、客戶聯繫/);
+});
