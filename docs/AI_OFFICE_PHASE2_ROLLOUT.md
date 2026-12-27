@@ -21,6 +21,17 @@ This PR prepares the Phase 2 implementation only. It does not apply SQL to the l
 - Keep the `ai_ops` schema private; do not grant browser roles direct table access.
 - ChatGPT product Memory is not directly accessible to this API. Only content explicitly entered in the office memory tab or explicitly proposed through the authenticated agent bridge can be shared. Direct automatic synchronization from this ChatGPT conversation still requires a supported connector/action and is not claimed by this PR.
 
+### Agent bridge action payloads
+
+- Read approved memory: `{"action":"memory_list"}`
+- Propose a new memory: `{"action":"propose_memory","proposal_action":"create","memory_key":"brand.voice","category":"品牌偏好","title":"品牌語氣","content":"...","request_key":"unique-operation-id"}`
+- Propose an update: include `proposal_action:"update"`, `target_knowledge_id`, and the current `expected_version`.
+- Heartbeat: `{"action":"heartbeat","task_id":"..."}`
+- Submit for owner review: `{"action":"submit_for_review","task_id":"...","message":"成果已整理，等待審核"}`
+- Stale-task check: `{"action":"sweep_stale_tasks"}`
+
+After this PR is approved and deployed, the Muse Custom Connector schema must be updated to expose these actions. For work that needs owner/GPT review, Muse should use `submit_for_review`; `complete_task` remains for work that does not require a separate review.
+
 ## Task lifecycle
 
 Use the existing supported states: `queued`, `claimed`, `in_progress`, `blocked`, `needs_approval`, `completed`, `failed`, `cancelled`.
