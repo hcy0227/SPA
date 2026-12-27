@@ -666,7 +666,7 @@ Deno.serve(async (req: Request) => {
           if (profile.key === "content_editor" && (/(進行|完成|安排|提供|包含|會做).{0,6}(肌膚|皮膚)?(評估|檢測|問診|診斷)/.test(deliverable) || /(小林|某位顧客|真實顧客故事|顧客見證|前後對比|抽獎|贈品|挑戰獎勵)/.test(deliverable))) {
             throw new Error("Specialist deliverable quality invalid: content editor output contains unsupported medical/customer-case/promotion claims");
           }
-          if (profile.key === "customer_experience" && /(營業時間|工作時間|08:00|20:00|預約編號|健康問卷|過敏史|病史|用藥|客戶檔案|客服人員|前台人員|部門|員工人數|24 小時|48 小時|小禮物|試用包|回購優惠|折扣|贈品|發票|付款|Google 表單|每週一|每月一次|每季度|平均評分|4\\.0|10 次|正式啟用|2027\\/01)/.test(deliverable)) {
+          if (profile.key === "customer_experience" && /(營業時間|工作時間|08:00|20:00|預約編號|健康問卷|過敏史|病史|用藥|客戶檔案|客服人員|前台人員|部門|員工人數|24 小時|48 小時|小禮物|試用包|回購優惠|折扣|贈品|發票|付款|Google 表單|每週一|每月一次|每季度|平均評分|4\.0|10 次|正式啟用|2027\/01)/.test(deliverable)) {
             throw new Error("Specialist deliverable quality invalid: customer experience SOP contains invented business rules, sensitive data collection or unapproved commercial details");
           }
           if (profile.key === "content_editor") {
