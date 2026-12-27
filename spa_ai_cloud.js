@@ -198,6 +198,22 @@
     (remote || []).forEach(x => { if (x && x.id != null) map.set(String(x.id), x); });
     return [...map.values()];
   }
+  function normalizeSnapshotPayload(payload) {
+    let value = payload;
+    if (typeof value === 'string') {
+      try { value = JSON.parse(value); }
+      catch (_) { throw new Error('雲端舊版資料格式無法解析，已停止合併以保護資料。'); }
+    }
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+      throw new Error('雲端同步資料格式不正確，已停止合併以保護資料。');
+    }
+    const clean = {};
+    Object.keys(value).forEach(key => {
+      // Older sync versions accidentally expanded a JSON string into character-index keys.
+      if (!/^(0|[1-9]\\d*)$/.test(key)) clean[key] = value[key];
+    });
+    return clean;
+  }
   function mergeState(remote, local) {
     const out = Object.assign({}, remote || {}, local || {});
     out.agents = mergeArrayById(remote && remote.agents, local && local.agents);
@@ -235,13 +251,16 @@
     status('雲端：讀取中…');
     try {
       const remote = await api({ action: 'sync_load' });
+      // Clean local state too: a prior failed merge may have left character-index keys in memory.
+      state = normalizeSnapshotPayload(state);
       if (remote.snapshot) {
         revision = Number(remote.snapshot.revision || 0);
-        const merged = mergeState(remote.snapshot.payload, state);
+        const remotePayload = normalizeSnapshotPayload(remote.snapshot.payload);
+        const merged = mergeState(remotePayload, state);
         state = merged;
         renderStage(); renderSide(); renderChat(); saveNow(true);
         const mergedText = snapshotText();
-        const remoteText = JSON.stringify(remote.snapshot.payload || {});
+        const remoteText = JSON.stringify(remotePayload);
         lastSynced = remoteText;
         if (mergedText !== remoteText) await saveCloud(mergedText);
       } else {
