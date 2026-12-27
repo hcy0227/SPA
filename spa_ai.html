@@ -1405,7 +1405,7 @@ function renderSide(){
  const __kgBox0=document.querySelector('#sec-org .kgWrap')?document.querySelector('#sec-org .kgWrap').closest('.orgBox'):null;
  const __kgBox=(__kgBox0&&__kgBox0.querySelector('.kgSvg')&&__kgBox0.querySelector('.kgSvg').dataset.kgLayout===__kgCur)?__kgBox0:null;
  const __kpi=kpiData();
- const active=__kpi.people.length;
+ const active=__kpi.activeTasks.length;
  const done=__kpi.done.length;
  const pending=__kpi.pending.length;
  const depts=[['社群經營','毛毛'],['預約處理','毛毛'],['顧客關懷','毛毛'],['實際執行','毛毛'],['企劃策略','GPT'],['成果審核','GPT']].concat(state.agents.filter(a=>a.id!=='maomao'&&a.id!=='gpt'&&a.id!=='boss').map(a=>[a.role,a.name]));
@@ -1506,7 +1506,7 @@ async function openTaskDetail(id,title){
 
 function openKpi(kind){
  const __kpi=kpiData();
- const taskItem=t=>`<button type="button" class="kpiItem" data-task-id="${esc(t.id||'')}"><b>${esc(t.title||'雲端任務')}</b><small>負責人：${esc(__assigneeName(t.assigned_agent||t.assignedAgent||t.agentId))} · ${esc(__taskStatusLabel(t.status))} · 點開看成果</small></button>`;
+ const taskItem=t=>`<button type="button" class="kpiItem" data-task-id="${esc(t.id||'')}"><b>${esc(t.title||'雲端任務')}</b><small>負責人：${esc(__assigneeName(t.assigned_agent||t.assignedAgent||t.agentId))} · ${esc(__taskStatusLabel(t.display_status||t.status))} · 點開看成果</small></button>`;
  const empty=msg=>`<div class="kpiEmpty">${__kpi.loaded?msg:'登入雲端後同步任務…'}</div>`;
  let title='',body='';
  if(kind==='active'){
