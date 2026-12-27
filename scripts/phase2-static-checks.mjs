@@ -222,3 +222,15 @@ test("GPT waits to review Muse coordinator until specialist children are termina
   assert.match(bridge, /specialist_children: childTasks/);
   assert.match(bridge, /where t\.id = any\(\$\{childIds\}::uuid\[\]\)/);
 });
+
+
+test("Specialist tasks inherit parent business context and enforce substantive grounded deliverables", async () => {
+  const bridge = await read("../supabase/functions/beauty-spa-ai-bridge/index.ts");
+  assert.match(bridge, /source_context: \{/);
+  assert.match(bridge, /parent_task_description: String\(task\.description/);
+  assert.match(bridge, /source_context: payload\.source_context/);
+  assert.match(bridge, /deliverable\.length < 300/);
+  assert.match(bridge, /minLength: 300/);
+  assert.match(bridge, /Specialist deliverable quality invalid/);
+  assert.match(bridge, /evidence: \[/);
+});
