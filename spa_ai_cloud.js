@@ -43,6 +43,19 @@
     'body.kb-open #aiCloudDock{display:none}' +
     '@media(max-width:900px){body:not(.collapsed) #aiCloudDock{display:none}}' +
     '#aiCloudToast{position:fixed;z-index:320;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 56px);max-width:min(92vw,420px);background:#66866c;color:#fff;border-radius:999px;padding:10px 18px;font:700 14px/1.4 system-ui;box-shadow:0 8px 24px #0003;text-align:center;display:none}';
+
+  css.textContent +=
+    '#chatThread{scroll-behavior:smooth}' +
+    '#chatThread .msg .txt{white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;line-height:1.72;text-align:left;max-width:100%;font-kerning:normal}' +
+    '#chatThread .msg{max-width:min(88%,760px);min-width:0}' +
+    '#chatThread .msg .txt p{margin:0 0 8px}' +
+    '#chatThread .msg .txt p:last-child{margin-bottom:0}' +
+    '#chatThread .msg .txt ul,#chatThread .msg .txt ol{margin:6px 0 8px;padding-left:1.35em}' +
+    '#chatThread .msg .txt li{margin:3px 0}' +
+    '#chatThread .msg .txt pre{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}' +
+    '#chatThread .msg .txt code{overflow-wrap:anywhere}' +
+    '#chatThread .msg .txt .taskReviewActions{white-space:normal}';
+
   document.head.appendChild(css);
 
   const dock = document.createElement('div');
@@ -858,6 +871,30 @@
     bar.insertBefore(select, input);
   }
 
+  // 統一聊天訊息格式：修正模型常見的字面 \\n、JSON 物件與過長連續字串。
+  function normalizeOfficeText(value) {
+    let text = String(value == null ? '' : value);
+    text = text.replace(/\\\\r\\\\n/g, '\\n').replace(/\\\\n/g, '\\n').replace(/\\\\r/g, '\\n');
+    text = text.replace(/\\r\\n?/g, '\\n').replace(/[\\t ]+\\n/g, '\\n').replace(/\\n{3,}/g, '\\n\\n').trim();
+    if ((text.startsWith('{') && text.endsWith('}')) || (text.startsWith('[') && text.endsWith(']'))) {
+      try {
+        const parsed = JSON.parse(text);
+        if (parsed && typeof parsed === 'object') text = JSON.stringify(parsed, null, 2);
+      } catch (_) {}
+    }
+    return text;
+  }
+  function normalizeOfficeChat() {
+    if (!Array.isArray(state.chat)) return false;
+    let changed = false;
+    state.chat.forEach(m => {
+      if (!m || typeof m.text !== 'string') return;
+      const formatted = normalizeOfficeText(m.text);
+      if (formatted !== m.text) { m.text = formatted; changed = true; }
+    });
+    return changed;
+  }
+
   let officeMessagePoll = null;
   let officeMessageBusy = false;
   async function refreshOfficeMessages() {
@@ -871,13 +908,13 @@
         const id = "office_msg_" + row.id;
         if ((state.chat || []).some(m => m && m.id === id)) continue;
         const from = row.sender === "owner" ? "me" : row.sender === "chatgpt" ? "gpt" : row.sender === "muse" ? "maomao" : "system";
-        const body = String(row.body || "");
+        const body = normalizeOfficeText(row.body || "");
         const duplicate = (state.chat || []).some(m => m && m.from === from && String(m.text || "") === body && Math.abs(new Date(m.created_at || Date.now()).getTime() - new Date(row.created_at).getTime()) < 20000);
         if (duplicate) continue;
         state.chat.push({ id, from, text: body, created_at: row.created_at, thread_key: row.thread_key, task_id: row.task_id, message_type: row.message_type });
         changed = true;
       }
-      if (changed) { state.chat = state.chat.slice(-1000); renderChat(); saveNow(true); }
+      if (changed) { state.chat = state.chat.slice(-1000); normalizeOfficeChat(); renderChat(); saveNow(true); }
       window.__officeMessageCenter = { ok: true, count: data.messages.length, checked_at: new Date().toISOString() };
     } catch (e) {
       window.__officeMessageCenter = { ok: false, error: String(e && e.message || e), checked_at: new Date().toISOString() };
@@ -892,7 +929,7 @@
   function pushMessage(from, text, fixedId) {
     const id = fixedId || ('cloud_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,7));
     if ((state.chat || []).some(m => m && (m.id === id || (m.from === from && String(m.text || '') === String(text || '') && Math.abs(new Date(m.created_at || Date.now()).getTime() - Date.now()) < 20000)))) return;
-    state.chat.push({ id, from, text, created_at: new Date().toISOString() });
+    state.chat.push({ id, from, text: normalizeOfficeText(text), created_at: new Date().toISOString() });
     state.chat = state.chat.slice(-1000);
     renderChat(); saveNow(true);
   }
