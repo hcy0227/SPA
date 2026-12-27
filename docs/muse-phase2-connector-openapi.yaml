@@ -1,0 +1,159 @@
+openapi: 3.1.0
+info:
+  title: 美瑀SPA美學 AI Bridge
+  version: 2.0.0
+  description: >
+    Muse/ChatGPT agent bridge for shared memory and task lifecycle.
+    Configure the existing agent token as an HTTP Bearer credential in the connector.
+    Never place the token in this OpenAPI document.
+servers:
+  - url: https://vvsiridpvaovcafmfbvd.supabase.co/functions/v1
+paths:
+  /beauty-spa-ai-bridge:
+    post:
+      operationId: beautySpaAiBridge
+      summary: Execute an authenticated AI Office bridge action
+      description: >
+        Use the action field to select the operation. memory_list returns only
+        approved shared memories. propose_memory creates a pending proposal and
+        never writes authoritative memory until an owner approves it.
+        heartbeat and submit_for_review are limited to tasks assigned to the
+        authenticated agent. sweep_stale_tasks is restricted to the Muse agent.
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              required:
+                - action
+              properties:
+                action:
+                  type: string
+                  enum:
+                    - health
+                    - memory_list
+                    - propose_memory
+                    - heartbeat
+                    - submit_for_review
+                    - sweep_stale_tasks
+                    - create_task
+                    - list_tasks
+                    - get_task
+                    - claim_task
+                    - start_task
+                    - complete_task
+                    - add_log
+                    - add_result
+                task_id:
+                  type: string
+                  format: uuid
+                title:
+                  type: string
+                  maxLength: 200
+                description:
+                  type: string
+                task_type:
+                  type: string
+                assigned_agent:
+                  type: string
+                  enum: [chatgpt, muse]
+                priority:
+                  type: integer
+                  minimum: 1
+                  maximum: 5
+                input_payload:
+                  type: object
+                idempotency_key:
+                  type: string
+                  maxLength: 160
+                limit:
+                  type: integer
+                  minimum: 1
+                  maximum: 50
+                status:
+                  type: string
+                  enum:
+                    - queued
+                    - claimed
+                    - in_progress
+                    - blocked
+                    - needs_approval
+                    - completed
+                    - failed
+                    - cancelled
+                proposal_action:
+                  type: string
+                  enum: [create, update]
+                memory_key:
+                  type: string
+                  pattern: '^[a-z0-9][a-z0-9._-]{2,119}$'
+                  maxLength: 120
+                category:
+                  type: string
+                  maxLength: 80
+                content:
+                  description: Memory content for propose_memory, or result content for add_result.
+                source:
+                  type: string
+                  maxLength: 300
+                request_key:
+                  type: string
+                  maxLength: 160
+                target_knowledge_id:
+                  type: string
+                  format: uuid
+                expected_version:
+                  type: integer
+                  minimum: 1
+                message:
+                  type: string
+                  maxLength: 4000
+                output_payload:
+                  type: object
+                result_type:
+                  type: string
+                  default: text
+                artifact_url:
+                  type: string
+                  format: uri
+                event_type:
+                  type: string
+                details:
+                  type: object
+      responses:
+        '200':
+          description: Action completed successfully.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '201':
+          description: Resource created successfully.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          description: Invalid action payload.
+        '401':
+          description: Missing or invalid agent bearer token.
+        '403':
+          description: Agent is not allowed to perform this action.
+        '404':
+          description: Task not found.
+        '409':
+          description: Task or memory state conflict.
+        '500':
+          description: Bridge execution error.
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: opaque agent token
