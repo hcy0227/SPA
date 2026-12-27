@@ -442,9 +442,15 @@ Deno.serve(async (req: Request) => {
         if (payload.workflow === "specialist_work") {
           const profile = specialistProfile(payload.specialist_role);
           if (!profile) throw new Error("Unsupported specialist role; task blocked to prevent unregistered execution");
+          const approvedMemoryRows = await sql`select category, title, content from ai_ops.knowledge
+            where active = true and approval_status = 'approved' and visibility = 'shared'
+            order by updated_at desc limit 30`;
+          const approvedSharedContext = approvedMemoryRows.map((row: any) => ({
+            category: row.category, title: row.title, content: String(row.content ?? "").slice(0, 1200)
+          }));
           const model = await callGptModel(
             profile.instructions + " 你必須只產出內部交付成果，不得聲稱已使用未提供的外部工具、查詢未提供的即時資料、已發布內容或已聯絡客戶。對外內容只能標示為草稿。輸出純 JSON：{\"deliverable\":\"完整可交付成果\",\"evidence\":[\"本次實際使用的任務輸入或資料依據\"],\"limitations\":[\"限制或未查證事項\"],\"owner_approval_required\":true,\"next_steps\":[\"下一步\"]}",
-            JSON.stringify({ specialist: profile.name, title: task.title, description: task.description, input_payload: payload, approved_shared_context: [] }).slice(0, 14000),
+            JSON.stringify({ specialist: profile.name, title: task.title, description: task.description, input_payload: payload, approved_shared_context: approvedSharedContext }).slice(0, 14000),
           );
           const parsed = parseModelJson(model.text);
           const deliverable = String(parsed.deliverable ?? "").trim();
