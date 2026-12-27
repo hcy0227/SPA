@@ -14,7 +14,7 @@ const hex = (bytes: Uint8Array) =>
 const dbUrl = Deno.env.get("SUPABASE_DB_URL");
 if (!dbUrl) throw new Error("SUPABASE_DB_URL is not configured");
 const sql = postgres(dbUrl, { max: 1, prepare: false });
-const BRIDGE_VERSION = "2026-12-27-office-repair-2";
+const BRIDGE_VERSION = "2026-12-27-office-phase3-specialists-1";
 
 const SPECIALIST_PROFILES: Record<string, { name: string; instructions: string }> = {
   marketing_strategy: {
