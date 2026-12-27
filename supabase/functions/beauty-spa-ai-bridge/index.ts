@@ -57,8 +57,47 @@ function extractOutputText(data: any): string {
   return chunks.join("\n").trim();
 }
 function parseModelJson(text: string): any {
-  const cleaned = text.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
-  return JSON.parse(cleaned);
+  const cleaned = text.replace(/^\uFEFF/, "").trim()
+    .replace(/^\x60{3}(?:json)?\s*/i, "").replace(/\s*\x60{3}$/, "").trim();
+  try { return JSON.parse(cleaned); } catch (directError) {
+    const start = cleaned.indexOf("{");
+    if (start < 0) throw directError;
+    let depth = 0, quoted = false, escaped = false;
+    for (let i = start; i < cleaned.length; i++) {
+      const ch = cleaned[i];
+      if (quoted) {
+        if (escaped) escaped = false;
+        else if (ch === "\\") escaped = true;
+        else if (ch === '"') quoted = false;
+        continue;
+      }
+      if (ch === '"') quoted = true;
+      else if (ch === "{") depth++;
+      else if (ch === "}") {
+        depth--;
+        if (depth === 0) return JSON.parse(cleaned.slice(start, i + 1));
+      }
+    }
+    throw new Error("JSON object is incomplete or malformed: " + (directError instanceof Error ? directError.message : "parse error"));
+  }
+}
+async function callGptJsonModel(instructions: string, input: string) {
+  let lastError = "unknown JSON parse error";
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const repairInstruction = attempt === 1 ? "" :
+      "\n\n格式修正重試：上一輪輸出無法解析（" + lastError.slice(0, 300) +
+      "）。請重新完成相同工作，只輸出一個完整、合法的 JSON 物件；字串內換行必須跳脫，不要 Markdown、不要前後說明、不要省略必要欄位。";
+    const model = await callGptModel(instructions + repairInstruction, input);
+    try {
+      const parsed = parseModelJson(model.text);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("JSON root must be an object");
+      return { ...model, parsed, format_attempts: attempt };
+    } catch (error) {
+      lastError = error instanceof Error ? error.message : String(error);
+      if (attempt === 2) break;
+    }
+  }
+  throw new Error("JSON output invalid after 2 model attempts: " + lastError);
 }
 async function callGptModel(instructions: string, input: string) {
   const apiKey = Deno.env.get("GROQ_API_KEY") ?? Deno.env.get("AI_API_KEY") ?? Deno.env.get("OPENAI_API_KEY");
@@ -68,7 +107,7 @@ async function callGptModel(instructions: string, input: string) {
   const response = await fetch(apiBaseUrl + "/responses", {
     method: "POST",
     headers: { "Authorization": "Bearer " + apiKey, "Content-Type": "application/json" },
-    body: JSON.stringify({ model, instructions, input, max_output_tokens: 1200, reasoning: { effort: "low" }, store: false }),
+    body: JSON.stringify({ model, instructions, input, max_output_tokens: 4200, reasoning: { effort: "low" }, store: false }),
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error("GPT model request failed: " + response.status + " " + (data?.error?.code ?? "unknown"));
@@ -313,11 +352,11 @@ Deno.serve(async (req: Request) => {
           sql`select agent, result_type, content, created_at from ai_ops.results where task_id = ${task.id} order by created_at`,
         ]);
         const evidence = JSON.stringify({ task: { id: task.id, title: task.title, description: task.description, task_type: task.task_type, input_payload: task.input_payload, created_at: task.created_at, started_at: task.started_at }, logs, results }).slice(0, 16000);
-        const model = await callGptModel(
+        const model = await callGptJsonModel(
           "你是美瑀SPA美學 AI 辦公室的 GPT 正式審核者。只依原始任務、專業角色、log 與 result 證據審核，不可假設未記錄的工作已完成。若成果只是社群文案、活動企劃或關懷話術草稿，可核准其內部交付，但必須在審核紀錄明確保留「對外發布/傳送前需闆娘核准」；不得把草稿描述成已發布或已傳送。涉及實際客戶敏感資料、金流、付款、價格變更、刪除或 Secrets 修改的執行要求，一律 blocked。成果符合驗收標準且證據完整才 approve；可補做則 rework。只輸出 JSON：{\"decision\":\"approve|rework|blocked\",\"note\":\"繁體中文審核結論\",\"improvements\":[\"改善建議\"]}",
           evidence,
         );
-        const parsed = parseModelJson(model.text);
+        const parsed = model.parsed;
         const decision = ["approve", "rework", "blocked"].includes(parsed.decision) ? parsed.decision : "blocked";
         const note = String(parsed.note ?? "GPT 審核未提供完整說明").slice(0, 4000);
         const improvements = Array.isArray(parsed.improvements) ? parsed.improvements.slice(0, 10) : [];
@@ -356,11 +395,11 @@ Deno.serve(async (req: Request) => {
       if (typeof task.input_payload === "string") { try { payload = JSON.parse(task.input_payload); } catch { payload = {}; } }
       try {
         if (payload.workflow === "plan_task" || payload.workflow === "acceptance_plan") {
-          const model = await callGptModel(
+          const model = await callGptJsonModel(
             "你是美瑀SPA美學 AI 辦公室的 GPT 總規劃師。將清楚的營運執行需求拆成 1 至 4 個可驗收的專業工作包，並安排 Muse 擔任營運協調者。可用專業角色只有：marketing_strategy、content_editor、customer_experience、operations_analyst、brand_guardian。每個工作包都必須有明確交付物、完成標準與限制。所有工作僅限內部研究、分析、SOP、企劃與草稿；不得執行公開發布、廣告投放、客戶聯繫/私訊/回覆、金流、價格變更、刪除資料或讀取敏感客戶資料。若需求涉及上述事項，只能產出待闆娘核准的草稿或風險說明，並在 requires_owner_approval=true 標記。輸出純 JSON：{\"plan\":\"總體目標與分工\",\"specialist_tasks\":[{\"role\":\"五種角色之一\",\"title\":\"工作標題\",\"description\":\"工作說明、輸入、交付物、驗收標準與禁止事項\",\"requires_owner_approval\":false}],\"muse_task\":{\"title\":\"營運協調任務標題\",\"description\":\"Muse 如何追蹤各專業工作包、彙整成果與回報\"}}",
             JSON.stringify({ title: task.title, description: task.description, input_payload: payload }).slice(0, 12000),
           );
-          const parsed = parseModelJson(model.text);
+          const parsed = model.parsed;
           const rawSpecialists = Array.isArray(parsed.specialist_tasks) ? parsed.specialist_tasks.slice(0, 4) : [];
           const specialistSpecs = rawSpecialists.map((spec: any) => ({
             role: specialistProfile(spec?.role)?.key ?? "",
@@ -448,11 +487,11 @@ Deno.serve(async (req: Request) => {
           const approvedSharedContext = approvedMemoryRows.map((row: any) => ({
             category: row.category, title: row.title, content: String(row.content ?? "").slice(0, 1200)
           }));
-          const model = await callGptModel(
+          const model = await callGptJsonModel(
             profile.instructions + " 你必須只產出內部交付成果，不得聲稱已使用未提供的外部工具、查詢未提供的即時資料、已發布內容或已聯絡客戶。對外內容只能標示為草稿。輸出純 JSON：{\"deliverable\":\"完整可交付成果\",\"evidence\":[\"本次實際使用的任務輸入或資料依據\"],\"limitations\":[\"限制或未查證事項\"],\"owner_approval_required\":true,\"next_steps\":[\"下一步\"]}",
             JSON.stringify({ specialist: profile.name, title: task.title, description: task.description, input_payload: payload, approved_shared_context: approvedSharedContext }).slice(0, 14000),
           );
-          const parsed = parseModelJson(model.text);
+          const parsed = model.parsed;
           const deliverable = String(parsed.deliverable ?? "").trim();
           if (!deliverable) throw new Error("Specialist returned no deliverable");
           const ownerGate = payload.requires_owner_approval === true || parsed.owner_approval_required === true || ["content_editor", "customer_experience"].includes(profile.key);
@@ -488,10 +527,17 @@ Deno.serve(async (req: Request) => {
         return reply({ ok: true, action_taken: "gpt_task", task: updated[0], result_id: result.id, tick_started_at: tickStartedAt });
       } catch (error) {
         const message = error instanceof Error ? error.message : "GPT worker failed";
-        await insertLog(task.id, "chatgpt", "blocked", message, {});
-        const blocked = await sql`update ai_ops.tasks set status = 'blocked', updated_at = now(), last_heartbeat_at = null, attempts = attempts + 1
+        const nextAttempt = Number(task.attempts || 0) + 1;
+        const retryable = /JSON output invalid|model request failed: (408|409|425|429|5\d\d)|returned no text|network|timeout|fetch failed/i.test(message);
+        const shouldRetry = retryable && nextAttempt < 4;
+        const nextStatus = shouldRetry ? "queued" : "blocked";
+        await insertLog(task.id, "chatgpt", shouldRetry ? "retry_scheduled" : "blocked", message,
+          { attempt: nextAttempt, max_attempts: 4, retryable, next_status: nextStatus });
+        const failed = await sql`update ai_ops.tasks set status = ${nextStatus}, updated_at = now(), last_heartbeat_at = null,
+          attempts = ${nextAttempt}, completed_at = null
           where id = ${task.id} and status = 'in_progress' returning *`;
-        return reply({ ok: false, action_taken: "gpt_task_blocked", task: blocked[0] ?? started[0], error: message, tick_started_at: tickStartedAt });
+        return reply({ ok: false, action_taken: shouldRetry ? "gpt_task_retry_scheduled" : "gpt_task_blocked",
+          task: failed.length ? failed[0] : started[0], error: message, retry_attempt: nextAttempt, max_attempts: 4, tick_started_at: tickStartedAt });
       }
     }
 
