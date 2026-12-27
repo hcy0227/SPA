@@ -160,6 +160,7 @@
         showToast('登入成功 ✓ 正在同步雲端辦公室…');
       }
       await syncFromCloud();
+      resumePendingMuseTasks();
     } else {
       status('雲端：未登入');
       if (isCallback) {
@@ -394,10 +395,68 @@
     bar.insertBefore(select, input);
   }
 
-  function pushMessage(from, text) {
-    state.chat.push({ id: 'cloud_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,7), from, text });
+  function pushMessage(from, text, fixedId) {
+    const id = fixedId || ('cloud_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,7));
+    if (fixedId && (state.chat || []).some(m => m && m.id === fixedId)) return;
+    state.chat.push({ id, from, text });
     state.chat = state.chat.slice(-60);
     renderChat(); saveNow(true);
+  }
+
+  // 毛毛任務可能要等幾分鐘才被領取完成；把待回覆任務記在本機，
+  // 頁面開著時持續檢查，重新整理或重新登入後也會接著等，完成自動顯示。
+  const PENDING_KEY = 'aiOfficePendingMuseTasks';
+  let pendingPollTimer = null;
+  function loadPending() {
+    try {
+      const list = JSON.parse(localStorage.getItem(PENDING_KEY) || '[]');
+      const cutoff = Date.now() - 7 * 24 * 3600 * 1000;
+      return Array.isArray(list) ? list.filter(x => x && x.id && x.at > cutoff).slice(-10) : [];
+    } catch (_) { return []; }
+  }
+  function savePending(list) {
+    try { localStorage.setItem(PENDING_KEY, JSON.stringify(list.slice(-10))); } catch (_) {}
+  }
+  function addPending(id) {
+    const list = loadPending().filter(x => x.id !== id);
+    list.push({ id, at: Date.now() });
+    savePending(list);
+  }
+  function removePending(id) { savePending(loadPending().filter(x => x.id !== id)); }
+
+  async function checkPendingOnce() {
+    if (!session) return;
+    for (const item of loadPending()) {
+      try {
+        const result = await api({ action: 'muse_task_status', task_id: item.id });
+        const st = result.task && result.task.status;
+        if (st === 'completed') {
+          const text = (result.results || []).map(x => {
+            const c = x.content;
+            return typeof c === 'string' ? c : JSON.stringify(c);
+          }).join('\n');
+          const output = result.task.output_payload || {};
+          pushMessage('maomao', text || output.reply || output.text || '毛毛已完成任務，請查看工作紀錄。', 'cloud_task_' + item.id);
+          status('毛毛：已回報 ✓');
+          showToast('毛毛已回覆 ✓');
+          removePending(item.id);
+          syncIfChanged();
+        } else if (st === 'failed' || st === 'cancelled') {
+          pushMessage('maomao', '這筆任務沒有完成（' + st + '），請再交辦一次或在 Muse 聊天跟我說。', 'cloud_task_' + item.id);
+          removePending(item.id);
+          syncIfChanged();
+        }
+      } catch (e) { console.warn('[Muse pending poll]', e); }
+    }
+    if (!loadPending().length && pendingPollTimer) {
+      clearInterval(pendingPollTimer);
+      pendingPollTimer = null;
+    }
+  }
+  function resumePendingMuseTasks() {
+    if (!loadPending().length) return;
+    checkPendingOnce();
+    if (!pendingPollTimer) pendingPollTimer = setInterval(checkPendingOnce, 20000);
   }
 
   function historyForApi() {
@@ -425,17 +484,19 @@
       } else {
         status('毛毛：任務派送中…');
         const task = await api({ action: 'muse_task', message, history: historyForApi() });
-        pushMessage('maomao', '雲端任務已建立，正在等待 Muse 領取。這代表已送達工作佇列，尚未確認 Muse 開始執行。');
+        addPending(task.task.id);
+        pushMessage('maomao', '收到闆娘 🤍 任務已送到毛毛這邊排隊，處理好會直接回覆在這裡。');
+        status('毛毛：處理中…');
         const result = await waitMuseResult(task.task.id);
         if (result && result.completed) {
+          removePending(task.task.id);
           const content = result.reply || JSON.stringify(result.output || {}, null, 2);
-          pushMessage('maomao', content || '毛毛已完成任務，請查看工作紀錄。');
+          pushMessage('maomao', content || '毛毛已完成任務，請查看工作紀錄。', 'cloud_task_' + task.task.id);
           status('毛毛：已回報 ✓');
         } else {
-          const taskStatus = result && result.status ? result.status : 'queued';
-          const statusText = taskStatus === 'queued' ? '尚未被 Muse 領取' : taskStatus === 'claimed' ? 'Muse 已領取，尚未回報開始' : taskStatus === 'in_progress' ? 'Muse 已開始執行' : '目前狀態：' + taskStatus;
-          pushMessage('maomao', '雲端任務仍未完成：' + statusText + '。我不會把排隊狀態當成已執行；請確認 Muse 的排程／工作中樞輪詢是否啟用。');
-          status(taskStatus === 'queued' ? '毛毛：等待領取' : '毛毛：等待回報');
+          // 還沒完成就交給背景檢查，完成後自動顯示，不用重新整理。
+          resumePendingMuseTasks();
+          status('毛毛：排隊處理中…');
         }
       }
     } catch (e) {
@@ -447,8 +508,8 @@
   }
 
   async function waitMuseResult(taskId) {
-    for (let i = 0; i < 24; i++) {
-      await new Promise(resolve => setTimeout(resolve, 2500));
+    for (let i = 0; i < 36; i++) {
+      await new Promise(resolve => setTimeout(resolve, 5000));
       try {
         const result = await api({ action: 'muse_task_status', task_id: taskId });
         if (result.task && ['completed','failed','cancelled'].includes(result.task.status)) {
