@@ -14,11 +14,10 @@ paths:
       operationId: beautySpaAiBridge
       summary: Execute an authenticated AI Office bridge action
       description: >
-        Use the action field to select the operation. memory_list returns only
-        approved shared memories. propose_memory creates a pending proposal and
-        never writes authoritative memory until an owner approves it.
-        heartbeat and submit_for_review are limited to tasks assigned to the
-        authenticated agent. sweep_stale_tasks is restricted to the Muse agent.
+        Use action to select the operation. claim_task/start_task/add_result
+        need task_id. propose_memory needs request_key and only creates a
+        pending proposal; never approve it or complete tasks without owner
+        review. memory_list returns approved memories only.
       security:
         - BearerAuth: []
       requestBody:
@@ -67,6 +66,7 @@ paths:
                   maximum: 5
                 input_payload:
                   type: object
+                  additionalProperties: true
                 idempotency_key:
                   type: string
                   maxLength: 160
@@ -96,6 +96,7 @@ paths:
                   type: string
                   maxLength: 80
                 content:
+                  type: string
                   description: Memory content for propose_memory, or result content for add_result.
                 source:
                   type: string
@@ -114,6 +115,7 @@ paths:
                   maxLength: 4000
                 output_payload:
                   type: object
+                  additionalProperties: true
                 result_type:
                   type: string
                   default: text
@@ -124,6 +126,7 @@ paths:
                   type: string
                 details:
                   type: object
+                  additionalProperties: true
       responses:
         '200':
           description: Action completed successfully.
