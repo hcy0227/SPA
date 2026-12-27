@@ -513,7 +513,7 @@
     }
     addAgentSelector();
     interceptChat();
-    syncTimer = setInterval(syncIfChanged, 7000);
+    syncTimer = setInterval(() => { if (!document.hidden) syncIfChanged(); }, 15000);
   }
 
   let loginRequestBusy = false;
@@ -628,7 +628,7 @@
     const logs = [...(remote && remote.logs || []), ...(local && local.logs || [])];
     const logMap = new Map();
     logs.forEach(x => logMap.set([x.time,x.actor,x.detail].join('|'), x));
-    out.logs = [...logMap.values()].slice(-30).reverse();
+    out.logs = [...logMap.values()].slice(0, 30);
     const chats = [...(remote && remote.chat || []), ...(local && local.chat || [])];
     const chatMap = new Map();
     chats.forEach(x => chatMap.set(x.id ? 'id:'+x.id : [x.from,x.text].join('|'), x));

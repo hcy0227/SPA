@@ -654,7 +654,7 @@ body.kb-open #centerChat::before{height:150px}
 @media (prefers-reduced-motion:reduce){.profile .avaFrame img{animation:none!important;transition:none}.smartProp.steam::before{animation:none}}
 
 /* 右滑回覆引用＋打字泡泡 */
-.msg{position:relative;touch-action:pan-y;will-change:transform}
+.msg{position:relative;touch-action:pan-y;content-visibility:auto;contain-intrinsic-size:auto 72px}
 .msg.swiping{transition:none!important}
 .msg.snapback{transition:transform .28s cubic-bezier(.32,.72,.24,1)}
 
@@ -1016,6 +1016,9 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 #chatThread .msg .txt{font-size:15px;line-height:1.65}
 .typingBubble{display:none!important}
 .kg text{text-rendering:optimizeLegibility}
+.kg-joint{fill:#737373;stroke:#fff;stroke-width:1}
+.logMore{width:100%;padding:9px;margin-top:8px;border-radius:12px;border:1px solid #d6d3d1;background:#fafaf9;font-size:13px;font-weight:800;color:#404040}
+.kg-sub{stroke-dasharray:4 3!important}
 .orgNode img,.msg .ava img,#logoDot img{image-rendering:auto}
 </style></head><body>
 
@@ -1126,10 +1129,10 @@ function saveNow(force){try{const snap=JSON.stringify(state);if(!force&&snap===l
  
  }catch(e){}}
 if(__needsSave)saveNow(true);
-setInterval(()=>saveNow(false),1200);window.addEventListener('beforeunload',()=>saveNow(true));
+setInterval(()=>{if(!document.hidden)saveNow(false);},6000);window.addEventListener('beforeunload',()=>saveNow(true));
 const agent=id=>state.agents.find(a=>a.id===id);
 const nowHM=()=>{const t=new Date();return String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0');};
-function addLog(actor,detail){state.logs.unshift({time:nowHM(),actor,detail});state.logs=state.logs.slice(0,30);renderSide();}
+function addLog(actor,detail){state.logs.unshift({time:nowHM(),actor,detail});state.logs=state.logs.slice(0,30);const ls=document.getElementById('sec-log');if(ls&&ls.classList.contains('active'))renderLog();}
 const STATE_LABEL={working:'工作中',reviewing:'審核中',tea:'喝茶中',music:'聽音樂中',water:'澆水中',rest:'休息一下',idle:'待命中',chat:'聽你說話',done:'完成 ✓',stretch:'伸懶腰中',talk:'閒聊中',wave:'揮手中'};
 let activity='work',night=false,focusId=null,chatTarget='both';
 const ACTS=[
@@ -1285,7 +1288,7 @@ function applyActivity(logIt=true){
      const st=document.getElementById('st-'+a.id);if(st)st.textContent=STATE_LABEL[a.state];}
  });
  if(window.__lifeRefresh)window.__lifeRefresh();else{setMaoVideo(maoStateFor());updateGptPose();}
- if(logIt)addLog('辦公室',act.status);
+ /* 情境狀態不寫入紀錄，避免洗版 */ void(logIt);
  renderSide();
 }
 function renderActivityRow(){/* 活動按鈕已移除：狀態由任務／聊天自動同步 */}
@@ -1297,14 +1300,19 @@ function knowledgeGraphHTML(){
   maomao:{x:62,y:282,lx:76,ly:324,name:'毛毛',domains:[[42,196,'社群經營'],[120,196,'執行核對'],[42,368,'預約處理'],[120,368,'顧客關懷']]},
   gpt:{x:258,y:282,lx:244,ly:324,name:'GPT',domains:[[278,196,'企劃策略'],[200,196,'社群數據'],[278,368,'任務拆解'],[200,368,'成果審核']]}};
  const pR=23,pillW=68,labelW=88;
- let lines='',dots='',nodes='',texts='';
+ let lines='',dots='',nodes='',texts='',joints='';
  const edge=(x1,y1,x2,y2,r)=>{const dx=x2-x1,dy=y2-y1,l=Math.hypot(dx,dy)||1;return [x1+dx/l*r,y1+dy/l*r];};
+ /* 支線端點精確落在藥丸框邊（線段與矩形交點），不懸空不穿字 */
+ const pillEdge=(px,py,dx,dy)=>{const vx=dx-px,vy=dy-py;let t=0;
+  if(vx>0)t=Math.max(t,(dx-pillW/2-px)/vx);else if(vx<0)t=Math.max(t,(dx+pillW/2-px)/vx);
+  if(vy>0)t=Math.max(t,(dy-12-py)/vy);else if(vy<0)t=Math.max(t,(dy+12-py)/vy);
+  return [px+vx*t,py+vy*t];};
  const f=n=>n.toFixed(1);
  /* 三人三角串聯（中心節點已刪除） */
  const tri=[['boss','maomao',62,172],['boss','gpt',258,172],['maomao','gpt',null,null]];
  tri.forEach((t,i)=>{
   const a=P[t[0]],b=P[t[1]];
-  const s0=edge(a.x,a.y,b.x,b.y,pR+1),e0=edge(b.x,b.y,a.x,a.y,pR+1);
+  const s0=edge(a.x,a.y,b.x,b.y,pR),e0=edge(b.x,b.y,a.x,a.y,pR);
   const d=t[2]==null?`M${f(s0[0])},${f(s0[1])} L${f(e0[0])},${f(e0[1])}`:`M${f(s0[0])},${f(s0[1])} Q${t[2]},${t[3]} ${f(e0[0])},${f(e0[1])}`;
   lines+=`<path class="kg-line" data-kg-line="${t[0]}-${t[1]}" d="${d}" fill="none"/>`;
   dots+=`<circle class="kg-dot" r="3.2"><animateMotion dur="${(2.7+i*0.45).toFixed(2)}s" begin="${(-i*0.9).toFixed(1)}s" repeatCount="indefinite" path="${d}"/></circle>`;
@@ -1320,9 +1328,11 @@ function knowledgeGraphHTML(){
     const cx=outer?(id==='maomao'?10:310):(id==='maomao'?156:164);
     const ex=d[0]+(outer?(id==='maomao'?-6:6):(id==='maomao'?8:-8));
     dPath=`M${sx},${sy} Q${cx},322 ${ex},356`;
+    joints+=`<circle class="kg-joint" cx="${ex}" cy="356" r="2.6"/>`;
    }else{
-    const a=edge(p.x,p.y,d[0],d[1],pR+1),b=edge(d[0],d[1],p.x,p.y,35);
+    const a=edge(p.x,p.y,d[0],d[1],pR),b=pillEdge(p.x,p.y,d[0],d[1]);
     dPath=`M${f(a[0])},${f(a[1])} L${f(b[0])},${f(b[1])}`;
+    joints+=`<circle class="kg-joint" cx="${f(b[0])}" cy="${f(b[1])}" r="2.6"/>`;
    }
    lines+=`<path class="kg-line kg-sub" data-kg-line="${id}" d="${dPath}" fill="none"/>`;});
   nodes+=`<g data-kg="${id}" class="${off.trim()}">`
@@ -1334,7 +1344,7 @@ function knowledgeGraphHTML(){
  });
  return `<div class="orgBox"><div class="orgTitle">知識圖</div><div class="kgWrap">
  <svg class="kg kgSvg" data-kg-layout="triangle" viewBox="0 0 320 392" role="img" aria-label="知識圖：闆娘、毛毛、GPT 三人串聯與各自知識領域">
- ${nodes}${lines}${dots}${texts}</svg></div></div>`;
+ ${nodes}${lines}${joints}${dots}${texts}</svg></div></div>`;
 }
 function renderSide(){
  const __kgCur='triangle';
@@ -1365,8 +1375,31 @@ function renderSide(){
    __kgBox.querySelectorAll('[data-kg]').forEach(function(n){n.classList.toggle('kg-off',!agent(n.dataset.kg));});}}
  document.querySelectorAll('#sec-org .orgNode[data-id]').forEach(el=>{const open=()=>{focusId=el.dataset.id;openDetail(el.dataset.id);};el.addEventListener('click',open);el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}});});
  document.querySelectorAll('#sec-org .kpi[data-kpi]').forEach(el=>{const open=()=>openKpi(el.dataset.kpi);el.addEventListener('click',open);el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}});});
- document.getElementById('sec-log').innerHTML='<div class="orgBox"><div class="orgTitle">活動紀錄</div>'
-  +state.logs.map(l=>`<div class="logItem"><time>${l.time}</time><div><b>${l.actor}</b> ${l.detail}</div></div>`).join('')+'</div>';
+ renderLog();
+}
+
+/* 紀錄過濾（2026-12-27）：只留工作紀錄，情境/回覆/測試雜訊不顯示（不刪後端資料） */
+function __logKeep(l){
+ if(!l||!l.detail)return false;
+ const d=String(l.detail),a=String(l.actor||'');
+ if(a==='辦公室')return false;
+ if(/^回覆闆娘/.test(d))return false;
+ if(/打字整理|喝杯熱茶|辦公室忙碌|休息一下|聽音樂|澆花|伸懶腰|閒聊|揮手|待命中/.test(d))return false;
+ if(/test|測試|驗收|同步紀錄|snapshot|health|memory_list/i.test(d))return false;
+ return true;
+}
+let __logShowAll=false;
+function renderLog(){
+ const sec=document.getElementById('sec-log');if(!sec)return;
+ const kept=(state.logs||[]).filter(__logKeep);
+ const shown=__logShowAll?kept:kept.slice(0,12);
+ sec.innerHTML='<div class="orgBox"><div class="orgTitle">工作紀錄</div>'
+  +(shown.length?shown.map(l=>`<div class="logItem"><time>${esc(l.time)}</time><div><b>${esc(l.actor)}</b> ${esc(l.detail)}</div></div>`).join('')
+    :'<div class="kpiEmpty">目前沒有工作紀錄</div>')
+  +(kept.length>12?`<button type="button" class="logMore" id="logMoreBtn">${__logShowAll?'收合':'顯示全部 '+kept.length+' 筆'}</button>`:'')
+  +'</div>';
+ const b=document.getElementById('logMoreBtn');
+ if(b)b.onclick=()=>{__logShowAll=!__logShowAll;renderLog();};
 }
 
 function openKpi(kind){
@@ -1561,7 +1594,7 @@ function sendChat(){
    const r=replyFor(id,text);
    state.chat.push({id:chatId(),from:id,text:r});state.chat=state.chat.slice(-60);
    renderChat();try{speak(id,r);}catch(e){}try{if(window.__ttsSpeak)window.__ttsSpeak(r);}catch(e){}
-   try{addLog(agent(id).name,'回覆闆娘：「'+text.slice(0,24)+'」');}catch(e){}
+   /* 一般回覆不寫入紀錄 */
    saveNow(true);
  },1450+i*1300);});
  saveNow(true);
@@ -1574,7 +1607,7 @@ document.querySelectorAll('.navTab[data-tab]').forEach(t=>t.addEventListener('cl
  document.body.classList.remove('collapsed');
  document.querySelectorAll('.navTab[data-tab]').forEach(x=>x.classList.toggle('active',x===t));
  document.getElementById('addEmpBtn').classList.remove('active');
- document.querySelectorAll('.sideSec').forEach(s=>s.classList.toggle('active',s.id==='sec-'+t.dataset.tab));
+ document.querySelectorAll('.sideSec').forEach(s=>s.classList.toggle('active',s.id==='sec-'+t.dataset.tab));if(t.dataset.tab==='log'&&typeof renderLog==='function')renderLog();
 }));
 document.getElementById('collapseBtn').addEventListener('click',()=>document.body.classList.toggle('collapsed'));
 /* 時鐘 */
@@ -1983,15 +2016,15 @@ renderActivityRow();renderStage();renderSide();renderChat();saveNow(true);
   return pool[Math.floor(Math.random()*pool.length)];
  }
  function assignLife(id,kind,holdMs){
-  lifeAssign[id]={kind:kind,nextAt:Date.now()+(holdMs||(18000+Math.random()*12000))};
+  delete actAssign[id];lifeAssign[id]={kind:kind,nextAt:Date.now()+(holdMs||(18000+Math.random()*12000))};
  }
  function lifeLabel(id){
-  var ac=actAssign[id];
-  if(ac&&Date.now()<ac.until)return poseLabel(id,ac.kind);
   var b=busyKind(id);
   if(b==='typing')return '打字中…';
   if(b==='transient'){var a=null;try{a=agent(id);}catch(e){}return (a&&STATE_LABEL[a.state])||'聽你說話';}
   if(b==='cloud')return id==='gpt'?'審核中':'工作中';
+  var ac=actAssign[id];
+  if(ac&&Date.now()<ac.until)return poseLabel(id,ac.kind);
   var as=lifeAssign[id];
   if(as)return STATE_LABEL[as.kind]||'待命中';
   var a2=null;try{a2=agent(id);}catch(e){}
@@ -2000,8 +2033,6 @@ renderActivityRow();renderStage();renderSide();renderChat();saveNow(true);
  window.__lifeLabel=lifeLabel;
  function paintLife(id){
   var e=el(id);clearSmart(e);
-  var ac=actAssign[id];
-  if(ac&&Date.now()<ac.until){pose(id,ac.kind);return;}
   var b=busyKind(id);
   if(b==='typing'){pose(id,'typing');return;}
   if(b==='transient'){
@@ -2010,6 +2041,8 @@ renderActivityRow();renderStage();renderSide();renderChat();saveNow(true);
    pose(id,k);return;
   }
   if(b==='cloud'){pose(id,'work');return;}
+  var ac=actAssign[id];
+  if(ac&&Date.now()<ac.until){pose(id,ac.kind);return;}
   var as=lifeAssign[id];if(!as)return;
   pose(id,as.kind);
  }
@@ -2183,7 +2216,7 @@ renderActivityRow();renderStage();renderSide();renderChat();saveNow(true);
    document.querySelectorAll('[data-kg-line="'+id+'"]').forEach(function(n){n.classList.toggle('kg-hot',hot);});
   });
  }
- setInterval(tick,900);setTimeout(tick,600);
+ setInterval(tick,1600);setTimeout(tick,600);
 })();
 
 /* 替身姿勢由上方「沒有工作時生活化」controller 接管（閒置生活姿勢、忙碌工作姿勢），
@@ -2191,5 +2224,5 @@ renderActivityRow();renderStage();renderSide();renderChat();saveNow(true);
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.min.js"></script>
 <script src="spa_ai_life.js?v=20261227-perf1"></script>
-<script src="spa_ai_cloud.js?v=20261227-kgclean1"></script>
+<script src="spa_ai_cloud.js?v=20261227-kglines1"></script>
 </body></html>
