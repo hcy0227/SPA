@@ -571,6 +571,61 @@
   }
   function removePending(id) { savePending(loadPending().filter(x => x.id !== id)); }
 
+
+  function attachTaskReviewControls(taskId, canApprove) {
+    const messageId = 'cloud_task_review_' + taskId;
+    const messageNode = Array.from(document.querySelectorAll('[data-mid]')).find(node => node.getAttribute('data-mid') === messageId);
+    const target = messageNode && messageNode.querySelector('.txt');
+    if (!target || target.querySelector('.taskReviewActions')) return;
+    const actions = document.createElement('div');
+    actions.className = 'taskReviewActions';
+    actions.style.cssText = 'display:flex;gap:7px;flex-wrap:wrap;margin-top:9px';
+    if (canApprove) {
+      const approve = document.createElement('button');
+      approve.type = 'button';
+      approve.textContent = '核准完成';
+      approve.style.cssText = 'border:0;border-radius:9px;padding:7px 11px;background:#66866c;color:white;font-weight:700';
+      approve.addEventListener('click', async () => {
+        approve.disabled = true;
+        try {
+          await api({ action: 'task_review', task_id: taskId, decision: 'approve' });
+          removePending(taskId);
+          const item = (state.chat || []).find(m => m.id === messageId);
+          if (item) item.text = '闆娘已核准這份成果，任務正式完成。';
+          renderChat(); saveNow(true); showToast('任務已核准完成 ✓');
+        } catch (e) { approve.disabled = false; showToast('核准失敗：' + e.message); }
+      });
+      actions.appendChild(approve);
+    }
+    const rework = document.createElement('button');
+    rework.type = 'button';
+    rework.textContent = '要求補做';
+    rework.style.cssText = 'border:0;border-radius:9px;padding:7px 11px;background:#f0e7da;color:#5b4d40;font-weight:700';
+    rework.addEventListener('click', async () => {
+      if (!window.confirm('要將這筆任務退回佇列，請 Muse 補做嗎？')) return;
+      rework.disabled = true;
+      try {
+        await api({ action: 'task_review', task_id: taskId, decision: 'rework', note: '闆娘要求補做' });
+        const item = (state.chat || []).find(m => m.id === messageId);
+        if (item) item.text = '闆娘已要求補做，任務已重新排入雲端佇列。';
+        actions.remove();
+        renderChat(); saveNow(true); showToast('任務已退回補做');
+        resumePendingMuseTasks();
+      } catch (e) { rework.disabled = false; showToast('退回失敗：' + e.message); }
+    });
+    actions.appendChild(rework);
+    target.appendChild(actions);
+  }
+
+  function showTaskReview(taskId, taskStatus, hasResult) {
+    const messageId = 'cloud_task_review_' + taskId;
+    const text = taskStatus === 'needs_approval'
+      ? '毛毛已提交成果，這筆任務正在等待闆娘審核。'
+      : '這筆任務已暫停，系統尚未收到近期心跳；請決定是否要求補做。';
+    pushMessage('maomao', text, messageId);
+    attachTaskReviewControls(taskId, !!hasResult);
+  }
+
   async function checkPendingOnce() {
     if (!session) return;
     for (const item of loadPending()) {
@@ -588,7 +643,7 @@
           showToast('毛毛已回覆 ✓');
           removePending(item.id);
           syncIfChanged();
-        } else if (st === 'failed' || st === 'cancelled') {
+        } else if (st === 'needs_approval' || st === 'blocked') {\n          const hasResult = (result.results || []).length > 0 || (result.task.output_payload && Object.keys(result.task.output_payload).length > 0);\n          showTaskReview(item.id, st, hasResult);\n        } else if (st === 'failed' || st === 'cancelled') {
           pushMessage('maomao', '這筆任務沒有完成（' + st + '），請再交辦一次或在 Muse 聊天跟我說。', 'cloud_task_' + item.id);
           removePending(item.id);
           syncIfChanged();
@@ -659,13 +714,13 @@
       await new Promise(resolve => setTimeout(resolve, 5000));
       try {
         const result = await api({ action: 'muse_task_status', task_id: taskId });
-        if (result.task && ['completed','failed','cancelled'].includes(result.task.status)) {
+        if (result.task && ['completed','failed','cancelled','needs_approval','blocked'].includes(result.task.status)) {
           const text = (result.results || []).map(x => {
             const c = x.content;
             return typeof c === 'string' ? c : JSON.stringify(c);
           }).join('\n');
           const output = result.task.output_payload || {};
-          return { completed: result.task.status === 'completed', reply: text || output.reply || output.text || '', output };
+          return { completed: result.task.status === 'completed', status: result.task.status, hasResult: (result.results || []).length > 0 || Object.keys(output).length > 0, reply: text || output.reply || output.text || '', output };
         }
       } catch (e) { console.warn('[Muse task poll]', e); }
     }
