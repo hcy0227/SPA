@@ -59,3 +59,48 @@ test("cloud snapshot accepts the observed payload size and reports sync failures
   assert.match(api, /同步資料超過 5 MB/);
   assert.match(cloud, /showToast\('雲端同步失敗：' \+ errorMessage, 7000\)/);
 });
+
+
+test("collaborative flow plans before dispatch and skips Muse for ordinary Q&A", async () => {
+  const cloud = await read("../spa_ai_cloud.js");
+  const flow = cloud.match(/async function sendCollaborativeTeam\([\s\S]*?\n  async function sendToMaomao/)?.[0] ?? "";
+  assert.ok(flow, "collaborative flow must exist");
+  assert.ok(flow.indexOf("askGptForTeam(") < flow.indexOf("action: 'muse_task'"), "GPT planning must precede Muse dispatch");
+  assert.match(flow, /startsWith\('\[NO_DISPATCH\]'\)/);
+  assert.match(flow, /GPT 規劃階段失敗[\s\S]*沒有送交 Muse/);
+});
+
+test("Muse handoff persists the GPT plan separately in the existing task payload", async () => {
+  const api = await read("../supabase/functions/ai-office-api/index.ts");
+  const handler = api.match(/if \(action === "muse_task"\) \{([\s\S]*?)\n    \}/)?.[1] ?? "";
+  assert.match(handler, /body\.plan/);
+  assert.match(handler, /plan: plan/);
+  assert.match(handler, /collaboration_mode: plan \? "gpt_planned_handoff"/);
+  assert.match(handler, /plan_version: plan \? 1/);
+});
+
+test("GPT review receives Muse evidence and terminal failures are not reported as success", async () => {
+  const cloud = await read("../spa_ai_cloud.js");
+  const flow = cloud.match(/async function sendCollaborativeTeam\([\s\S]*?\n  async function sendToMaomao/)?.[0] ?? "";
+  assert.match(flow, /const terminalStatuses = \['completed','failed','cancelled','needs_approval','blocked'\]/);
+  assert.match(flow, /Muse實際成果：[\s\S]*evidence/);
+  assert.match(flow, /只有狀態 completed 且證據支持/);
+  assert.ok(cloud.includes("result.status === 'completed' && result.hasResult ? 'done' : result.status === 'completed' ? 'unverified'"));
+  assert.match(flow, /result\.status === 'needs_approval'/);
+  assert.doesNotMatch(flow, /result\.status === 'blocked' && result\.hasResult\)\s*showTaskReview/);
+});
+
+test("Muse timeout remains pending and never claims completion", async () => {
+  const cloud = await read("../spa_ai_cloud.js");
+  const poll = cloud.match(/async function waitMuseResult\([\s\S]*?\n  function interceptChat/)?.[0] ?? "";
+  assert.match(poll, /return \{ completed: false, status: latest && latest\.task \? latest\.task\.status : 'unknown' \}/);
+  const flow = cloud.match(/async function sendCollaborativeTeam\([\s\S]*?\n  async function sendToMaomao/)?.[0] ?? "";
+  assert.match(flow, /目前尚未取得可驗收的最終成果/);
+  assert.match(flow, /if \(onStatus\) onStatus\('pending'\)/);
+});
+
+test("single-agent GPT and Muse modes remain available", async () => {
+  const cloud = await read("../spa_ai_cloud.js");
+  assert.match(cloud, /target === 'gpt'[\s\S]*?sendToGpt\(message, history/);
+  assert.match(cloud, /sendToMaomao\(message, history/);
+});

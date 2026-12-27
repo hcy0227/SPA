@@ -956,6 +956,87 @@
     }
   }
 
+  async function askGptForTeam(message, history) {
+    const result = await api({ action: 'gpt_chat', message, history });
+    const reply = String(result.reply || '').trim();
+    if (!reply) throw new Error('GPT 沒有產生可用內容。');
+    return reply;
+  }
+
+  // 全AI採協作交接：GPT先規劃、Muse執行、GPT依實際成果驗收。
+  async function sendCollaborativeTeam(message, history, onStatus) {
+    showTyping('gpt');
+    let plan = '';
+    try {
+      if (onStatus) onStatus('planning');
+      plan = await askGptForTeam(
+        '請先判斷這項需求是否需要跨角色實際執行。若只是一般問答、解釋或簡單建議，第一行必須輸出 [NO_DISPATCH]，然後直接回答，不要派工。若需要實際執行或多步驟協作，請列出目標、工作步驟、負責角色、交付物、驗收標準、風險及需要闆娘核准的事項。這一階段只規劃，不要宣稱已執行，也不要自行建立任務。\n\n闆娘需求：' + message,
+        history
+      );
+      if (plan.trimStart().startsWith('[NO_DISPATCH]')) {
+        pushMessage('gpt', plan.replace(/^\[NO_DISPATCH\]\s*/, ''));
+        poseDone('gpt');
+        if (onStatus) onStatus('done');
+        return true;
+      }
+      pushMessage('gpt', '【GPT 工作規劃】\n' + plan);
+      poseDone('gpt');
+    } catch (e) {
+      pushMessage('gpt', 'GPT 規劃階段失敗：' + e.message + '。為避免盲目派工，本次沒有送交 Muse。');
+      if (onStatus) onStatus('failed');
+      return false;
+    } finally { hideTyping('gpt'); }
+
+    showTyping('maomao');
+    let taskId = '';
+    try {
+      if (onStatus) onStatus('dispatching');
+      const boundedMessage = message.slice(0, 6500);
+      const boundedPlan = plan.slice(0, 3500);
+      const handoff = '【闆娘原始需求】\n' + boundedMessage + '\n\n【GPT 工作規劃／交接單】\n' + boundedPlan + '\n\n請依照規劃執行你有權限處理的部分，逐項回報實際操作、結果與證據。涉及公開發布、客戶聯繫、價格／金流、刪除或敏感資料時先停下等待核准。若無法完成，清楚回報阻礙，不可只回覆收到。';
+      const task = await api({ action: 'muse_task', message: handoff, plan: boundedPlan, history: history.concat([{ role: 'assistant', content: 'GPT 工作規劃：\n' + boundedPlan }]) });
+      taskId = task.task.id;
+      addPending(taskId);
+      pushMessage('maomao', 'GPT 已完成規劃並交接給毛毛。任務已進入雲端佇列，等待實際執行與成果回報。', 'cloud_team_handoff_' + taskId);
+      if (onStatus) onStatus('executing');
+      const result = await waitMuseResult(taskId);
+      const terminalStatuses = ['completed','failed','cancelled','needs_approval','blocked'];
+      if (result && terminalStatuses.includes(result.status)) {
+        const evidence = result.reply || JSON.stringify(result.output || {}, null, 2);
+        if (result.hasResult) {
+          pushMessage('maomao', '【Muse 執行回報｜' + result.status + '】\\n' + (evidence || '已收到結果紀錄，但沒有可讀取的文字內容。'), 'cloud_team_result_' + taskId);
+        } else {
+          pushMessage('maomao', '【Muse 任務終止｜' + result.status + '】目前沒有可供驗收的成果紀錄。', 'cloud_team_result_' + taskId);
+        }
+        removePending(taskId);
+        if (result.hasResult) {
+          showTyping('gpt');
+          try {
+            if (onStatus) onStatus('reviewing');
+            const review = await askGptForTeam(
+              '請獨立驗收，對照原始需求、GPT規劃與Muse實際回報，逐項判斷已完成／部分完成／未完成；引用回報證據，列出缺漏、風險及下一步。只有狀態 completed 且證據支持的項目才可標示完成。若狀態是 failed、cancelled、needs_approval 或 blocked，必須保留失敗／取消／待核准／暫停狀態，不得宣稱結案。\\n\\n原始需求：' + message + '\\n\\nGPT規劃：\\n' + boundedPlan + '\\n\\nMuse任務狀態：' + result.status + '\\nMuse實際成果：\\n' + evidence,
+              history.concat([{ role: 'assistant', content: 'GPT工作規劃：\\n' + boundedPlan }, { role: 'assistant', content: 'Muse實際成果：\\n' + evidence }])
+            );
+            pushMessage('gpt', '【GPT 成果驗收】\\n' + review, 'cloud_team_review_' + taskId);
+            poseDone('gpt');
+          } catch (e) {
+            pushMessage('gpt', '成果已取得，但 GPT 自動驗收失敗：' + e.message + '。目前不視為已完成驗收。');
+          } finally { hideTyping('gpt'); }
+        }
+        if (result.status === 'needs_approval') showTaskReview(taskId, result.status, result.hasResult);
+        if (onStatus) onStatus(result.status === 'completed' && result.hasResult ? 'done' : result.status === 'completed' ? 'unverified' : 'pending');
+      } else {
+        resumePendingMuseTasks();
+        pushMessage('maomao', '目前尚未取得可驗收的最終成果。任務狀態：' + (result && result.status ? result.status : 'unknown') + '。系統會繼續追蹤，不會先宣稱完成。', 'cloud_team_wait_' + taskId);
+        if (onStatus) onStatus('pending');
+      }
+      return true;
+    } catch (e) {
+      pushMessage('maomao', 'Muse 交接或執行追蹤失敗：' + e.message);
+      if (onStatus) onStatus('failed');
+      return false;
+    } finally { hideTyping('maomao'); }
+  }
   async function sendToMaomao(message, history, onStatus) {
     showTyping('maomao');
     try {
@@ -1003,18 +1084,10 @@
     try { localStorage.setItem('aiOfficeChatTarget', target); } catch (_) {}
     const history = historyForApi();
     if (target === 'all') {
-      // 全AI：同一則同時送毛毛與 GPT（闆娘是使用者本人，不送給闆娘替身），
-      // 使用者訊息只出現一次，兩邊各自回覆、一邊失敗不擋另一邊。
-      const state2 = { maomao: 'working', gpt: 'working' };
-      const paintStatus = () => {
-        const label = { working: '處理中…', queued: '處理中…', pending: '排隊處理中…', done: '已回覆 ✓', failed: '連線未完成' };
-        status('全AI：毛毛' + label[state2.maomao] + '／GPT' + label[state2.gpt]);
-      };
-      paintStatus();
-      await Promise.all([
-        sendToMaomao(message, history, s2 => { state2.maomao = s2; paintStatus(); }),
-        sendToGpt(message, history, s2 => { state2.gpt = s2; paintStatus(); })
-      ]);
+      const labels = { planning: 'GPT 規劃中…', dispatching: '交接 Muse 中…', executing: 'Muse 執行中…', reviewing: 'GPT 驗收中…', done: '協作完成 ✓', unverified: '成果缺少證據，未通過驗收', pending: '任務仍在追蹤中', failed: '協作流程中斷' };
+      status('全AI：' + labels.planning);
+      const ok = await sendCollaborativeTeam(message, history, stage => status('全AI：' + (labels[stage] || '協作處理中…')));
+      if (!ok) status('全AI：協作流程未完成');
     } else if (target === 'gpt') {
       status('GPT：思考中…');
       const ok = await sendToGpt(message, history, null);
