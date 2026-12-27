@@ -1014,7 +1014,7 @@
           } finally { hideTyping('gpt'); }
         }
         if (result.status === 'needs_approval') showTaskReview(taskId, result.status, result.hasResult);
-        if (onStatus) onStatus(result.status === 'completed' ? 'done' : 'pending');
+        if (onStatus) onStatus(result.status === 'completed' && result.hasResult ? 'done' : result.status === 'completed' ? 'unverified' : 'pending');
       } else {
         resumePendingMuseTasks();
         pushMessage('maomao', '目前尚未取得可驗收的最終成果。任務狀態：' + (result && result.status ? result.status : 'unknown') + '。系統會繼續追蹤，不會先宣稱完成。', 'cloud_team_wait_' + taskId);
@@ -1074,7 +1074,7 @@
     try { localStorage.setItem('aiOfficeChatTarget', target); } catch (_) {}
     const history = historyForApi();
     if (target === 'all') {
-      const labels = { planning: 'GPT 規劃中…', dispatching: '交接 Muse 中…', executing: 'Muse 執行中…', reviewing: 'GPT 驗收中…', done: '協作完成 ✓', pending: '任務仍在追蹤中', failed: '協作流程中斷' };
+      const labels = { planning: 'GPT 規劃中…', dispatching: '交接 Muse 中…', executing: 'Muse 執行中…', reviewing: 'GPT 驗收中…', done: '協作完成 ✓', unverified: '成果缺少證據，未通過驗收', pending: '任務仍在追蹤中', failed: '協作流程中斷' };
       status('全AI：' + labels.planning);
       const ok = await sendCollaborativeTeam(message, history, stage => status('全AI：' + (labels[stage] || '協作處理中…')));
       if (!ok) status('全AI：協作流程未完成');
