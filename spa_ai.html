@@ -59,6 +59,7 @@ body.collapsed #autosaveBadge::before{content:"✓";font-size:15px}
 .orgTitle{font-weight:900;font-size:13px;margin-bottom:10px}
 .orgNode{display:flex;align-items:center;gap:9px;background:#fbf4e8;border:1px solid var(--line);border-radius:13px;padding:8px 11px;font-size:13px;font-weight:800}
 .orgNode small{color:var(--mut);font-weight:600;display:block;font-size:11px}
+.orgNode [data-org-state]{white-space:nowrap}
 .orgNode img,.orgNode svg{width:32px;height:32px;border-radius:50%;object-fit:cover;background:#f3e4cb}
 .orgLink{width:2px;height:16px;background:linear-gradient(var(--sage),transparent);margin:2px 0 2px 26px;border-radius:2px}
 .orgRow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -1231,7 +1232,7 @@ function avatarHTML(id,cls,anim){
   return `<canvas class="${cls||'main'} spriteAva" data-sprite="${id}" role="img" aria-label="${id}"></canvas>`;
  const a=agent(id);return a?customAvatarSVG(a):'';}
 function gptPoseFor(st){return {working:'working',reviewing:'working',tea:'break',music:'break',water:'break',chat:'chat',done:'chat'}[st]||'idle';}
-setTimeout(()=>{[BOSS_IMG.working,GPT_IMG.working].forEach(src=>{const i=new Image();i.decoding='async';i.src=src;});},4000);
+setTimeout(()=>{[BOSS_IMG.working,GPT_IMG.working].forEach(src=>{if(!src)return;const i=new Image();i.decoding='async';i.src=src;});},4000);
 function updateGptPose(){const g=agent('gpt'),im=document.getElementById('gptImg');
  if(g){const s=null;
   window.__syncAvatarSrc('gpt',s,g.state==='reviewing'?'work':g.state,STATE_LABEL[g.state]||'待命中',gptPoseFor(g.state));}
@@ -2050,12 +2051,12 @@ renderActivityRow();renderStage();renderSide();renderChat();saveNow(true);
    requestAnimationFrame(function(){
     var r=b.getBoundingClientRect(),shift=0;
     if(r.left<8)shift=8-r.left;else if(r.right>innerWidth-8)shift=(innerWidth-8)-r.right;
-    /* 與左上收放鈕/右上雲端同步重疊時往中間微調（上限40px），替身位子不變 */
+    /* 與左上收放鈕/右上雲端同步重疊時往中間移開到不重疊為止，替身位子不變 */
     ['collapseBtn','aiCloudDock'].forEach(function(cid){
      var c=document.getElementById(cid);if(!c)return;
      var cr=c.getBoundingClientRect(),bl=r.left+shift,br=r.right+shift;
      if(r.bottom>cr.top&&r.top<cr.bottom&&br>cr.left&&bl<cr.right){
-      shift+=(bl+br)/2<(cr.left+cr.right)/2?-Math.min(40,br-cr.left+4):Math.min(40,cr.right-bl+4);
+      shift+=(bl+br)/2<(cr.left+cr.right)/2?-(br-cr.left+4):(cr.right-bl+4);
       shift=Math.max(8-r.left,Math.min(innerWidth-8-r.right,shift));
      }
     });
@@ -2337,6 +2338,6 @@ renderActivityRow();renderStage();renderSide();renderChat();saveNow(true);
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.min.js"></script>
 <script src="spa_ai_life.js?v=20261227-memnoadd1"></script>
-<script src="spa_ai_cloud.js?v=20261227-results1"></script>
+<script src="spa_ai_cloud.js?v=20261227-frontendfix1"></script>
 <script src="spa_ai_sprite.js?v=20261227-memnoadd1"></script>
 </body></html>

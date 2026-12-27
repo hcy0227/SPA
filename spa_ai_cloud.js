@@ -20,9 +20,9 @@
     '#aiCloudCard p{font-size:13px;line-height:1.65;color:#8c7c6c;margin:0 0 14px}' +
     '#aiCloudCode{width:100%;box-sizing:border-box;border:1.5px solid #b8a88f;border-radius:12px;padding:13px 12px;min-height:50px;font-size:16px;background:#fff;color:#171717;margin-top:10px}' +
     '#aiCloudEmail{width:100%;box-sizing:border-box;border:1.5px solid #b8a88f;border-radius:12px;padding:13px 12px;min-height:50px;font-size:16px;background:#fff;color:#171717}' +
-    '#aiCloudActions{display:flex;gap:8px;margin-top:12px}' +
-    '#aiCloudActions button{flex:1;border:0;border-radius:12px;padding:13px 8px;min-height:50px;background:#171717;color:white;font-weight:800;font-size:14px}' +
-    '#aiCloudActions button.secondary{background:#f0e7da;color:#5b4d40}' +
+    '.aiCloudActions{display:flex;gap:8px;margin-top:12px}' +
+    '.aiCloudActions button{flex:1;border:0;border-radius:12px;padding:13px 8px;min-height:50px;background:#171717;color:white;font-weight:800;font-size:14px}' +
+    '.aiCloudActions button.secondary{background:#f0e7da;color:#5b4d40}' +
     '#aiCloudHint{font-size:13.5px;line-height:1.6;color:#7c2d12;font-weight:700;margin-top:12px;min-height:22px}' +
     '#aiOfficeTarget{max-width:86px;min-width:74px;border:1px solid #dfd2c2;border-radius:12px;background:#fffdf8;color:#4a3f35;padding:8px 5px;font-size:12px}' +
     '@media(max-width:520px){#aiCloudDock{right:8px;top:calc(env(safe-area-inset-top,0px) + 10px);gap:5px}#aiCloudStatus{max-width:104px;padding:7px 9px;font-size:11px}#aiCloudLogin{padding:7px 9px;font-size:11px}}' +
@@ -39,6 +39,7 @@
     '.schedForm .row{display:flex;gap:8px}.schedForm .row>*{flex:1;min-width:0}' +
     '.schedPending{color:#b45309;font-weight:800;font-size:11.5px}' +
     'body.kb-open #aiCloudDock{display:none}' +
+    '@media(max-width:900px){body:not(.collapsed) #aiCloudDock{display:none}}' +
     '#aiCloudToast{position:fixed;z-index:320;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 56px);max-width:min(92vw,420px);background:#66866c;color:#fff;border-radius:999px;padding:10px 18px;font:700 14px/1.4 system-ui;box-shadow:0 8px 24px #0003;text-align:center;display:none}';
   document.head.appendChild(css);
 
@@ -54,9 +55,9 @@
     '<h3 id="aiCloudTitle">美瑀SPA｜雲端辦公室</h3>' +
     '<p>使用已建立的美瑀SPA管理帳號登入。手機桌面圖示版請這樣登入：輸入信箱寄送登入信後，不要點信裡的連結（點了會開瀏覽器，桌面圖示版還是沒登入）；請長按複製信裡的登入連結，回到桌面圖示版貼到下方欄位，按「在這裡完成驗證」。信裡若有驗證碼，也可以直接輸入驗證碼。</p>' +
     '<input id="aiCloudEmail" type="email" autocomplete="email" placeholder="管理帳號 Email">' +
-    '<div id="aiCloudActions"><button id="aiCloudSendLink" type="button">寄送登入信</button><button id="aiCloudClose" class="secondary" type="button">稍後</button></div>' +
+    '<div class="aiCloudActions"><button id="aiCloudSendLink" type="button">寄送登入信</button><button id="aiCloudClose" class="secondary" type="button">稍後</button></div>' +
     '<input id="aiCloudCode" type="text" autocomplete="one-time-code" placeholder="貼上登入連結，或輸入信裡的驗證碼">' +
-    '<div id="aiCloudActions"><button id="aiCloudVerify" type="button">在這裡完成驗證</button></div>' +
+    '<div class="aiCloudActions"><button id="aiCloudVerify" type="button">在這裡完成驗證</button></div>' +
     '<div id="aiCloudHint"></div></div>';
   document.body.appendChild(overlay);
 
@@ -369,7 +370,7 @@
 
   function waitForSdk() {
     return new Promise((resolve, reject) => {
-      let tries = 0, fallbackTried = false;
+      let tries = 0, fallbackTried = false, fallbackFailed = false;
       const timer = setInterval(() => {
         if (window.supabase && window.supabase.createClient) {
           clearInterval(timer); resolve();
@@ -377,9 +378,10 @@
           // 主 CDN 載不到（手機網路/信箱內建瀏覽器常見）時，換備援 CDN 再試。
           fallbackTried = true;
           const sc = document.createElement('script');
+          sc.onerror = () => { fallbackFailed = true; };
           sc.src = 'https://unpkg.com/@supabase/supabase-js@2.121.0/dist/umd/supabase.min.js';
           document.head.appendChild(sc);
-        } else if (tries > 150) {
+        } else if (tries > 150 || (fallbackFailed && tries > 80)) {
           clearInterval(timer); reject(new Error('Supabase SDK 載入失敗，請檢查網路連線。'));
         }
       }, 100);
