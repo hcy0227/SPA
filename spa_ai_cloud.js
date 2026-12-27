@@ -757,6 +757,11 @@
       workLogsErrorShown = '';
       const rows = data.logs;
       const results = data.results;
+      window.__workLogsDiagnostics = { ok: true, logs: rows.length, results: results.length, fetched_at: new Date().toISOString() };
+      if (!window.__workLogsFirstSuccessNotified) {
+        window.__workLogsFirstSuccessNotified = true;
+        showToast('工作紀錄已從雲端載入：' + rows.length + ' 筆事件、' + results.length + ' 筆成果', 5000);
+      }
       const actorName = value => ({muse:'毛毛（Muse）',chatgpt:'GPT',human:'闆娘',system:'系統'}[String(value||'').toLowerCase()] || String(value||'工作系統'));
       const logItems = rows.map(x => ({
         id: 'db-log-' + x.id,
@@ -783,6 +788,7 @@
     } catch (e) {
       const message = String(e && e.message || e || '未知錯誤');
       console.error('[美瑀SPA work_logs]', message);
+      window.__workLogsDiagnostics = { ok: false, error: message, fetched_at: new Date().toISOString() };
       status('工作紀錄載入失敗');
       if (workLogsErrorShown !== message) {
         workLogsErrorShown = message;
