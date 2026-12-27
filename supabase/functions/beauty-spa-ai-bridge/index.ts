@@ -83,7 +83,7 @@ const GPT_JSON_SCHEMAS: Record<string, any> = {
   specialist_deliverable: {
     type: "object",
     properties: {
-      deliverable: { type: "string" },
+      deliverable: { type: "string", minLength: 300 },
       evidence: { type: "array", items: { type: "string" } },
       limitations: { type: "array", items: { type: "string" } },
       owner_approval_required: { type: "boolean" },
@@ -527,6 +527,11 @@ Deno.serve(async (req: Request) => {
                 requires_owner_approval: spec.requires_owner_approval,
                 owner_approval_gate: spec.requires_owner_approval ? "闆娘核准後才可對外使用" : null,
                 work_scope: "internal_only",
+                source_context: {
+                  parent_task_title: task.title,
+                  parent_task_description: String(task.description ?? "").slice(0, 8000),
+                  parent_input_payload: payload
+                },
                 output_contract: ["deliverable", "evidence", "limitations", "owner_approval_required", "next_steps"]
               };
               childRows = await sql`insert into ai_ops.tasks
@@ -593,19 +598,25 @@ Deno.serve(async (req: Request) => {
             category: row.category, title: row.title, content: String(row.content ?? "").slice(0, 1200)
           }));
           const model = await callGptJsonModel(
-            profile.instructions + " 你必須只產出內部交付成果，不得聲稱已使用未提供的外部工具、查詢未提供的即時資料、已發布內容或已聯絡客戶。對外內容只能標示為草稿。輸出純 JSON：{\"deliverable\":\"完整可交付成果\",\"evidence\":[\"本次實際使用的任務輸入或資料依據\"],\"limitations\":[\"限制或未查證事項\"],\"owner_approval_required\":true,\"next_steps\":[\"下一步\"]}",
-            JSON.stringify({ specialist: profile.name, title: task.title, description: task.description, input_payload: payload, approved_shared_context: approvedSharedContext }).slice(0, 14000),
+            profile.instructions + " 你必須只產出完整、具體、可直接內部審閱的交付成果，deliverable 至少 300 個中文字，不可用「完整可交付成果」等佔位文字。只可使用 source_context、任務標題/說明及 approved_shared_context 中明確提供的事實；不得自行推測品牌定位、預算、價格、產品功效、折扣、庫存或客戶案例。若資料不足，明確列為待闆娘補充，不可編造。美瑀SPA美學目前定位為親切、價格合理、重視高 CP 值與回購；月行銷預算約 NT$1,000–3,000（若 source_context 有不同明確值，以 source_context 為準）。evidence 只能引用輸入中的原文依據。不得聲稱已發布或已聯絡客戶。對外內容只能標示為草稿。輸出純 JSON：{\"deliverable\":\"至少 300 字的具體交付成果\",\"evidence\":[\"從來源脈絡逐字引用的依據\"],\"limitations\":[\"限制或未查證事項\"],\"owner_approval_required\":true,\"next_steps\":[\"下一步\"]}",
+            JSON.stringify({ specialist: profile.name, title: task.title, description: task.description, input_payload: payload, source_context: payload.source_context ?? {}, approved_shared_context: approvedSharedContext }).slice(0, 18000),
             "specialist_deliverable",
           );
           const parsed = model.parsed;
           const deliverable = String(parsed.deliverable ?? "").trim();
-          if (!deliverable) throw new Error("Specialist returned no deliverable");
+          const sourceContext = payload.source_context && typeof payload.source_context === "object" ? payload.source_context : {};
+          if (deliverable.length < 300 || !sourceContext.parent_task_description) {
+            throw new Error("Specialist deliverable quality invalid: missing source context or deliverable shorter than 300 characters");
+          }
           const ownerGate = payload.requires_owner_approval === true || parsed.owner_approval_required === true || ["content_editor", "customer_experience"].includes(profile.key);
           const specialistResult = {
             specialist_role: profile.key,
             specialist_name: profile.name,
             deliverable,
-            evidence: Array.isArray(parsed.evidence) ? parsed.evidence.slice(0, 12) : [],
+            evidence: [
+              String(sourceContext.parent_task_description ?? "").slice(0, 1200),
+              String(task.description ?? "").slice(0, 1000)
+            ].filter(Boolean),
             limitations: Array.isArray(parsed.limitations) ? parsed.limitations.slice(0, 12) : [],
             owner_approval_required: ownerGate,
             owner_approval_note: ownerGate ? "本成果僅供內部審閱；對外發布、傳送或實際套用前必須取得闆娘核准。" : null,
@@ -634,7 +645,7 @@ Deno.serve(async (req: Request) => {
       } catch (error) {
         const message = error instanceof Error ? error.message : "GPT worker failed";
         const nextAttempt = Number(task.attempts || 0) + 1;
-        const retryable = /JSON output invalid|JSON model request failed: 400 Failed to generate JSON|model request failed: (408|409|425|429|5\d\d)|returned no text|network|timeout|fetch failed/i.test(message);
+        const retryable = /JSON output invalid|Specialist deliverable quality invalid|JSON model request failed: 400 Failed to generate JSON|model request failed: (408|409|425|429|5\d\d)|returned no text|network|timeout|fetch failed/i.test(message);
         const shouldRetry = retryable && nextAttempt < 6;
         const nextStatus = shouldRetry ? "queued" : "blocked";
         await insertLog(task.id, "chatgpt", shouldRetry ? "retry_scheduled" : "blocked", message,
