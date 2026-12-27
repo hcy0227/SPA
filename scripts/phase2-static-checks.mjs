@@ -324,3 +324,12 @@ test("Customer experience SOP blocks invented hours, staff, health data, commerc
   assert.match(bridge, /customer experience SOP contains invented business rules/);
   assert.match(bridge, /不得自行編造營業時間、預約平台、員工\/部門/);
 });
+
+
+test("Customer experience SOP validator catches active instructions, not neutral mentions in warnings", async () => {
+  const bridge = await read("../supabase/functions/beauty-spa-ai-bridge/index.ts");
+  assert.match(bridge, /profile\.key === "customer_experience" && \(\//);
+  assert.match(bridge, /收集\|記錄\|填寫/);
+  assert.match(bridge, /customer experience SOP contains unsupported operational instructions/);
+  assert.match(bridge, /所有未知的時間、管道、人員、資料欄位/);
+});
