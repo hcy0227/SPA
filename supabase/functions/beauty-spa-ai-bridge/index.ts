@@ -212,6 +212,7 @@ Deno.serve(async (req: Request) => {
         update ai_ops.tasks set status = 'completed', output_payload = ${output}::jsonb,
           updated_at = now(), completed_at = now(), last_heartbeat_at = null where id = ${body.task_id} and status in ('claimed', 'in_progress') returning *
       `;
+      if (!updated.length) return reply({ error: "Task is not in a completable state" }, 409);
       await sql`
         insert into ai_ops.results (task_id, agent, result_type, content, artifact_url)
         values (${body.task_id}, ${agent}, ${body.result_type ?? "text"}, ${output}::jsonb, ${body.artifact_url ?? null})
