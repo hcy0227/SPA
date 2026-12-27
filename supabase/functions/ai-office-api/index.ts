@@ -67,6 +67,49 @@ Deno.serve(async (req: Request) => {
     const action = String(body.action ?? "");
 
 
+    if (action === "gpt_bridge") {
+      const member = await officeMember(String(user.id));
+      if (!member || !["owner", "admin"].includes(member.role)) {
+        return json({ error: "只有辦公室管理者可以透過 GPT 工作端呼叫 AI Bridge。" }, 403, origin);
+      }
+      const bridgeAction = String(body.bridge_action ?? "");
+      const allowedBridgeActions = new Set([
+        "health", "memory_list", "propose_memory", "create_task", "list_tasks", "get_task", "claim_task", "start_task",
+        "heartbeat", "add_log", "add_result", "submit_for_review",
+      ]);
+      if (!allowedBridgeActions.has(bridgeAction)) {
+        return json({ error: "不允許的 GPT Bridge 操作。" }, 400, origin);
+      }
+      const secretMap = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
+      const serviceKey = secretMap.default ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+      if (!serviceKey) {
+        return json({ error: "伺服器尚未取得 Supabase server secret，GPT Bridge 暫不可用。" }, 503, origin);
+      }
+      const payload = body.bridge_payload && typeof body.bridge_payload === "object" && !Array.isArray(body.bridge_payload)
+        ? { ...body.bridge_payload }
+        : {};
+      payload.action = bridgeAction;
+      if (bridgeAction === "propose_memory") payload.source = "chatgpt";
+      const bridgeResponse = await fetch(supabaseUrl + "/functions/v1/beauty-spa-ai-bridge", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": serviceKey,
+          "x-office-agent": "chatgpt",
+        },
+        body: JSON.stringify(payload),
+      });
+      const bridgeData = await bridgeResponse.json().catch(() => ({}));
+      return json({
+        ok: bridgeResponse.ok,
+        bridge_status: bridgeResponse.status,
+        bridge_action: bridgeAction,
+        agent: "chatgpt",
+        auth_mode: "server_to_server",
+        result: bridgeData,
+      }, bridgeResponse.ok ? 200 : bridgeResponse.status, origin);
+    }
+
     if (["memory_list", "memory_add", "memory_review_proposal", "task_list", "task_review"].includes(action)) {
       const member = await officeMember(String(user.id));
       if (!member) return json({ error: "此帳號尚未加入 AI 辦公室成員名單。" }, 403, origin);
@@ -256,12 +299,13 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "gpt_chat") {
-      // Default to Groq because the existing deployment setup used a Groq key
-      // stored under OPENAI_API_KEY. Override AI_API_BASE_URL for another
-      // OpenAI-compatible provider; never expose these values to the browser.
+      const member = await officeMember(String(user.id));
+      if (!member || !["owner", "admin"].includes(member.role)) {
+        return json({ error: "只有辦公室管理者可以使用具備工作中樞工具的 GPT 對話。" }, 403, origin);
+      }
       const apiKey = Deno.env.get("GROQ_API_KEY") ?? Deno.env.get("AI_API_KEY") ?? Deno.env.get("OPENAI_API_KEY");
       if (!apiKey) return json({ error: "尚未設定 AI API Key（GROQ_API_KEY、AI_API_KEY 或既有 OPENAI_API_KEY）。" }, 503, origin);
-      const apiBaseUrl = (Deno.env.get("AI_API_BASE_URL") ?? "https://api.groq.com/openai/v1").replace(/\/+$/, "");
+      const apiBaseUrl = (Deno.env.get("AI_API_BASE_URL") ?? "https://api.groq.com/openai/v1").replace(/\\/+$/, "");
       const model = Deno.env.get("AI_MODEL") ?? "openai/gpt-oss-20b";
       const message = String(body.message ?? "").trim();
       if (!message) return json({ error: "訊息不可空白。" }, 400, origin);
@@ -270,41 +314,114 @@ Deno.serve(async (req: Request) => {
       const knowledge = await sql.unsafe(
         "select category, title, content from ai_ops.knowledge where active = true and approval_status = 'approved' and visibility = 'shared' order by updated_at desc limit 25",
       );
-      const context = knowledge.map((k: any) => "【" + k.category + "｜" + k.title + "】\n" + k.content).join("\n\n");
+      const context = knowledge.map((k: any) => "【" + k.category + "｜" + k.title + "】\\n" + k.content).join("\\n\\n");
       const instructions =
-        "你是美瑀SPA美學的 GPT 企劃與審核夥伴。使用繁體中文，語氣溫柔、清楚、務實，不要官腔或硬銷售。\n" +
-        "你服務的是嘉義的美瑀SPA美學。品牌重視親民價格、高回購、專業與質感；社群文案偏高級、奢養、INS感，不要制式促銷口吻。\n" +
-        "你的工作是理解闆娘指令、提供企劃、拆解工作、分析資料、審核毛毛成果。可以產出完整草稿與工作成果。\n" +
-        "重要權限：未經闆娘明確核准，不得代表店家發布內容、私訊客人、付款、修改帳號或承諾優惠。需要外部操作時先產出待核准方案。\n" +
-        "不要聲稱已執行你沒有實際執行的工作。若資料不足，明確指出缺少什麼。\n" +
-        "美瑀SPA既有知識庫：\n" + (context || "目前知識庫尚無額外資料；請依闆娘提供的內容作答，不要編造服務價格或預約資料。");
+        "你是美瑀SPA美學的 GPT 企劃與審核夥伴。使用繁體中文，語氣溫柔、清楚、務實，不要官腔或硬銷售。\\n" +
+        "你服務的是嘉義的美瑀SPA美學。品牌重視親民價格、高回購、專業與質感；社群文案偏高級、奢養、INS感，不要制式促銷口吻。\\n" +
+        "你的工作是理解闆娘指令、提供企劃、拆解工作、分析資料、審核 Muse 成果。可使用工具讀取共同記憶、任務與回寫工作紀錄。\\n" +
+        "權限界線：propose_memory 只建立待審核提案，不得自行核准；不得發布內容、私訊客人、付款、改價、刪除資料或修改 Secrets。不得呼叫 complete_task。\\n" +
+        "只有在確實需要讀寫工作中樞時才呼叫工具。工具回傳失敗就如實說明，不得假稱成功。\\n" +
+        "美瑀SPA既有知識庫：\\n" + (context || "目前知識庫尚無額外資料；請依闆娘提供的內容作答，不要編造服務價格或預約資料。");
 
       const history = Array.isArray(body.history) ? body.history.slice(-12) : [];
-      const input = history
+      const input: any[] = history
         .filter((m: any) => ["user", "assistant"].includes(m?.role) && typeof m?.content === "string")
         .map((m: any) => ({ role: m.role, content: m.content.slice(0, 4000) }));
       input.push({ role: "user", content: message });
 
-      const openaiResponse = await fetch(apiBaseUrl + "/responses", {
-        method: "POST",
-        headers: { "Authorization": "Bearer " + apiKey, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model,
-          instructions,
-          input,
-          max_output_tokens: 900,
-          reasoning: { effort: "low" },
-          store: false,
-        }),
-      });
-      const result = await openaiResponse.json().catch(() => ({}));
-      if (!openaiResponse.ok) {
-        console.error("OpenAI Responses API error", openaiResponse.status, result?.error?.code ?? "unknown");
-        return json({ error: result?.error?.message ?? ("OpenAI API 回應失敗（" + openaiResponse.status + "）。") }, 502, origin);
+      const toolDefs = [
+        { type: "function", name: "bridge_memory_list", description: "讀取已核准的 GPT/Muse 共同記憶。", parameters: { type: "object", properties: {}, additionalProperties: false } },
+        { type: "function", name: "bridge_propose_memory", description: "建立共同記憶新增或更新提案；只會進入待審核，不會直接寫入已核准記憶。", parameters: { type: "object", properties: { memory_key: { type: "string" }, category: { type: "string" }, title: { type: "string" }, content: { type: "string" }, request_key: { type: "string" }, proposal_action: { type: "string", enum: ["create", "update"] }, target_knowledge_id: { type: "string" }, expected_version: { type: "integer" } }, required: ["memory_key", "category", "title", "content", "request_key"], additionalProperties: false } },
+        { type: "function", name: "bridge_create_task", description: "建立內部工作並指派給 GPT 或 Muse；不會執行對外發布、客戶聯繫或金流操作。", parameters: { type: "object", properties: { title: { type: "string" }, description: { type: "string" }, task_type: { type: "string" }, assigned_agent: { type: "string", enum: ["chatgpt", "muse"] }, priority: { type: "integer" }, input_payload: { type: "object" }, idempotency_key: { type: "string" } }, required: ["title", "idempotency_key"], additionalProperties: false } },
+        { type: "function", name: "bridge_list_tasks", description: "讀取 GPT 工作端目前可處理的任務清單。", parameters: { type: "object", properties: { status: { type: "string" }, limit: { type: "integer" } }, additionalProperties: false } },
+        { type: "function", name: "bridge_get_task", description: "讀取指定任務、執行紀錄及成果。", parameters: { type: "object", properties: { task_id: { type: "string" } }, required: ["task_id"], additionalProperties: false } },
+        { type: "function", name: "bridge_claim_task", description: "領取指派給 GPT 的 queued 任務。", parameters: { type: "object", properties: { task_id: { type: "string" } }, required: ["task_id"], additionalProperties: false } },
+        { type: "function", name: "bridge_start_task", description: "開始執行已領取且指派給 GPT 的任務。", parameters: { type: "object", properties: { task_id: { type: "string" } }, required: ["task_id"], additionalProperties: false } },
+        { type: "function", name: "bridge_heartbeat", description: "更新 GPT 任務心跳。", parameters: { type: "object", properties: { task_id: { type: "string" } }, required: ["task_id"], additionalProperties: false } },
+        { type: "function", name: "bridge_add_log", description: "為 GPT 負責或建立的任務新增稽核紀錄。", parameters: { type: "object", properties: { task_id: { type: "string" }, message: { type: "string" }, event_type: { type: "string" }, details: { type: "object" } }, required: ["task_id", "message"], additionalProperties: false } },
+        { type: "function", name: "bridge_add_result", description: "將 GPT 的工作成果寫入指定任務成果區，不會自動完成任務。", parameters: { type: "object", properties: { task_id: { type: "string" }, content: {}, result_type: { type: "string" }, artifact_url: { type: "string" } }, required: ["task_id", "content"], additionalProperties: false } },
+        { type: "function", name: "bridge_submit_for_review", description: "將已有成果的 GPT 任務送交闆娘審核。", parameters: { type: "object", properties: { task_id: { type: "string" }, message: { type: "string" } }, required: ["task_id"], additionalProperties: false } },
+      ];
+      const toolAction: Record<string, string> = {
+        bridge_memory_list: "memory_list",
+        bridge_propose_memory: "propose_memory",\n        bridge_create_task: "create_task",
+        bridge_list_tasks: "list_tasks",
+        bridge_get_task: "get_task",
+        bridge_claim_task: "claim_task",
+        bridge_start_task: "start_task",
+        bridge_heartbeat: "heartbeat",
+        bridge_add_log: "add_log",
+        bridge_add_result: "add_result",
+        bridge_submit_for_review: "submit_for_review",
+      };
+      const secretMap = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
+      const serviceKey = secretMap.default ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+      if (!serviceKey) return json({ error: "伺服器尚未取得 Supabase server secret，GPT 工具暫不可用。" }, 503, origin);
+
+      const callBridge = async (bridgeAction: string, payload: Record<string, unknown>) => {
+        const bridgeResponse = await fetch(supabaseUrl + "/functions/v1/beauty-spa-ai-bridge", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "apikey": serviceKey, "x-office-agent": "chatgpt" },
+          body: JSON.stringify({ ...payload, action: bridgeAction }),
+        });
+        const bridgeData = await bridgeResponse.json().catch(() => ({}));
+        return { ok: bridgeResponse.ok, status: bridgeResponse.status, data: bridgeData };
+      };
+
+      let toolCallsExecuted = 0;
+      const maxToolRounds = 4;
+      for (let round = 0; round <= maxToolRounds; round++) {
+        const openaiResponse = await fetch(apiBaseUrl + "/responses", {
+          method: "POST",
+          headers: { "Authorization": "Bearer " + apiKey, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model, instructions, input,
+            ...(round === maxToolRounds ? {} : { tools: toolDefs }),
+            max_output_tokens: 1200,
+            reasoning: { effort: "low" },
+            store: false,
+          }),
+        });
+        const result = await openaiResponse.json().catch(() => ({}));
+        if (!openaiResponse.ok) {
+          console.error("Responses API error", openaiResponse.status, result?.error?.code ?? "unknown");
+          return json({ error: result?.error?.message ?? ("GPT API 回應失敗（" + openaiResponse.status + "）。") }, 502, origin);
+        }
+        const calls = (result.output ?? []).filter((item: any) => item?.type === "function_call");
+        if (!calls.length) {
+          const reply = extractOutputText(result);
+          if (!reply) return json({ error: "GPT 沒有產生文字回覆，請再試一次。" }, 502, origin);
+          return json({ ok: true, reply, model: result.model ?? null, tool_calls_executed: toolCallsExecuted }, 200, origin);
+        }
+        if (round === maxToolRounds) {
+          return json({ error: "GPT 在最後的無工具回合仍要求工具，已停止執行。" }, 502, origin);
+        }
+        input.push(...(result.output ?? []));
+        for (let callIndex = 0; callIndex < calls.length; callIndex++) {
+          const call = calls[callIndex];
+          if (callIndex >= 6) {
+            input.push({ type: "function_call_output", call_id: call.call_id, output: JSON.stringify({ ok: false, error: "每輪最多執行 6 個工具呼叫。" }) });
+            continue;
+          }
+          const bridgeAction = toolAction[String(call.name ?? "")];
+          if (!bridgeAction) {
+            input.push({ type: "function_call_output", call_id: call.call_id, output: JSON.stringify({ ok: false, error: "Tool not allowed" }) });
+            continue;
+          }
+          let args: Record<string, unknown> = {};
+          try {
+            const parsed = JSON.parse(String(call.arguments ?? "{}"));
+            if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) args = parsed;
+          } catch {
+            input.push({ type: "function_call_output", call_id: call.call_id, output: JSON.stringify({ ok: false, error: "Invalid tool arguments JSON" }) });
+            continue;
+          }
+          const outcome = await callBridge(bridgeAction, args);
+          toolCallsExecuted++;
+          input.push({ type: "function_call_output", call_id: call.call_id, output: JSON.stringify(outcome) });
+        }
       }
-      const reply = extractOutputText(result);
-      if (!reply) return json({ error: "GPT 沒有產生文字回覆，請再試一次。" }, 502, origin);
-      return json({ ok: true, reply, model: result.model ?? null }, 200, origin);
+      return json({ error: "GPT 工具執行超過安全上限，請縮小任務範圍後重試。" }, 502, origin);
     }
 
     if (action === "muse_task") {

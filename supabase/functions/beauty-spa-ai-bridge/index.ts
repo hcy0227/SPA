@@ -20,22 +20,36 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return reply({ error: "POST required" }, 405);
 
   const bearer = (req.headers.get("authorization") ?? "").match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
-  if (!bearer || bearer.length < 32) return reply({ error: "Unauthorized" }, 401);
+  const suppliedServiceKey = req.headers.get("apikey") ?? "";
+  const officeAgent = req.headers.get("x-office-agent");
+  const secretMap = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
+  const serviceKey = secretMap.default ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+  const serviceCaller = Boolean(serviceKey && suppliedServiceKey && suppliedServiceKey === serviceKey &&
+    (officeAgent === "chatgpt" || officeAgent === "muse"));
+  if ((!bearer || bearer.length < 32) && !serviceCaller) return reply({ error: "Unauthorized" }, 401);
 
   try {
-    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(bearer));
-    const tokenHash = hex(new Uint8Array(digest));
-    const tokenRows = await sql`select id, agent from ai_ops.agent_tokens where token_sha256 = ${tokenHash} and active = true limit 1`;
-    if (!tokenRows.length) return reply({ error: "Unauthorized" }, 401);
-    const tokenRow = tokenRows[0];
-    const agent = tokenRow.agent as "chatgpt" | "muse";
-    await sql`update ai_ops.agent_tokens set last_used_at = now() where id = ${tokenRow.id}`;
+    let agent: "chatgpt" | "muse";
+    let authMode: "agent_token" | "server_to_server";
+    if (serviceCaller) {
+      agent = officeAgent as "chatgpt" | "muse";
+      authMode = "server_to_server";
+    } else {
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(bearer!));
+      const tokenHash = hex(new Uint8Array(digest));
+      const tokenRows = await sql`select id, agent from ai_ops.agent_tokens where token_sha256 = ${tokenHash} and active = true limit 1`;
+      if (!tokenRows.length) return reply({ error: "Unauthorized" }, 401);
+      const tokenRow = tokenRows[0];
+      agent = tokenRow.agent as "chatgpt" | "muse";
+      authMode = "agent_token";
+      await sql`update ai_ops.agent_tokens set last_used_at = now() where id = ${tokenRow.id}`;
+    }
 
     const body = await req.json().catch(() => ({}));
     const action = body.action;
 
     if (action === "health") {
-      return reply({ ok: true, service: "beauty-spa-ai-bridge", agent, timestamp: new Date().toISOString() });
+      return reply({ ok: true, service: "beauty-spa-ai-bridge", agent, auth_mode: authMode, timestamp: new Date().toISOString() });
     }
 
 
