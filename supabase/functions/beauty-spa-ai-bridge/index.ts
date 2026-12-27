@@ -126,6 +126,23 @@ async function callGptJsonModel(instructions: string, input: string) {
   throw new Error("JSON output invalid after 2 model attempts: " + lastError);
 }
 
+async function callGptModel(instructions: string, input: string) {
+  const apiKey = Deno.env.get("GROQ_API_KEY") ?? Deno.env.get("AI_API_KEY") ?? Deno.env.get("OPENAI_API_KEY");
+  if (!apiKey) throw new Error("GPT model API key is not configured");
+  const apiBaseUrl = (Deno.env.get("AI_API_BASE_URL") ?? "https://api.groq.com/openai/v1").replace(/\/+$/, "");
+  const model = Deno.env.get("AI_MODEL") ?? "openai/gpt-oss-20b";
+  const response = await fetch(apiBaseUrl + "/responses", {
+    method: "POST",
+    headers: { "Authorization": "Bearer " + apiKey, "Content-Type": "application/json" },
+    body: JSON.stringify({ model, instructions, input, max_output_tokens: 4200, reasoning: { effort: "low" }, store: false }),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error("GPT model request failed: " + response.status + " " + (data?.error?.code ?? "unknown"));
+  const text = extractOutputText(data);
+  if (!text) throw new Error("GPT model returned no text");
+  return { text, model: data.model ?? model, response_id: data.id ?? null };
+}
+
 async function insertLog(taskId: string, actor: string, eventType: string, message: string, details: unknown = {}) {
   const rows = await sql`insert into ai_ops.task_logs (task_id, actor, event_type, message, details)
     values (${taskId}, ${actor}, ${eventType}, ${String(message).slice(0, 4000)}, ${JSON.stringify(details ?? {})}::jsonb) returning *`;
