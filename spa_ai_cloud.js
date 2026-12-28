@@ -9,7 +9,7 @@
   let workLogsErrorShown = '';
   let gptTickBusy = false;
   let selectedAgent = 'all';
-  try { const savedTarget = localStorage.getItem('aiOfficeChatTarget'); if (['maomao','gpt','all'].includes(savedTarget)) selectedAgent = savedTarget; } catch (_) {}
+  try { const savedTarget = localStorage.getItem('aiOfficeChatTarget'); if (['maomao','gpt','gemini','all'].includes(savedTarget)) selectedAgent = savedTarget; } catch (_) {}
 
   const css = document.createElement('style');
   css.textContent =
@@ -745,7 +745,7 @@
         const remotePayload = normalizeSnapshotPayload(remote.snapshot.payload);
         const merged = mergeState(remotePayload, state);
         state = merged;
-        if (state.chatTargetPref && ['maomao','gpt','all'].includes(state.chatTargetPref.target)) {
+        if (state.chatTargetPref && ['maomao','gpt','gemini','all'].includes(state.chatTargetPref.target)) {
           selectedAgent = state.chatTargetPref.target;
           const sel = $('aiOfficeTarget'); if (sel) sel.value = selectedAgent;
           try { localStorage.setItem('aiOfficeChatTarget', selectedAgent); } catch (_) {}
@@ -903,11 +903,82 @@
     const select = document.createElement('select');
     select.id = 'aiOfficeTarget';
     select.setAttribute('aria-label', '選擇聊天 AI 員工');
-    select.innerHTML = '<option value="maomao">毛毛</option><option value="gpt">GPT</option><option value="all">全AI</option>';
+    select.innerHTML = '<option value="maomao">毛毛</option><option value="gpt">GPT</option><option value="gemini">酷企鵝專家</option><option value="all">全AI</option>';
     select.value = selectedAgent;
     select.addEventListener('change', () => { selectedAgent = select.value; try { localStorage.setItem('aiOfficeChatTarget', selectedAgent); } catch (_) {}
       try { state.chatTargetPref = { target: selectedAgent, at: new Date().toISOString() }; saveNow(true); syncIfChanged(); } catch (_) {} });
     bar.insertBefore(select, input);
+    addPhotoButton(bar, input, select);
+  }
+
+  // 傳照片給酷企鵝專家：選圖預覽，送出後由毛毛轉送 Gemini 分析（專家未直連後台，畫面講清流程）
+  let pendingPhoto = null; // {dataUrl, thumb, name}
+  function addPhotoButton(bar, input, select) {
+    if ($('aiPhotoBtn')) return;
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.id = 'aiPhotoBtn'; btn.title = '傳照片給酷企鵝專家分析';
+    btn.setAttribute('aria-label', '傳照片給酷企鵝專家分析');
+    btn.textContent = '📷';
+    btn.style.cssText = 'flex:0 0 auto;width:38px;height:38px;border-radius:50%;border:1px solid #dfd2c2;background:#fffdf8;font-size:17px;cursor:pointer;align-self:center';
+    const file = document.createElement('input');
+    file.type = 'file'; file.accept = 'image/*'; file.id = 'aiPhotoInput'; file.style.display = 'none';
+    const chip = document.createElement('div');
+    chip.id = 'aiPhotoChip';
+    chip.style.cssText = 'display:none;align-items:center;gap:9px;margin:0 4px 8px;padding:7px 10px;border:1px solid #dfd2c2;border-radius:14px;background:#fffdf8;font-size:12.5px;color:#5b4d40';
+    bar.parentNode.insertBefore(chip, bar);
+    btn.addEventListener('click', () => file.click());
+    file.addEventListener('change', async () => {
+      const f = file.files && file.files[0]; file.value = '';
+      if (!f) return;
+      try {
+        pendingPhoto = await preparePhoto(f);
+        select.value = 'gemini'; selectedAgent = 'gemini';
+        chip.innerHTML = '';
+        const img = document.createElement('img');
+        img.src = pendingPhoto.thumb; img.alt = '待傳照片預覽';
+        img.style.cssText = 'width:44px;height:44px;object-fit:cover;border-radius:10px';
+        const note = document.createElement('span');
+        note.textContent = '照片已選好，送出後由毛毛轉送酷企鵝專家分析，結果回覆在這裡。請不要傳顧客資料照片。';
+        note.style.flex = '1';
+        const rm = document.createElement('button');
+        rm.type = 'button'; rm.textContent = '移除';
+        rm.style.cssText = 'border:0;border-radius:9px;padding:6px 10px;background:#f0e7da;color:#5b4d40;font-weight:700;cursor:pointer';
+        rm.addEventListener('click', clearPendingPhoto);
+        chip.append(img, note, rm);
+        chip.style.display = 'flex';
+        input.focus();
+      } catch (e) { showToast('照片讀取失敗：' + e.message, 5000); }
+    });
+    bar.insertBefore(btn, input);
+    bar.appendChild(file);
+  }
+  function clearPendingPhoto() {
+    pendingPhoto = null;
+    const chip = $('aiPhotoChip'); if (chip) { chip.style.display = 'none'; chip.innerHTML = ''; }
+  }
+  function preparePhoto(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const make = (maxSide, q) => {
+            const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+            const c = document.createElement('canvas');
+            c.width = Math.max(1, Math.round(img.naturalWidth * scale));
+            c.height = Math.max(1, Math.round(img.naturalHeight * scale));
+            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+            return c.toDataURL('image/jpeg', q);
+          };
+          let dataUrl = make(720, 0.68);
+          if (dataUrl.length > 170000) dataUrl = make(560, 0.6);
+          if (dataUrl.length > 170000) dataUrl = make(440, 0.55);
+          resolve({ dataUrl, thumb: make(220, 0.62), name: file.name || '照片' });
+        } catch (e) { reject(e); } finally { URL.revokeObjectURL(url); }
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('不是可讀取的圖片')); };
+      img.src = url;
+    });
   }
 
   // 統一聊天訊息格式：修正模型常見的字面 \\n、JSON 物件與過長連續字串。
@@ -972,8 +1043,10 @@
         if (row.message_type && row.message_type !== 'chat') continue;
         const id = "office_msg_" + row.id;
         if ((state.chat || []).some(m => m && m.id === id)) continue;
-        const from = row.sender === "owner" ? "me" : row.sender === "chatgpt" ? "gpt" : row.sender === "muse" ? "maomao" : "system";
-        const body = normalizeOfficeText(row.body || "");
+        const rawBody = String(row.body || "");
+        const isKu = rawBody.trimStart().startsWith('【酷企鵝專家回覆】');
+        const from = isKu ? "gemini" : row.sender === "owner" ? "me" : row.sender === "chatgpt" ? "gpt" : row.sender === "muse" ? "maomao" : "system";
+        const body = normalizeOfficeText(rawBody.replace(/^【酷企鵝專家回覆】\s*/, ""));
         const duplicate = isDuplicateChat(from, body, new Date(row.created_at).getTime());
         if (duplicate) continue;
         state.chat.push({ id, from, text: body, created_at: row.created_at, thread_key: row.thread_key, task_id: row.task_id, message_type: row.message_type });
@@ -1014,11 +1087,13 @@
   function savePending(list) {
     try { localStorage.setItem(PENDING_KEY, JSON.stringify(list.slice(-10))); } catch (_) {}
   }
-  function addPending(id) {
+  function addPending(id, kind) {
     const list = loadPending().filter(x => x.id !== id);
-    list.push({ id, at: Date.now() });
+    list.push({ id, at: Date.now(), kind: kind || 'maomao' });
     savePending(list);
   }
+  const KU_PREFIX = '【酷企鵝專家回覆】';
+  function stripKuPrefix(text) { return String(text || '').replace(/^【酷企鵝專家回覆】\s*/, ''); }
   function removePending(id) { savePending(loadPending().filter(x => x.id !== id)); }
 
   function attachTaskReviewControls(taskId, canApprove) {
@@ -1088,11 +1163,12 @@
             return typeof c === 'string' ? c : JSON.stringify(c);
           }).join('\n');
           const output = result.task.output_payload || {};
-          pushMessage('maomao', text || output.reply || output.text || '毛毛已完成任務，請查看工作紀錄。', 'cloud_task_' + item.id);
-          if (window.addLog) addLog('毛毛', '完成任務：' + ((result.task && result.task.title) || '雲端任務'));
-          poseDone('maomao');
-          status('毛毛：已回報 ✓');
-          showToast('毛毛已回覆 ✓');
+          const isKu = item.kind === 'gemini' || String(text || '').startsWith(KU_PREFIX);
+          pushMessage(isKu ? 'gemini' : 'maomao', stripKuPrefix(text || output.reply || output.text || '毛毛已完成任務，請查看工作紀錄。'), 'cloud_task_' + item.id);
+          if (window.addLog) addLog(isKu ? '酷企鵝專家' : '毛毛', '完成任務：' + ((result.task && result.task.title) || '雲端任務'));
+          poseDone(isKu ? 'gemini' : 'maomao');
+          status(isKu ? '專家：已回覆 ✓' : '毛毛：已回報 ✓');
+          showToast(isKu ? '酷企鵝專家已回覆 ✓' : '毛毛已回覆 ✓');
           removePending(item.id);
           syncIfChanged();
         } else if (st === 'needs_approval' || st === 'blocked') {
@@ -1119,7 +1195,7 @@
 
   function historyForApi() {
     return (state.chat || []).slice(-13, -1)
-      .filter(m => m && typeof m.text === 'string' && ['me','gpt','maomao'].includes(m.from))
+      .filter(m => m && typeof m.text === 'string' && ['me','gpt','maomao','gemini'].includes(m.from))
       .map(m => ({ role: m.from === 'me' ? 'user' : 'assistant', content: m.text.slice(0,4000) }));
   }
 
@@ -1265,18 +1341,64 @@
     }
   }
 
+  // 酷企鵝專家（Gemini）：後台未直連，由毛毛轉送並把專家意見帶回辦公室
+  async function sendToGemini(message, history, photo) {
+    showTyping('gemini');
+    status(photo ? '專家：分析照片中…' : '專家：思考中…');
+    const instruction = '【給酷企鵝專家的請求】闆娘在辦公室選了「酷企鵝專家」（Gemini 專家席：第二意見、挑毛病、照片分析）。'
+      + '請毛毛把下面問題' + (photo ? '與照片' : '') + '轉送 Gemini 專家取得意見，再以專家身分回覆辦公室。'
+      + '回覆第一行必須是「【酷企鵝專家回覆】」，之後是專家意見全文（繁體中文），不要加毛毛自己的評論，不要宣稱專家已直連辦公室。'
+      + (photo ? '照片資料在下方標記之間，是壓縮過的圖片資料：請先從任務完整內容取出（清單預覽可能截斷，必要時查資料庫任務全文），解碼存成圖片檔後送 Gemini 分析；不要把顧客資料送去分析，若照片看起來是顧客資料請停下回報闆娘。' : '')
+      + '\n\n闆娘的問題：' + (message || (photo ? '請分析這張照片，給我第二意見。' : ''))
+      + (photo ? '\n\n【照片資料開始】\n' + photo.dataUrl + '\n【照片資料結束】' : '');
+    try {
+      const task = await api({ action: 'muse_task', message: instruction, history });
+      addPending(task.task.id, 'gemini');
+      pushMessage('gemini', photo ? '照片收到，我看一下。毛毛轉送給我分析中，做好直接回覆在這裡。' : '收到，我想一下。毛毛轉送中，做好直接回覆在這裡。');
+      const result = await waitMuseResult(task.task.id);
+      if (result && result.completed) {
+        removePending(task.task.id);
+        const content = stripKuPrefix(result.reply || JSON.stringify(result.output || {}, null, 2));
+        pushMessage('gemini', content || '我看完了，但沒有產生可讀取的意見，請再問一次。', 'cloud_task_' + task.task.id);
+        poseDone('gemini');
+        status('專家：已回覆 ✓');
+      } else if (result && ['needs_approval', 'blocked'].includes(result.status)) {
+        showTaskReview(task.task.id, result.status, result.hasResult);
+        resumePendingMuseTasks();
+        status('專家：待確認');
+      } else {
+        resumePendingMuseTasks();
+        status('專家：分析中…');
+      }
+      return true;
+    } catch (e) {
+      pushMessage('gemini', '轉送沒有完成：' + e.message + '。請再送一次，或先跟毛毛說。');
+      status('專家：待確認');
+      return false;
+    } finally {
+      hideTyping('gemini');
+    }
+  }
+
   async function sendMessage() {
     const input = $('chatInput');
     const message = input && input.value.trim();
-    if (!message) return;
+    const photo = pendingPhoto;
+    if (!message && !photo) return;
     if (!session) { openLogin(); hint('請先登入，登入後即可使用真正的 AI 與雲端同步。'); return; }
     input.value = '';
     sendBusy = true;
     const quote = window.__takeQuote ? window.__takeQuote() : undefined;
-    pushMessage('me', message, undefined, quote);
-    const target = $('aiOfficeTarget') ? $('aiOfficeTarget').value : selectedAgent;
+    const displayMessage = photo ? ((message ? message + '\n' : '') + '（傳了一張照片給酷企鵝專家分析）') : message;
+    pushMessage('me', displayMessage, undefined, quote);
+    if (photo) {
+      const mine = (state.chat || [])[(state.chat || []).length - 1];
+      if (mine && mine.from === 'me') { mine.image = photo.thumb; renderChat(); saveNow(true); }
+      clearPendingPhoto();
+    }
+    const target = photo ? 'gemini' : ($('aiOfficeTarget') ? $('aiOfficeTarget').value : selectedAgent);
     const clientMessageId = 'owner_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 9);
-    const messageForAi = quote ? ('闆娘回覆' + quote.fromName + '的這則：「' + quote.text + '」\n闆娘說：' + message) : message;
+    const messageForAi = quote ? ('闆娘回覆' + quote.fromName + '的這則：「' + quote.text + '」\n闆娘說：' + displayMessage) : displayMessage;
     try { await api({ action: 'chat_send', message: messageForAi, client_message_id: clientMessageId, target, quote }); }
     catch (e) { showToast('訊息已顯示，但雲端訊息保存失敗：' + e.message, 6500); }
     selectedAgent = target;
@@ -1287,6 +1409,8 @@
       status('全AI：' + labels.planning);
       const ok = await sendCollaborativeTeam(messageForAi, history, stage => status('全AI：' + (labels[stage] || '協作處理中…')));
       if (!ok) status('全AI：協作流程未完成');
+    } else if (target === 'gemini') {
+      await sendToGemini(message, history, photo);
     } else if (target === 'gpt') {
       status('GPT：思考中…');
       const ok = await sendToGpt(messageForAi, history, null);
