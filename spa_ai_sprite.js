@@ -4,7 +4,7 @@
 (function(){
 'use strict';
 var MANIFEST={"boss-idle": {"frames": 32, "fps": 24, "cell": 320, "cols": 8}, "boss-working": {"frames": 32, "fps": 24, "cell": 320, "cols": 8}, "boss-break": {"frames": 32, "fps": 24, "cell": 320, "cols": 8}, "boss-chat": {"frames": 32, "fps": 24, "cell": 320, "cols": 8}, "gpt-idle": {"frames": 32, "fps": 24, "cell": 320, "cols": 8}, "gpt-working": {"frames": 32, "fps": 24, "cell": 320, "cols": 8}, "gpt-break": {"frames": 32, "fps": 24, "cell": 320, "cols": 8}, "gpt-chat": {"frames": 32, "fps": 24, "cell": 320, "cols": 8}, "boss-water": {"frames": 32, "fps": 24, "cell": 320, "cols": 8}, "boss-music": {"frames": 32, "fps": 24, "cell": 320, "cols": 8}, "gpt-water": {"frames": 32, "fps": 24, "cell": 320, "cols": 8}, "gpt-music": {"frames": 32, "fps": 24, "cell": 320, "cols": 8}, "mao-water": {"frames": 32, "fps": 24, "cell": 320, "cols": 8}, "mao-music": {"frames": 32, "fps": 24, "cell": 320, "cols": 8}, "boss-stretch": {"frames": 32, "fps": 24, "cell": 320, "cols": 8}, "gpt-stretch": {"frames": 32, "fps": 24, "cell": 320, "cols": 8}, "mao-idle": {"frames": 120, "fps": 24, "cell": 252, "cols": 10}, "mao-working": {"frames": 120, "fps": 24, "cell": 252, "cols": 10}, "mao-making": {"frames": 120, "fps": 24, "cell": 252, "cols": 10}, "mao-waking": {"frames": 120, "fps": 24, "cell": 252, "cols": 10}, "mao-milestone": {"frames": 120, "fps": 24, "cell": 252, "cols": 10}};
-var VER='sprite12-mao20261229';
+var VER='sprite13-mao20261230';
 var sheets={}, instances=new Set(), stats={drawn:0,skipped:0,frame:{},pose:{}};
 window.__spriteStats=stats;
 function sheetName(id,poseKey){
